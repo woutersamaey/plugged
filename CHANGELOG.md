@@ -28,6 +28,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - The same user on two devices (or with an AI assistant): a newer version saved elsewhere is offered, also when there are unsaved changes, and right after a refused save.
 - Drawing while a newer version, a project or a plan (PDF, picture) loads, or while *Opslaan als* is on its way, is no longer lost.
 - A copied sheet leaves out its background plan when the plans together would be too large to save, and a project that is too large says so.
+- Controleer: a relay or contactor, impulse switch, dimmer or other module in the board, and a transformer, time switch or domotics unit with something behind it, no longer count as an appliance. A switchable socket counted twice towards the 8 sockets per circuit, and an oven behind a relay was said to need a circuit of its own.
 
 ## [1.2.0] - 2026-12-11
 
