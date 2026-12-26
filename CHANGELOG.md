@@ -13,11 +13,21 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 - Spring Boot 4.2.1 (was 4.2.0), which brings Tomcat 11.0.30 (was 11.0.27) with the fix for CVE-2026-118028. Plugged does not use the part of Tomcat it is about (the RewriteValve), so existing installations were not exposed to it.
 
+### Added
+
+- Unsaved work is kept on the device while you draw, also of a project that was never saved. After a closed tab or a crash it is put back when you open the project again. The browser asks before closing a page with work that cannot be sent on the way out.
+
 ### Fixed
 
 - Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.
 - *Eendraadschema maken* links the board symbol on the plan to the board of the eendraadschema. It stayed a loose symbol, so *Controleer* and the list *Nergens geplaatst* said the board was not on the situatieschema (also on a plan an AI assistant drew).
 - Eendraadschema: a *Differentieel* that groups circuits is drawn on the sheet, with its specs (Δ30mA, 4P - 40A, Type A) and its circuits on a rail of its own. It was only in *Opbouw*, so the printed schema missed a protection the AREI asks for (3.1.2.2 a). Existing projects with such a differentieel look different and may take more sheets. A circuit dropped on the rail joins the group.
+- Saving: opening another project while a save was on its way gave that project the number of the saved one, and the next (automatic) save overwrote it.
+- Saving: a save that waited for a connection was sent after a newer one, and came back as a copy with the older drawing. Also no copy any more when the server had the work already and only its answer was lost, and one refused save does not hold up the others.
+- Saving: two saves at the same time no longer count as a conflict, a new project saved twice in a row is created once, and a save on a hanging connection is given up and kept on the device.
+- The same user on two devices (or with an AI assistant): a newer version saved elsewhere is offered, also when there are unsaved changes, and right after a refused save.
+- Drawing while a newer version, a project or a plan (PDF, picture) loads, or while *Opslaan als* is on its way, is no longer lost.
+- A copied sheet leaves out its background plan when the plans together would be too large to save, and a project that is too large says so.
 
 ## [1.2.0] - 2026-12-11
 
