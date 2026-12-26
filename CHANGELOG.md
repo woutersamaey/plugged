@@ -16,13 +16,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 ### Fixed
 
 - Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.
-
-### Fixed
-
 - *Eendraadschema maken* links the board symbol on the plan to the board of the eendraadschema. It stayed a loose symbol, so *Controleer* and the list *Nergens geplaatst* said the board was not on the situatieschema (also on a plan an AI assistant drew).
-
-### Fixed
-
 - Eendraadschema: a *Differentieel* that groups circuits is drawn on the sheet, with its specs (Δ30mA, 4P - 40A, Type A) and its circuits on a rail of its own. It was only in *Opbouw*, so the printed schema missed a protection the AREI asks for (3.1.2.2 a). Existing projects with such a differentieel look different and may take more sheets. A circuit dropped on the rail joins the group.
 
 ## [1.2.0] - 2026-12-11
