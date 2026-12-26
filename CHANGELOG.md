@@ -13,6 +13,10 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 - Spring Boot 4.2.1 (was 4.2.0), which brings Tomcat 11.0.30 (was 11.0.27) with the fix for CVE-2026-118028. Plugged does not use the part of Tomcat it is about (the RewriteValve), so existing installations were not exposed to it.
 
+### Fixed
+
+- Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added
