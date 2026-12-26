@@ -16,6 +16,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 ### Added
 
 - Unsaved work is kept on the device while you draw, also of a project that was never saved. After a closed tab or a crash it is put back when you open the project again. The browser asks before closing a page with work that cannot be sent on the way out.
+- The name of a page is printed on its sheets (and in the PDF, SVG and PNG), so with several boards or floors every sheet tells which one it shows. A page that still has the name it got by itself (*Blad 1*, *Plattegrond 1*) prints nothing.
 
 ### Fixed
 
