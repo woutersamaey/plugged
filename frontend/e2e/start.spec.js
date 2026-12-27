@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // An empty project: how to begin (the start card), no counts of what is missing yet, and saving and the PDF without a menu.
 import {test, expect, t} from './fixtures.js'
+import {project} from './data.js'
 
 test('an empty project asks how to begin and shows no warnings; with the plan: the templates open at once', async ({page, app, backend}) => {
     await app.open(backend)
@@ -61,4 +62,28 @@ test('Kaderinfo marks what the inspection asks', async ({page, app, backend}) =>
     await expect(page.locator('label[for="footer-straat"] .required')).toBeVisible()
     await expect(page.locator('label[for="footer-dossier"] .required')).toHaveCount(0)
     await expect(page.locator('#footer-required')).toContainText(t('footer.required'))
+})
+test('the simple view shows only what the inspection needs, and is switched off again in the account', async ({page, app, backend}) => {
+    await app.open(backend)
+    await expect(page.locator('#tab-wire')).toBeVisible()
+    await page.locator('#start-simple').check()
+    for (const id of ['tab-wire', 'tab-comp', 'eds-free-hierarchy']) await expect(page.locator('#' + id)).toHaveCount(0)
+    await page.locator('#start-board').click()
+    await expect(page.locator('#eds-props')).toBeVisible()
+    for (const id of ['eds-insert', 'eds-rotate-cw']) await expect(page.locator('#' + id)).toHaveCount(0)
+    await expect(page.locator('#eds-delete')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('#tab-sit')).toBeVisible()
+    await expect(page.locator('#tab-wire')).toHaveCount(0)
+    await page.locator('#tab-account').click()
+    await page.locator('#account-simple-on').uncheck()
+    await expect(page.locator('#tab-wire')).toBeVisible()
+    await expect(page.locator('#tab-comp')).toBeVisible()
+})
+test('a project with a bedradingsschema keeps that tab in the simple view', async ({page, app, backend}) => {
+    await app.open(backend, project({wire: [{id: 'w1', name: 'Bedrading', walls: [], items: [{id: 'x', kind: 'text', x: 50, y: 50, txt: 'Motor', s: 4, r: 0}], wires: [], boxes: []}]}))
+    await page.evaluate(() => localStorage.setItem('plugged.simpleView', '1'))
+    await page.reload()
+    await expect(page.locator('#tab-wire')).toBeVisible()
+    await expect(page.locator('#tab-comp')).toHaveCount(0)
 })

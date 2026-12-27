@@ -43,6 +43,7 @@ import Toast, {useToast} from '../components/Toast.jsx'
 import {useHistory} from '../hooks/useHistory.js'
 import {useAutoSave} from '../hooks/useAutoSave.js'
 import {readSetting, writeSetting} from '../hooks/settings.js'
+import {setSimpleView, useSimpleView} from '../hooks/useSimpleView.js'
 import {useFillHeight, useNarrowScreen} from '../hooks/useFillHeight.js'
 import {REQUIRED_FOOTER_FIELDS, rulesNotApplicable, verify} from '../model/rules.js'
 import {keepOrphanSymbols, unplacedNodes} from '../model/project.js'
@@ -173,7 +174,8 @@ function LibraryGate({user, desktop, onLogout, onAccountDeleted}) {
 
 function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     const {t, language} = useTranslation()
-    const narrowScreen = useNarrowScreen(),
+    const simple = useSimpleView(),
+        narrowScreen = useNarrowScreen(),
         // side by side on a screen up to this width, half of it has no room for the panels of a plan on both sides
         smallForTwo = useNarrowScreen(DUO_WITH_PANELS)
     const [initialProject] = useState(newProject)
@@ -847,6 +849,9 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         shownOneWirePage = Math.min(oneWirePage, project.een.length - 1),
         shownSituationPage = Math.min(situationPage, project.sit.length - 1),
         shownWiringPage = Math.min(wiringPage, project.wire.length - 1)
+    // the simple view: the two schemas of the inspection, and what has something drawn on it or is open
+    const wiringDrawn = (project.wire || []).some((page) => page.walls.length || page.items.length || page.wires.length || page.boxes.length),
+        tabShown = (index) => !simple || tab === index || (index === WIRING_TAB ? wiringDrawn : index !== COMPONENTS_TAB)
     // side by side: only on the tabs of the schemas and on a wide screen (a phone has no room for two)
     const duoShown = duo && !narrowScreen && [ONE_WIRE_TAB, SITUATION_TAB, WIRING_TAB].includes(tab)
     useEffect(() => writeSetting(DUO_KEY, duo ? '1' : '0'), [duo])
@@ -932,6 +937,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                         setFocus({id: circuitId, requestedAt: Date.now()})
                     }}
                     onImport={restricted ? undefined : openImport}
+                    simple={simple}
+                    onSimple={setSimpleView}
                     onClose={() => setStartHidden(true)}
                 />
             )}
@@ -1026,7 +1033,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                     onExport={openExport}
                 />
                 <span className="sep" />
-                {TABS.map((entry, index) => (
+                {TABS.map((entry, index) => tabShown(index) && (
                     <button
                         key={entry.id}
                         id={'tab-' + entry.id}

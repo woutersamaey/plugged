@@ -562,6 +562,12 @@ export default {
         placeAllNeutral: 'Tout placer sur cette feuille',
         nothingToPlace: 'Aucun élément à placer.',
     },
+    simple: {
+        title: 'Affichage simple',
+        text: 'Uniquement les deux schémas pour le contrôle, sans schéma de câblage, composants propres ni réglages particuliers.',
+        accountText: 'Masque le schéma de câblage (tant qu’il est vide), les composants et les réglages dont presque personne n’a besoin, comme la hiérarchie libre, les symboles vides et la rotation des symboles. Vos projets ne changent pas. Valable dans ce navigateur.',
+        on: 'Utiliser l’affichage simple',
+    },
     start: {
         title: 'Comment voulez-vous commencer ?',
         recommended: 'conseillé',

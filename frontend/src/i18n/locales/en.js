@@ -561,6 +561,12 @@ export default {
         placeAllNeutral: 'Place all on this sheet',
         nothingToPlace: 'No elements to place.',
     },
+    simple: {
+        title: 'Simple view',
+        text: 'Only the two diagrams for the inspection, without the wiring diagram, own components and special settings.',
+        accountText: 'Hides the wiring diagram (while nothing is on it), the components and settings hardly anybody needs, such as free hierarchy, empty symbols and turning symbols. Your projects do not change. Applies in this browser.',
+        on: 'Use the simple view',
+    },
     start: {
         title: 'How do you want to begin?',
         recommended: 'recommended',

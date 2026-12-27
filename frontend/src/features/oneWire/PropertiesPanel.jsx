@@ -16,6 +16,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {DISTRIBUTION_TYPES, fieldRows, fieldsOf} from './elementFields.js'
 import {TOOLBAR_ICONS} from './icons.jsx'
 import {IconButton, PropertiesBox} from '../../components/PropertiesBox.jsx'
+import {useSimpleView} from '../../hooks/useSimpleView.js'
 
 const fullWidth = {width: '100%', boxSizing: 'border-box'}
 
@@ -51,7 +52,8 @@ export default function PropertiesPanel({
     onMoveBehind,
     onAddGroup,
 }) {
-    const {t} = useTranslation()
+    const {t} = useTranslation(),
+        simple = useSimpleView()
     const symbolType = typeOf(project, node.type),
         properties = node.type === 'diff' ? differentialProperties(node) : node.p || {},
         isEmpty = node.type === EMPTY_TYPE.k,
@@ -283,7 +285,7 @@ export default function PropertiesPanel({
                     <small style={{color: '#666'}}>{t('oneWire.detailsHint')}</small>
                 </label>
             )}
-            {node.type !== 'kring' && node.type !== 'diff' && (
+            {node.type !== 'kring' && node.type !== 'diff' && (!simple || node.info) && (
                 <input
                     id="eds-specs"
                     placeholder={t('oneWire.specsPlaceholder')}
@@ -293,36 +295,39 @@ export default function PropertiesPanel({
                     style={{...fullWidth, marginTop: 4}}
                 />
             )}
-            <div className="tb icons" id="eds-insert">
-                <small style={{display: 'block'}}>{t('oneWire.insert.label')}</small>
-                <button
-                    id="eds-insert-before"
-                    title={insertTitle(t, canInsertBefore, isEmpty, 'oneWire.insert.beforeTitle', 'oneWire.insert.nothingFitsBefore')}
-                    aria-label={t('oneWire.insert.beforeLabel')}
-                    disabled={!canInsertBefore}
-                    onClick={() => onInsertEmpty('before')}
-                >
-                    {TOOLBAR_ICONS.before} {t('oneWire.insert.before')}
-                </button>
-                <button
-                    id="eds-insert-after"
-                    title={insertTitle(t, canInsertAfter, isEmpty, 'oneWire.insert.afterTitle', 'oneWire.insert.nothingFitsAfter')}
-                    aria-label={t('oneWire.insert.afterLabel')}
-                    disabled={!canInsertAfter}
-                    onClick={() => onInsertEmpty('after')}
-                >
-                    {t('oneWire.insert.after')} {TOOLBAR_ICONS.after}
-                </button>
-                <button
-                    id="eds-insert-branch"
-                    title={insertTitle(t, canAddBranch, isEmpty, 'oneWire.insert.branchTitle', 'oneWire.insert.nothingFitsBranch')}
-                    aria-label={t('oneWire.insert.branchLabel')}
-                    disabled={!canAddBranch}
-                    onClick={() => onInsertEmpty('branch')}
-                >
-                    {TOOLBAR_ICONS.branch} {t('oneWire.insert.branch')}
-                </button>
-            </div>
+            {/* the simple view leaves out what is for special cases: empty symbols, turning, free specs */}
+            {!simple && (
+                <div className="tb icons" id="eds-insert">
+                    <small style={{display: 'block'}}>{t('oneWire.insert.label')}</small>
+                    <button
+                        id="eds-insert-before"
+                        title={insertTitle(t, canInsertBefore, isEmpty, 'oneWire.insert.beforeTitle', 'oneWire.insert.nothingFitsBefore')}
+                        aria-label={t('oneWire.insert.beforeLabel')}
+                        disabled={!canInsertBefore}
+                        onClick={() => onInsertEmpty('before')}
+                    >
+                        {TOOLBAR_ICONS.before} {t('oneWire.insert.before')}
+                    </button>
+                    <button
+                        id="eds-insert-after"
+                        title={insertTitle(t, canInsertAfter, isEmpty, 'oneWire.insert.afterTitle', 'oneWire.insert.nothingFitsAfter')}
+                        aria-label={t('oneWire.insert.afterLabel')}
+                        disabled={!canInsertAfter}
+                        onClick={() => onInsertEmpty('after')}
+                    >
+                        {t('oneWire.insert.after')} {TOOLBAR_ICONS.after}
+                    </button>
+                    <button
+                        id="eds-insert-branch"
+                        title={insertTitle(t, canAddBranch, isEmpty, 'oneWire.insert.branchTitle', 'oneWire.insert.nothingFitsBranch')}
+                        aria-label={t('oneWire.insert.branchLabel')}
+                        disabled={!canAddBranch}
+                        onClick={() => onInsertEmpty('branch')}
+                    >
+                        {TOOLBAR_ICONS.branch} {t('oneWire.insert.branch')}
+                    </button>
+                </div>
+            )}
             <div className="tb icons">
                 <button id="eds-earlier" title={t('oneWire.toolbar.earlierTitle')} aria-label={t('oneWire.toolbar.earlier')} onClick={onMoveEarlier}>
                     {TOOLBAR_ICONS.earlier}
@@ -336,24 +341,28 @@ export default function PropertiesPanel({
                 <button id="eds-indent" title={t('oneWire.toolbar.indentTitle')} aria-label={t('oneWire.toolbar.indent')} onClick={onIndent}>
                     {TOOLBAR_ICONS.indent}
                 </button>
-                <IconButton
-                    id="eds-rotate-ccw"
-                    icon={TOOLBAR_ICONS.counterClockwise}
-                    text={ROTATION_STEP + '°'}
-                    title={t('oneWire.toolbar.rotateCounterClockwiseTitle', {degrees: ROTATION_STEP})}
-                    label={t('oneWire.toolbar.rotateCounterClockwise')}
-                    disabled={isDistribution}
-                    onClick={() => onRotate(-ROTATION_STEP)}
-                />
-                <IconButton
-                    id="eds-rotate-cw"
-                    icon={TOOLBAR_ICONS.clockwise}
-                    text={ROTATION_STEP + '°'}
-                    title={t('oneWire.toolbar.rotateClockwiseTitle', {degrees: ROTATION_STEP})}
-                    label={t('oneWire.toolbar.rotateClockwise')}
-                    disabled={isDistribution}
-                    onClick={() => onRotate(ROTATION_STEP)}
-                />
+                {!simple && (
+                    <>
+                        <IconButton
+                            id="eds-rotate-ccw"
+                            icon={TOOLBAR_ICONS.counterClockwise}
+                            text={ROTATION_STEP + '°'}
+                            title={t('oneWire.toolbar.rotateCounterClockwiseTitle', {degrees: ROTATION_STEP})}
+                            label={t('oneWire.toolbar.rotateCounterClockwise')}
+                            disabled={isDistribution}
+                            onClick={() => onRotate(-ROTATION_STEP)}
+                        />
+                        <IconButton
+                            id="eds-rotate-cw"
+                            icon={TOOLBAR_ICONS.clockwise}
+                            text={ROTATION_STEP + '°'}
+                            title={t('oneWire.toolbar.rotateClockwiseTitle', {degrees: ROTATION_STEP})}
+                            label={t('oneWire.toolbar.rotateClockwise')}
+                            disabled={isDistribution}
+                            onClick={() => onRotate(ROTATION_STEP)}
+                        />
+                    </>
+                )}
                 <IconButton id="eds-duplicate" icon={TOOLBAR_ICONS.duplicate} title={t('oneWire.toolbar.duplicate')} onClick={onDuplicate} />
                 <IconButton
                     id="eds-delete"

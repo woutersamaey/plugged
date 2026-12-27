@@ -281,6 +281,15 @@
     margin-top: auto
 }
 
+.startsimple {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-2)
+}
+
 .startbadge {
     margin-left: 6px;
     padding: 1px 8px;
