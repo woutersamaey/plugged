@@ -475,6 +475,11 @@ test('a Differentieel that feeds boards, or groups circuits, is exported as a di
     const rows = projectToEds(proj(group)).document.data
     expect(rows.map((r) => [r.parent, r.props.type, r.props.naam])).toEqual([[0, 'Aansluiting', ''], [1, 'Bord', ''], [2, 'Kring', 'D1'], [3, 'Bord', ''], [4, 'Kring', 'A'], [4, 'Kring', 'B']])
     expect(rows[2].props).toMatchObject({bescherming: 'differentieel', amperage: '40', aantal_polen: '2', differentieel_delta_amperage: '30', type_differentieel: 'A'})
+    // there and back it is the same group again, without a board that nobody drew
+    const again = importEds(exportEds({...proj(group), een: [{id: 'e', name: 'x', tree: group}]}).text),
+        d1 = flatten(again.een[0].tree).find((n) => n.type === 'diff')
+    expect(d1).toMatchObject({label: 'D1', info: '2P 40A 30mA type A'})
+    expect(d1.children.map((n) => [n.type, n.label])).toEqual([['kring', 'A'], ['kring', 'B']])
     // a differentieel in the main line (the board under it) disappears, as before
     const main = [el('a', 'aansluiting', [el('d', 'diff', [el('b', 'bord', [kring('A', [])])], {info: '300mA'})])]
     expect(projectToEds(proj(main)).document.data.map((r) => r.props.type)).toEqual(['Aansluiting', 'Bord', 'Kring'])

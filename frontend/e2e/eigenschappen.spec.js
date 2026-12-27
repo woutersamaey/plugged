@@ -68,3 +68,14 @@ test('a new circuit gets a letter no page uses, and its cable can be chosen from
     await expect(page.locator('#eds-field-kabel')).toHaveAttribute('list', 'eds-cables')
     await expect(page.locator('#eds-cables option[value="XVB Cca 3G2,5"]')).toHaveCount(1)
 })
+test('the top bar keeps to one line on a laptop, also with counts on its tabs', async ({page, app, backend}) => {
+    // some elements that are not on the plan yet, and errors: every count shows
+    await app.open(backend, house())
+    await expect(page.locator('#tab-een-errors')).toBeVisible()
+    await expect(page.locator('#tab-sit-unplaced')).toBeVisible()
+    for (const width of [1440, 1366, 1280]) {
+        await page.setViewportSize({width, height: 800})
+        expect((await page.locator('#top-bar').boundingBox()).height, 'at ' + width).toBeLessThan(60)
+    }
+    await expect(page.locator('#bar-save')).toBeVisible()
+})

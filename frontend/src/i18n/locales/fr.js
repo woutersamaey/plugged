@@ -279,6 +279,7 @@ export default {
         rightClose: 'Replier les propriétés (elles sont alors à gauche, au-dessus de Structure)',
         rightHint: 'Cliquez sur un élément du schéma ou de Structure : ses propriétés apparaissent ici.',
         behind: 'Derrière le différentiel',
+        note: 'Remarque (p. ex. S pour sélectif)',
         behindTitle: 'Le différentiel du tableau derrière lequel se trouve ce circuit. Les prises et l’éclairage vont derrière 30 mA, 8 circuits au plus par différentiel.',
         behindNone: 'aucun : directement sur le tableau',
         behindNew: 'un nouveau, de 30 mA',
@@ -963,7 +964,7 @@ export default {
             'kort-tabs': {
                 title: 'Vos deux schémas',
                 body: [
-                    'Ici vous passez de l’un à l’autre. Ce qui est dans le schéma unifilaire va aussi sur le plan : la liste **Placé nulle part** montre ce qui manque encore.',
+                    'Ici vous passez de l’un à l’autre. Ce qui est dans le schéma unifilaire va aussi sur le plan : la liste à côté du plan montre ce qui n’y est pas encore.',
                     'Pour un contrôle, vous n’avez pas besoin du **schéma de câblage** ni des **composants**.',
                 ],
             },

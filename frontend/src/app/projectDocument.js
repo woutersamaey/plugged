@@ -25,7 +25,7 @@ export const newProject = () => ({
 /** A project without circuits and without anything drawn on the plans and the bedradingsschema. */
 export const isProjectEmpty = (project) =>
     !project.een.some((page) => flatten(page.tree).some((node) => node.type === 'kring')) &&
-    !project.sit.some((page) => page.walls.length || page.items.length) &&
+    !project.sit.some((page) => page.walls.length || page.items.length || page.underlay) &&
     !(project.wire || []).some((page) => page.walls.length || page.items.length || page.wires.length || page.boxes.length)
 
 /**
@@ -34,10 +34,12 @@ export const isProjectEmpty = (project) =>
  */
 export const withFirstCircuit = (project) => {
     const page = project.een[0],
-        board = flatten(page.tree).find((node) => node.type === 'bord'),
+        // (an empty project whose board was removed gets the one of a new project again)
+        base = flatten(page.tree).some((node) => node.type === 'bord') ? page.tree : defaultTree(),
+        board = flatten(base).find((node) => node.type === 'bord'),
         p = {...defaultProperties('kring')},
         circuit = {id: newId(), type: 'kring', label: nextCircuitLetter(page.tree), info: circuitInfo(p), p, children: []},
-        tree = board ? updateNode(page.tree, board.id, (node) => ({...node, children: [...node.children, newGroup([circuit])]})) : page.tree
+        tree = updateNode(base, board.id, (node) => ({...node, children: [...node.children, newGroup([circuit])]}))
     return {project: {...project, een: [{...page, tree}, ...project.een.slice(1)]}, circuitId: circuit.id}
 }
 

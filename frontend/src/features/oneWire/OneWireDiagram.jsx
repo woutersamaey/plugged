@@ -42,13 +42,14 @@ import StructureTree from './StructureTree.jsx'
 import {useFillHeight, useNarrowScreen} from '../../hooks/useFillHeight.js'
 import {openQuestions} from '../../model/project.js'
 import {withoutFeeds} from '../../model/boardFeeds.js'
-import {differentialInfo, differentialProperties, moveBehind, newGroup, placeOfCircuit} from '../../model/differentials.js'
+import {moveBehind, newGroup, placeOfCircuit} from '../../model/differentials.js'
+import {differentialNote, differentialProperties, differentialText} from '../../model/differentialValues.js'
 import {readSetting, writeSetting} from '../../hooks/settings.js'
 
 // id of the element that is drawn (in blue) while a symbol from the palette is dragged over the drawing
 const GHOST_ID = '~ghost~'
 // from this width of the window the Eigenschappen stand in a column of their own at the right of the drawing (unless folded away: remembered here)
-const BESIDE_WIDTH = 1200
+export const BESIDE_WIDTH = 1200
 const RIGHT_KEY = 'plugged.oneWireRight'
 // parts of the main line: dropped on the drawing they go in front of the board (the circuits stay visible)
 const MAIN_LINE_TYPES = ['aansluiting', 'teller', 'hoofdschakelaar']
@@ -296,7 +297,7 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
     const setProperty = (key, value) =>
         updateSelected((node) => {
             const properties = {...(node.type === 'diff' ? differentialProperties(node) : node.p), [key]: value}
-            return {...node, p: properties, ...(node.type === 'kring' ? {info: circuitInfo(properties)} : node.type === 'diff' ? {info: differentialInfo(properties)} : {})}
+            return {...node, p: properties, ...(node.type === 'kring' ? {info: circuitInfo(properties)} : node.type === 'diff' ? {info: differentialText(properties, differentialNote(node))} : {})}
         })
     // change the type of the selected element; the name follows when it was still the default one
     const changeType = (key) =>
@@ -485,7 +486,11 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
                 onDelete={removeSelected}
                 onRotate={(degrees) => setTree(rotateNode(tree, selected.id, degrees))}
             place={selected.type === 'kring' ? placeOfCircuit(tree, selected.id) : null}
-            onMoveBehind={(target) => setTree(moveBehind(tree, selected.id, target))}
+            onMoveBehind={(target) => {
+                const moved = moveBehind(tree, selected.id, target)
+                setTree(moved)
+                unfold(ancestorIdsOf(moved, selected.id) || [])
+            }}
             onAddGroup={BOARD_TYPES.includes(selected.type) ? addGroup : undefined}
             />
     )

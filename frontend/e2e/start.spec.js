@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // An empty project: how to begin (the start card), no counts of what is missing yet, and saving and the PDF without a menu.
 import {test, expect, t} from './fixtures.js'
-import {project} from './data.js'
+import {project, withCircuit} from './data.js'
 
 test('an empty project asks how to begin and shows no warnings; with the plan: the templates open at once', async ({page, app, backend}) => {
     await app.open(backend)
@@ -86,4 +86,20 @@ test('a project with a bedradingsschema keeps that tab in the simple view', asyn
     await page.reload()
     await expect(page.locator('#tab-wire')).toBeVisible()
     await expect(page.locator('#tab-comp')).toHaveCount(0)
+})
+test('a stored project that is still loading shows no start card', async ({page, app, backend}) => {
+    let release
+    const wait = new Promise((resolve) => (release = resolve))
+    await page.route('**/api/projects/summaries', async (route) => {
+        await wait
+        await route.fallback()
+    })
+    const opened = app.open(backend, withCircuit())
+    await expect(page.locator('#tab-comp')).toBeVisible()
+    await page.waitForTimeout(300)
+    await expect(page.locator('#start-card')).toHaveCount(0)
+    release()
+    await opened
+    await expect(page.locator('#eds-tree')).toContainText('Gang licht')
+    await expect(page.locator('#start-card')).toHaveCount(0)
 })

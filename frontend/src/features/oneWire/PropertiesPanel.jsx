@@ -6,7 +6,8 @@ import CircuitCalculation from './CircuitCalculation.jsx'
 import {circuitRoomNames} from '../../model/rooms.js'
 import {feedChoices} from '../../model/boardFeeds.js'
 import {CABLES} from '../../model/generateOneWire.js'
-import {differentialProperties} from '../../model/differentials.js'
+import {useRef} from 'react'
+import {differentialNote, differentialProperties, differentialText} from '../../model/differentialValues.js'
 import {differentialSpecs} from '../../model/boardLayout.js'
 import {categoryName, EMPTY_TYPE, symbolName, typeOf} from '../../symbols/symbolLibrary.js'
 import {hasIndicator, socketStackOf} from '../../symbols/symbolShapes.js'
@@ -56,6 +57,7 @@ export default function PropertiesPanel({
         simple = useSimpleView()
     const symbolType = typeOf(project, node.type),
         properties = node.type === 'diff' ? differentialProperties(node) : node.p || {},
+        note = node.type === 'diff' ? differentialNote(node) : '',
         isEmpty = node.type === EMPTY_TYPE.k,
         isDistribution = DISTRIBUTION_TYPES.includes(node.type),
         socketStack = socketStackOf(symbolType, properties),
@@ -67,6 +69,14 @@ export default function PropertiesPanel({
         feeds = isTop ? feedChoices(project, node) : [],
         // a link to a board that is gone, or that would feed itself: it does nothing, and can be taken away
         feedGone = !!properties.voeding && !feeds.some((feed) => feed.id === properties.voeding)
+    // a field that is only there because it has a text stays while that text is cleared to type another one
+    const textSeen = useRef(null),
+        noteSeen = useRef(null)
+    if (node.info) textSeen.current = node.id
+    if (note) noteSeen.current = node.id
+    const noteShown = noteSeen.current === node.id,
+        // the simple view leaves the free specs out where there are none; a fuse has nothing else
+        specsShown = !simple || node.type === 'zekering' || textSeen.current === node.id
     const shortField = ({key, label, maxLength}) => (
         <label key={key} style={{display: 'flex', alignItems: 'center', gap: 8}}>
             <span style={{minWidth: '8.5em'}}>{t(label)}</span>
@@ -288,7 +298,18 @@ export default function PropertiesPanel({
                     <small style={{color: '#666'}}>{t('oneWire.detailsHint')}</small>
                 </label>
             )}
-            {node.type !== 'kring' && node.type !== 'diff' && (!simple || node.info) && (
+            {/* what the text of a differentieel says more than its fields (selective, a question mark) */}
+            {node.type === 'diff' && noteShown && (
+                <input
+                    id="eds-note"
+                    placeholder={t('oneWire.note')}
+                    aria-label={t('oneWire.note')}
+                    value={note}
+                    onChange={(event) => onInfoChange(differentialText(properties, event.target.value))}
+                    style={{...fullWidth, marginTop: 4}}
+                />
+            )}
+            {node.type !== 'kring' && node.type !== 'diff' && specsShown && (
                 <input
                     id="eds-specs"
                     placeholder={t('oneWire.specsPlaceholder')}
@@ -344,7 +365,8 @@ export default function PropertiesPanel({
                 <button id="eds-indent" title={t('oneWire.toolbar.indentTitle')} aria-label={t('oneWire.toolbar.indent')} onClick={onIndent}>
                     {TOOLBAR_ICONS.indent}
                 </button>
-                {!simple && (
+                {/* (a symbol that is turned can always be turned back) */}
+                {(!simple || !!node.r) && (
                     <>
                         <IconButton
                             id="eds-rotate-ccw"

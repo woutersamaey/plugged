@@ -372,12 +372,28 @@
     .bar .minor {
         display: none
     }
+
+    /* the code of the language is enough here; the list shows the names */
+    .bar .langsel {
+        width: 4.2em;
+        min-width: 0
+    }
 }
 
 /* less room still: the buttons to save and for the PDF show only their icon */
-@media (max-width: 1280px) {
+@media (max-width: 1380px) {
     .bar .bar-direct .bar-text {
         display: none
+    }
+}
+
+@media (max-width: 1320px) {
+    .bar #btn-footer .bar-text {
+        display: none
+    }
+
+    .bar .tab {
+        padding-inline: 8px
     }
 }
 
@@ -581,6 +597,10 @@
    side by side */
 #eds-pagebar:has(+ .row > .rightpanel) .duo-toggle {
     margin-right: 42px
+}
+
+.duo-pane.drawing-only #eds-pagebar:has(+ .row > .rightpanel) .duo-toggle {
+    margin-right: 0
 }
 
 #eds-right .side {

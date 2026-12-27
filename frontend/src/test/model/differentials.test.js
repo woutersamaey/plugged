@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Differentials of 30 mA that group circuits: spreading new circuits, and moving a circuit in or out of a group.
 import {asksOwnDifferential, asksSensitive, differentialInfo, differentialProperties, moveBehind, placeOfCircuit, withCircuits} from '../../model/differentials.js'
+import {differentialNote} from '../../model/differentialValues.js'
 import {generateOneWire, planOneWire} from '../../model/generateOneWire.js'
 import {verify} from '../../model/rules.js'
 import {findNode, flatten} from '../../model/tree.js'
@@ -48,6 +49,16 @@ test('a circuit goes behind a new differential, another one, or straight on the 
     expect(board(moveBehind(tree, 'A', 'new'))).toEqual([['A'], ['B', 'C'], 'D'])
     expect(board(moveBehind(tree, 'B', null))).toEqual(['A', ['C'], 'B', 'D'])
     expect(board(moveBehind(tree, 'B', 'new'))).toEqual(['A', ['C'], ['B'], 'D'])
+    // the last circuit leaves: its differential goes; alone behind 30 mA already, a new one would be the same
+    const alone = [node('b', 'bord', [group('d1', ['A']), group('d2', ['B'])])]
+    expect(board(moveBehind(alone, 'A', null))).toEqual(['A', ['B']])
+    expect(board(moveBehind(alone, 'A', 'd2'))).toEqual([['B', 'A']])
+    expect(moveBehind(alone, 'A', 'new')).toBe(alone)
+    expect(board(moveBehind([node('b', 'bord', [group('d1', ['A'], {delta: 300})])], 'A', 'new'))).toEqual([['A']])
+    // a differential with a sub board too: the circuit behind it can choose it, and leave it
+    const mixed = [node('b', 'bord', [node('d1', 'diff', [node('A', 'kring', []), node('x', 'subbord', [])], {p: {delta: 30}})])]
+    expect(placeOfCircuit(mixed, 'A')).toMatchObject({current: 'd1', groups: [{id: 'd1'}]})
+    expect(board(moveBehind(mixed, 'A', null))).toEqual([['x'], 'A'])
     expect(moveBehind(tree, 'B', 'd1')).toBe(tree)
     expect(flatten(moveBehind(tree, 'E', 'new')).map((element) => element.id)).toHaveLength(flatten(tree).length + 1)
 })
@@ -74,4 +85,31 @@ test('the choice in the dialog counts; a board behind 30 mA gets no groups; the 
     expect(other.een[1].tree[0].children[0].children.map((child) => child.type)).toEqual(['kring'])
     expect(other.een[0].tree[0].children[0].children).toHaveLength(1)
     expect(planOneWire(withPlan(fromPlan), typeOf).circuits.map((circuit) => [circuit.letter, circuit.sensitive, circuit.alone])).toEqual([['A', true, false], ['B', true, false], ['C', true, false], ['D', false, false], ['E', true, true]])
+})
+test('no errors about the differentials either on a board behind 30 mA, next to a sub board with circuits, or with a charger deep in a circuit', () => {
+    const about = (doc) => verify(doc).filter((issue) => ['ev.differential', 'diff.circuits', 'kring.sensitive'].includes(issue.rule)).map((issue) => issue.rule),
+        sockets = (prefix, count) => Array.from({length: count}, (_, index) => node(prefix + index, 'kring', [node(prefix + 's' + index, 'stopcontact_pekid')], {label: prefix + index})),
+        p30 = {p: {delta: 30, amp: 40, polen: 2}},
+        net = {p: {bescherming: 'differentieel', delta: 300, amp: 40}}
+    // the garage hangs behind 30 mA on page 1: a car charger there still gets a differential for itself
+    const behind = [
+        {id: 'e1', name: '1', tree: [node('v1', 'aansluiting', [node('b1', 'bord', [node('d1', 'diff', [node('F', 'kring', [node('s2', 'subbord')], {label: 'F'})], p30)])], net)]},
+        {id: 'e2', name: 'Garage', tree: [node('v2', 'aansluiting', [node('b2', 'bord', [])], {p: {voeding: 's2'}})]},
+    ]
+    const garage = generateOneWire(withPlan([sym('laadpaal', 'E1'), sym('stopcontact_pekid', 'G1')], behind), typeOf, {}, {boardId: 'b2'}).project
+    expect(garage.een[1].tree[0].children[0].children.map((child) => child.type)).toEqual(['diff', 'kring'])
+    expect(about(garage)).toEqual([])
+    // six circuits on the page of a sub board count for the room behind the differential in front of it
+    const full = structuredClone(behind)
+    full[0].tree[0].children[0].children[0].children.unshift(...sockets('H', 1))
+    full[1].tree[0].children[0].children = sockets('I', 6)
+    expect(about(generateOneWire(withPlan([sym('stopcontact_pekid', 'X1'), sym('stopcontact_pekid', 'Y1')], full), typeOf).project)).toEqual([])
+    // a charger behind a relay keeps its differential for itself
+    const charger = [{id: 'e1', name: '1', tree: [node('v1', 'aansluiting', [node('b1', 'bord', [node('d1', 'diff', [node('L', 'kring', [node('r', 'relais', [node('ev', 'laadpaal')])], {label: 'L'})], p30)])], net)]}]
+    expect(about(generateOneWire(withPlan([sym('stopcontact_pekid', 'A1')], charger), typeOf).project)).toEqual([])
+})
+test('the values of a differential: only what is filled in counts, and nothing of its text is lost', () => {
+    expect(differentialProperties({info: '2P C40 30mA type B+', p: {amp: undefined, diffType: '', kabel: 'x'}})).toEqual({polen: 2, amp: 40, curve: 'C', delta: 30, diffType: 'B+', kabel: 'x'})
+    expect(['2P 40A 30mA type A', '4P 40A 300mA S type A', '40A ?', 'zie foto', ''].map((info) => differentialNote({info}))).toEqual(['', 'S', '?', 'zie foto', ''])
+    expect(differentialNote({info: '2P ?A 30mA', p: {polen: 2, amp: '?', delta: 30}})).toBe('')
 })

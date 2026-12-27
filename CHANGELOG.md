@@ -58,6 +58,9 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - Eendraadschema: a new circuit gets the first letter that no page uses. Every page started again at A, so two boards got circuits with the same letter.
 - EDS export: a differentieel that groups circuits is written (as a differential circuit with a board for its circuits); it was left out without a word, with the protection of those circuits.
 - Controleer: more than eight circuits behind the 30 mA protection of a circuit or of the connection itself are reported too, as behind a separate differentieel.
+- Controleer: with an earth resistance above 30 Ω, the points behind the 30 mA protection of a circuit or of the connection are counted too.
+- *Eendraadschema maken* finds circuits with any name: LAADPAAL2 is point 2 of LAADPAAL, and K1-2 is point 2 of K1 (it became point 12 of K).
+- EDS import: a differential circuit with a board without a name or an earth becomes a differentieel that groups its circuits, as it was drawn, instead of one with a sub board *Verdeelbord*.
 - PDF of the schema (also through the QR code): *Δ30mA*, *Ω* and the arrows of *vervolg op blad 2 →* came out as other characters, and letters such as *ğ* or *ł* in a name too. The PDF now has a font of its own (Arimo), in the title block as well, and centred texts stand where they stand on the screen.
 
 ## [1.2.0] - 2026-12-11

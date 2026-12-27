@@ -233,7 +233,11 @@ export function edsToProject(document) {
                 tekst: circuit.tekst,
                 nr: circuit.nr,
             }
-            if (!MAIN_LINE_TYPES.includes(parent?.type)) node.children.forEach((child) => child.type === 'bord' && (child.type = 'subbord'))
+            if (MAIN_LINE_TYPES.includes(parent?.type)) return
+            // a board without a name or an earth, with only circuits: the circuits this differentieel groups (as the export writes them)
+            const isRail = (child) => child.type === 'bord' && !optionsOfNode.get(child)?.naam && !optionsOfNode.get(child)?.is_geaard && child.children.length > 0 && child.children.every((circuitOnIt) => circuitOnIt.type === 'kring')
+            if (node.children.length === 1 && isRail(node.children[0])) node.children = node.children[0].children
+            node.children.forEach((child) => child.type === 'bord' && (child.type = 'subbord'))
         }
     tree.forEach((node) => convertDifferentials(node, null))
     // a board below anything but the main line is a sub board

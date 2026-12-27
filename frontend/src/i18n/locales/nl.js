@@ -280,6 +280,7 @@ export default {
         rightClose: 'Eigenschappen inklappen (ze staan dan links, boven Opbouw)',
         rightHint: 'Klik op een element in het schema of in Opbouw: hier staan dan zijn eigenschappen.',
         behind: 'Achter differentieel',
+        note: 'Opmerking (bv. S voor selectief)',
         behindTitle: 'Het differentieel van het bord waar deze kring achter hangt. Stopcontacten en verlichting horen achter 30 mA, met hoogstens 8 kringen per differentieel.',
         behindNone: 'geen: rechtstreeks op het bord',
         behindNew: 'een nieuw, van 30 mA',
@@ -964,7 +965,7 @@ export default {
             'kort-tabs': {
                 title: 'Je twee schema’s',
                 body: [
-                    'Hier wissel je tussen beide. Wat in het eendraadschema staat, hoort ook op het plan: de lijst **Nergens geplaatst** toont wat nog ontbreekt.',
+                    'Hier wissel je tussen beide. Wat in het eendraadschema staat, hoort ook op het plan: de lijst naast het plan toont wat er nog niet op staat.',
                     '**Bedradingsschema** en **Componenten** heb je voor een keuring niet nodig.',
                 ],
             },
