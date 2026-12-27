@@ -374,6 +374,13 @@
     }
 }
 
+/* less room still: the buttons to save and for the PDF show only their icon */
+@media (max-width: 1280px) {
+    .bar .bar-direct .bar-text {
+        display: none
+    }
+}
+
 /* ---- narrow screens (tablet upright, phone): the panels stand above and below the drawing instead of beside it ---- */
 @media (max-width: 900px) {
     .bar {

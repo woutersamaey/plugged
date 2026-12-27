@@ -36,6 +36,7 @@ export default {
         footer: 'Kaderinfo',
         print: 'Afdrukken',
         pdf: 'PDF downloaden',
+        saveTitle: 'Het project opslaan (Alt+S)',
         pdfTitle: 'Alle bladen als één PDF-bestand (A4 liggend), benoemd naar de titel in Kaderinfo',
         printTitle: 'Alle bladen afdrukken (A4 liggend)',
         exportFailed: 'Export mislukt: {reason}',
@@ -181,6 +182,7 @@ export default {
         wiringFile: 'Bedradingsschema',
     },
     footer: {
+        required: 'nodig voor de keuring',
         installation: 'Installatie',
         installationHint: 'wanneer de uitvoering ter plaatse begon: bepaalt welke regels van Controleer gelden (niet afgedrukt)',
         installationEmpty: 'Leeg: alle regels gelden, zoals voor een nieuwe installatie.',
@@ -561,6 +563,28 @@ export default {
         placeAllNeutral: 'Alles op dit blad plaatsen',
         nothingToPlace: 'Geen elementen om te plaatsen.',
     },
+    start: {
+        title: 'Hoe wil je beginnen?',
+        recommended: 'aanbevolen',
+        close: 'Verbergen: ik begin zelf',
+        plan: {
+            title: 'Met het grondplan',
+            text: 'Zet je stopcontacten, lampen en toestellen op het plan van je woning. Plugged maakt daar het eendraadschema van.',
+            template: 'Kies een voorbeeldwoning',
+            underlay: 'Eigen plan (PDF of foto)',
+            draw: 'Zelf tekenen',
+        },
+        board: {
+            title: 'Met het verdeelbord',
+            text: 'Je kent je zekeringen al. Je begint met een differentieel van 300 mA, een van 30 mA en een eerste kring.',
+            button: 'Begin met het bord',
+        },
+        file: {
+            title: 'Met een bestand',
+            text: 'Een project van Plugged (.json) of een schema van eendraadschema.goethals-jacobs.be (.eds).',
+            button: 'Bestand openen',
+        },
+    },
     placing: {
         circuit: 'Kring',
         circuitTitle: 'Kies een kring: elk symbool dat je plaatst, krijgt vanzelf het volgende nummer (A1, A2 …).',
@@ -912,6 +936,46 @@ export default {
         confirmStart:
             'De rondleiding tekent mee in je huidige project (een kring, muren en een deur). Toch starten? Je kan daarna een nieuw project beginnen.',
         steps: {
+            'kort-welkom': {
+                title: 'Welkom bij Plugged 👋',
+                body: [
+                    'Plugged maakt de twee schema’s die je voor de **keuring** nodig hebt: het **situatieschema** (het plan met alle punten) en het **eendraadschema** (het bord met de kringen).',
+                    'In een minuut weet je waar alles staat. Wil je meteen meetekenen, neem dan de volledige rondleiding.',
+                ],
+                next: 'Toon het mij',
+                extra: 'Volledige rondleiding',
+            },
+            'kort-start': {
+                title: 'Kies hoe je begint',
+                body: [
+                    'Het makkelijkst begin je met het **grondplan**: je zet er de punten op en Plugged maakt het eendraadschema. Ken je je zekeringen al, begin dan met het **verdeelbord**.',
+                ],
+            },
+            'kort-tabs': {
+                title: 'Je twee schema’s',
+                body: [
+                    'Hier wissel je tussen beide. Wat in het eendraadschema staat, hoort ook op het plan: de lijst **Nergens geplaatst** toont wat nog ontbreekt.',
+                    '**Bedradingsschema** en **Componenten** heb je voor een keuring niet nodig.',
+                ],
+            },
+            'kort-controleer': {
+                title: 'Controleer',
+                body: [
+                    'Kijkt je schema na volgens het AREI en zegt wat er nog ontbreekt. Klik op een melding om naar het element te gaan.',
+                ],
+            },
+            'kort-bewaren': {
+                title: 'Opslaan en PDF',
+                body: [
+                    'Sla je werk een eerste keer zelf op; daarna gebeurt het vanzelf. **PDF** maakt alle bladen voor de keurder in één bestand.',
+                ],
+            },
+            'kort-klaar': {
+                title: 'Klaar om te beginnen',
+                body: [
+                    'Bij **Info** vind je uitleg, antwoorden op veelgestelde vragen en de volledige rondleiding.',
+                ],
+            },
             welkom: {
                 title: 'Welkom bij Plugged 👋',
                 body: [
@@ -1006,7 +1070,7 @@ export default {
             kaderinfo: {
                 title: 'Waar staat de schaal?',
                 body: [
-                    'De schaal staat onderaan elk blad, rechts in het vak **Schaal** onder de datum. Klik op dat vak (of op de gele knop [icon:footer] **Kaderinfo**) om ze te bekijken en te wijzigen.',
+                    'De schaal staat onderaan elk blad, rechts in het vak **Schaal** onder de datum. Klik op dat vak (of op de knop [icon:footer] **Kaderinfo**) om ze te bekijken en te wijzigen.',
                 ],
                 done: 'Kaderinfo is open.',
             },
@@ -1016,7 +1080,7 @@ export default {
                     'In het veld **Schaal** staat wat je net koos. Wil je een andere schaal, bv. [[1:100]] voor een groter huis? Typ ze hier: alle maten bij de muren rekenen dan mee.',
                     'Sluit het venster met [icon:close] om verder te gaan.',
                 ],
-                missing: 'Open eerst de Kaderinfo met de gele knop bovenaan.',
+                missing: 'Open eerst de Kaderinfo met de knop bovenaan.',
                 done: 'Mooi, de schaal staat vast.',
             },
             deur: {

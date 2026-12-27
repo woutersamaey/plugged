@@ -15,7 +15,7 @@ import {applyTheme} from './theme.js'
 import VerifyPanel from '../features/verify/VerifyPanel.jsx'
 import {AllSheets, makePdf} from '../features/project/pdfExport.jsx'
 import Tour, {markTourSeen, tourSeen} from '../features/tour/Tour.jsx'
-import {tourSteps} from '../features/tour/tourSteps.jsx'
+import {shortTourSteps, tourSteps} from '../features/tour/tourSteps.jsx'
 import {useSymbolLibrary} from '../api/useSymbolLibrary.js'
 import {
     acceptVersion,
@@ -65,7 +65,8 @@ const SymbolEditor = lazyComponent(() => import('../features/symbolEditor/Symbol
     SignPage = lazyComponent(() => import('../features/quote/SignPage.jsx').then((module) => module.default)),
     QrDialog = lazyComponent(() => import('../features/project/QrDialog.jsx').then((module) => module.QrDialog)),
     SchemaPdfPage = lazyComponent(() => import('../features/project/SchemaPdfPage.jsx').then((module) => module.default))
-import {isProjectEmpty, newProject, normalizeProject} from './projectDocument.js'
+import {isProjectEmpty, newProject, normalizeProject, withFirstCircuit} from './projectDocument.js'
+import StartCard from '../features/start/StartCard.jsx'
 import {exportStamp, isNewerVersion, PLUGGED_VERSION} from './version.js'
 
 const TABS = [
@@ -223,7 +224,11 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         [verifyOpen, setVerifyOpen] = useState(false),
         [exportOpen, setExportOpen] = useState(false),
         [focus, setFocus] = useState(null),
+        // the guided tour: false, 'short' (a first visit: where everything is) or 'full' (drawing along, from Info)
         [tourOpen, setTourOpen] = useState(false),
+        // an empty project shows how to begin (StartCard) until it is put away; what the plan opens with when it was chosen there
+        [startHidden, setStartHidden] = useState(false),
+        [planStart, setPlanStart] = useState(null),
         [tourAllowed, setTourAllowed] = useState(false), // the project has been fetched and the tour may draw in it
         [waitingUsers, setWaitingUsers] = useState(0), // accounts the administrator has not approved yet
         printArea = useRef()
@@ -245,8 +250,10 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         }
     }, [user.id])
     const issues = useMemo(() => (restricted ? [] : verify(project, {disabled: disabledRules})), [project, symbols, language, restricted, disabledRules]),
-        errorCount = issues.filter((issue) => issue.level === 'error').length,
-        warningCount = issues.filter((issue) => issue.level === 'warn').length
+        // nothing drawn yet: no counts of what is missing (Controleer itself lists it when asked)
+        projectEmpty = useMemo(() => isProjectEmpty(project), [project]),
+        errorCount = projectEmpty ? 0 : issues.filter((issue) => issue.level === 'error').length,
+        warningCount = projectEmpty ? 0 : issues.filter((issue) => issue.level === 'warn').length
     const openFooter = (field) => {
         setExportOpen(false)
         setFooterDialog({field, openedAt: Date.now()})
@@ -457,7 +464,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     }, [])
     // first visit: this user has not seen the tour in this browser yet (see Tour.jsx) and the project is fetched, so the tour does not jump around
     useEffect(() => {
-        if (tourAllowed && !tourSeen(user.id)) setTourOpen(true)
+        if (tourAllowed && !tourSeen(user.id)) setTourOpen('short')
     }, [tourAllowed, user.id])
     const closeTour = (how) => {
         markTourSeen(how, user.id)
@@ -465,7 +472,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     }
     // started from Info: the tour draws in the open project, so ask first when there is work in it
     const startTour = () => {
-        if (isProjectEmpty(project) || window.confirm(t('tour.confirmStart'))) setTourOpen(true)
+        if (isProjectEmpty(project) || window.confirm(t('tour.confirmStart'))) setTourOpen('full')
     }
     useEffect(() => {
         if (!printJob) return
@@ -635,6 +642,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         // a project that is still being loaded does not come after this one
         loading.current = null
         openProject(newProject(), null)
+        setStartHidden(false)
         setStatusMessage(t('app.newProject'))
     }
     const loadProject = async (id, summary) => {
@@ -835,7 +843,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     }
     // components still to place on the situatieschema: a warning only while the rule plan.unplaced is on (Account → Controleregels)
     const unplacedRuleOff = disabledRules.includes('plan.unplaced'),
-        unplacedCount = unplacedRuleOff ? 0 : unplacedNodes(project).length,
+        unplacedCount = unplacedRuleOff || projectEmpty ? 0 : unplacedNodes(project).length,
         shownOneWirePage = Math.min(oneWirePage, project.een.length - 1),
         shownSituationPage = Math.min(situationPage, project.sit.length - 1),
         shownWiringPage = Math.min(wiringPage, project.wire.length - 1)
@@ -912,6 +920,21 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 verify={restricted ? null : {errorCount, warningCount, onToggle: () => setVerifyOpen((open) => !open)}}
                 extra={duoButton('een')}
             />
+            {projectEmpty && !startHidden && !duoShown && (
+                <StartCard
+                    onPlan={(way) => {
+                        setPlanStart(way)
+                        setTab(SITUATION_TAB)
+                    }}
+                    onBoard={() => {
+                        const {project: started, circuitId} = withFirstCircuit(project)
+                        setProject(started)
+                        setFocus({id: circuitId, requestedAt: Date.now()})
+                    }}
+                    onImport={restricted ? undefined : openImport}
+                    onClose={() => setStartHidden(true)}
+                />
+            )}
             <OneWireDiagram
                 key={project.een[shownOneWirePage].id}
                 project={project}
@@ -947,6 +970,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 pageIndex={shownSituationPage}
                 onFooter={openFooter}
                 neutral={restricted || unplacedRuleOff}
+                startWith={planStart}
+                onStarted={() => setPlanStart(null)}
                 onPageIndex={setSituationPage}
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
@@ -1028,9 +1053,20 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 <button id="btn-redo" title={t('app.redoTitle')} disabled={!canRedo} onClick={redo}>
                     <Icon name="redo" size={18} /> <span className="bar-text minor">{t('app.redo')}</span>
                 </button>
-                <button id="btn-footer" className="accent" title={t('app.footer')} onClick={() => openFooter()}>
+                <button id="btn-footer" title={t('app.footer')} onClick={() => openFooter()}>
                     <Icon name="footer" size={18} /> <span className="bar-text">{t('app.footer')}</span>
                 </button>
+                {/* what everybody needs, without opening the Project menu (on a phone there is no room: they are in the menu) */}
+                {!narrowScreen && (
+                    <>
+                        <button id="bar-save" className="bar-direct" title={t('app.saveTitle')} onClick={save}>
+                            <Icon name="save" size={18} /> <span className="bar-text">{t('common.save')}</span>
+                        </button>
+                        <button id="bar-pdf" className="bar-direct" title={t('app.pdfTitle')} onClick={() => setPrintJob('pdf')}>
+                            <Icon name="pdf" size={18} /> <span className="bar-text">PDF</span>
+                        </button>
+                    </>
+                )}
                 <span className="bar-spacer" />
                 {(!offline.online || offline.pending > 0) && (
                     <button
@@ -1237,7 +1273,14 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                     />
                 )}
             </div>
-            {tourOpen && <Tour steps={tourSteps().filter((step) => !(desktop && step.id === 'qr'))} context={{project, tab, setTab, onNew: startNewProject}} onClose={closeTour} />}
+            {tourOpen && (
+                <Tour
+                    key={tourOpen}
+                    steps={tourOpen === 'short' ? shortTourSteps().filter((step) => !(restricted && step.id === 'kort-controleer')) : tourSteps().filter((step) => !(desktop && step.id === 'qr'))}
+                    context={{project, tab, setTab, onNew: startNewProject, onFull: () => setTourOpen('full')}}
+                    onClose={closeTour}
+                />
+            )}
             {printJob && (
                 <div ref={printArea}>
                     <AllSheets project={project} />
