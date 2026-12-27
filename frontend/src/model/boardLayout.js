@@ -107,7 +107,7 @@ export const circuitLetter = (index) =>
 export const circuitInfo = (properties = {}) =>
     [(properties.curve || '') + (properties.amp || ''), properties.polen ? properties.polen + 'P' : '', properties.kabel || ''].filter(Boolean).join(' ')
 
-/** The first circuit letter that is not used yet in the tree. */
+/** The first circuit letter that is not used yet in the tree (or the trees of all pages together: a letter is one circuit of the house). */
 export const nextCircuitLetter = (tree) => {
     const used = new Set(
         flatten(tree)
