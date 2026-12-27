@@ -18,6 +18,10 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - Unsaved work is kept on the device while you draw, also of a project that was never saved. After a closed tab or a crash it is put back when you open the project again. The browser asks before closing a page with work that cannot be sent on the way out.
 - The name of a page is printed on its sheets (and in the PDF, SVG and PNG), so with several boards or floors every sheet tells which one it shows. A page that still has the name it got by itself (*Blad 1*, *Plattegrond 1*) prints nothing.
 
+- Situatieschema: an element of the list *Nergens geplaatst* goes where you click on the drawing, and the next one of its circuit follows (*Overslaan* leaves one for later, Esc stops). A second click on the element puts it in the middle of the sheet, as one click did before.
+- Situatieschema: *Kring* above the components gives every symbol you place the next number of that circuit. A socket or an appliance of a circuit of the eendraadschema is added to it at once; a switch and its lamps can keep one number and wait for *Eendraadschema maken*. After the last element of a circuit the drawing offers a new point of it, or one more of the same lamp (counted in *Aantal*).
+- Situatieschema: a long list *Nergens geplaatst* shows the circuits as headings and has a search field (circuit, name, or sheet of the eendraadschema); what it finds can be placed or hidden in one go.
+
 ### Fixed
 
 - Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.
@@ -30,6 +34,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - Drawing while a newer version, a project or a plan (PDF, picture) loads, or while *Opslaan als* is on its way, is no longer lost.
 - A copied sheet leaves out its background plan when the plans together would be too large to save, and a project that is too large says so.
 - Controleer: a relay or contactor, impulse switch, dimmer or other module in the board, and a transformer, time switch or domotics unit with something behind it, no longer count as an appliance. A switchable socket counted twice towards the 8 sockets per circuit, and an oven behind a relay was said to need a circuit of its own.
+- Situatieschema: the symbols used last stand next to each other as small tiles above the components again, instead of each on a line without a name.
 - PDF of the schema (also through the QR code): *Δ30mA*, *Ω* and the arrows of *vervolg op blad 2 →* came out as other characters, and letters such as *ğ* or *ł* in a name too. The PDF now has a font of its own (Arimo), in the title block as well, and centred texts stand where they stand on the screen.
 
 ## [1.2.0] - 2026-12-11
