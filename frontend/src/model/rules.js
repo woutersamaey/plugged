@@ -156,7 +156,7 @@ const firstProtection = (nodes) =>
  * The final circuits behind a differential: the circuits (and differentials feeding consumers directly) with no circuit below them, also on
  * the page a sub board is drawn on (`childrenOf`, model/boardFeeds.js).
  */
-const finalCircuits = (node, childrenOf) =>
+export const finalCircuits = (node, childrenOf) =>
     childrenOf(node).flatMap((child) => {
         if (child.type === 'kring') {
             const deeper = finalCircuits(child, childrenOf)
@@ -412,7 +412,7 @@ export function verify(project, {disabled} = {}) {
             if (node.type === 'bord' && !node.children.some((child) => ['kring', 'diff', 'zekering', 'bord'].includes(child.type)))
                 add('warn', 'bord.empty', message('boardEmpty', {name}), page, node)
             if (node.type === 'diff') checkDifferential(page, node, ancestors, name)
-            else if (isDifferentialProtection(node) && differentialSensitivity(node) != null && differentialSensitivity(node) <= LIMITS.maxDifferentialMilliamps) checkCircuitCount(page, node, name)
+            else if (isDifferentialProtection(node) && differentialSensitivity(node) != null && differentialSensitivity(node) <= LIMITS.maxDifferentialMilliamps) checkBehindSensitive(page, node, name)
             if (differentialSensitivity(node) != null || node.type === 'diff' || isDifferentialProtection(node)) checkDifferentialDevice(page, node, name)
             if (node.type === 'aansluiting') checkBreakingCapacity(page, node, name)
             // sockets drawn without earth contact (AREI 5.3.5.2 b) and single sockets not drawn as child-safe (IPXX-D, 5.3.5.2 a); the
@@ -518,7 +518,14 @@ export function verify(project, {disabled} = {}) {
         // a differential that feeds consumers itself (without a circuit under it) is a circuit for the 30 mA rule
         if (!node.children.some((child) => child.type === 'kring' || child.type === 'bord')) checkSensitiveNeed(page, node, ancestors, name)
         if (mA == null || mA > LIMITS.maxDifferentialMilliamps) return
-        checkCircuitCount(page, node, name)
+        checkBehindSensitive(page, node, name)
+    }
+    // behind a differential of at most 30 mA (4.2.4.3 b), an element or the protection of a circuit or the connection: at most 8 final circuits,
+    // and with a high earth resistance at most 16 points
+    const checkBehindSensitive = (page, node, name) => {
+        const circuits = finalCircuits(node, childrenOf)
+        if (circuits.length > LIMITS.circuitsPerDifferential)
+            add('error', 'diff.circuits', message('differentialCircuits', {name, count: circuits.length, max: LIMITS.circuitsPerDifferential}), page, node)
         if (highEarth) {
             const behind = [node, ...flattenAcross(childrenOf(node), childrenOf).filter((child) => child.type === 'kring')].reduce((sum, circuit) => {
                     const {sockets, fixed} = pointsOf(circuit.children)
@@ -527,12 +534,6 @@ export function verify(project, {disabled} = {}) {
             if (behind > LIMITS.socketsPerDifferentialHighEarth)
                 add('error', 'diff.highEarth', message('differentialHighEarth', {name, count: behind, max: LIMITS.socketsPerDifferentialHighEarth, value: earth, limit: EARTH_LIMIT}), page, node)
         }
-    }
-    // at most 8 final circuits behind a differential of at most 30 mA (4.2.4.3 b): an element, or the protection of a circuit or the connection
-    const checkCircuitCount = (page, node, name) => {
-        const circuits = finalCircuits(node, childrenOf)
-        if (circuits.length > LIMITS.circuitsPerDifferential)
-            add('error', 'diff.circuits', message('differentialCircuits', {name, count: circuits.length, max: LIMITS.circuitsPerDifferential}), page, node)
     }
     // what the differentials above a circuit (and its own) give: is one of at most 30 mA, and the most sensitive one
     const protectionOf = (ancestors, node) => {

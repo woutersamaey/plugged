@@ -279,6 +279,7 @@ export default {
         rightClose: 'Fold the properties away (they are then at the left, above Structure)',
         rightHint: 'Click an element in the diagram or in Structure: its properties show here.',
         behind: 'Behind differential',
+        note: 'Note (e.g. S for selective)',
         behindTitle: 'The differential of the board this circuit is behind. Sockets and lighting go behind 30 mA, with at most 8 circuits per differential.',
         behindNone: 'none: straight on the board',
         behindNew: 'a new one, of 30 mA',
@@ -962,7 +963,7 @@ export default {
             'kort-tabs': {
                 title: 'Your two diagrams',
                 body: [
-                    'Here you switch between them. What is in the single-line diagram belongs on the plan too: the list **Not placed anywhere** shows what is still missing.',
+                    'Here you switch between them. What is in the single-line diagram belongs on the plan too: the list beside the plan shows what is not on it yet.',
                     'For an inspection you do not need the **wiring diagram** or the **components**.',
                 ],
             },

@@ -3,7 +3,7 @@
 // The application: signing in first (AuthGate), then the top bar (project menu, tabs, undo/redo, Kaderinfo, PDF, print, language, Info,
 // Account (own account; users, groups and symbols for an administrator), Afmelden) and the tab that is open.
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import OneWireDiagram from '../features/oneWire/OneWireDiagram.jsx'
+import OneWireDiagram, {BESIDE_WIDTH} from '../features/oneWire/OneWireDiagram.jsx'
 import SituationSchema from '../features/situation/SituationSchema.jsx'
 import AuthGate from '../features/auth/AuthGate.jsx'
 import {fetchRuleSettings, fetchUsers, fetchTheme} from '../api/authApi.js'
@@ -231,6 +231,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         [tourOpen, setTourOpen] = useState(false),
         // an empty project shows how to begin (StartCard) until it is put away; what the plan opens with when it was chosen there
         [startHidden, setStartHidden] = useState(false),
+        // the project of the last time is still on its way: not empty, only not there yet
+        [firstLoaded, setFirstLoaded] = useState(false),
         [planStart, setPlanStart] = useState(null),
         [tourAllowed, setTourAllowed] = useState(false), // the project has been fetched and the tour may draw in it
         [waitingUsers, setWaitingUsers] = useState(0), // accounts the administrator has not approved yet
@@ -363,7 +365,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         draft.drop()
         localId.current = newLocalId()
         reset(loaded)
-        setOpened((count) => count + 1)
+        // (not for the project the page starts with: what was unfolded or typed meanwhile stays)
+        if (firstLoaded) setOpened((count) => count + 1)
         markSaved(loaded)
         openAs(id, own)
         setOneWirePage(0)
@@ -449,6 +452,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 // the server cannot be reached
                 if (left[0] && !startedDrawing()) openLeftWork(left[0], left[0].id, null, {keepTab: true})
                 else setTourAllowed(true)
+            } finally {
+                setFirstLoaded(true)
             }
         })()
     }, [])
@@ -927,7 +932,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 verify={restricted ? null : {errorCount, warningCount, onToggle: () => setVerifyOpen((open) => !open)}}
                 extra={duoButton('een')}
             />
-            {projectEmpty && !startHidden && !duoShown && (
+            {projectEmpty && firstLoaded && !startHidden && !duoShown && (
                 <StartCard
                     onPlan={(way) => {
                         setPlanStart(way)
@@ -957,7 +962,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                     setFocus({id, requestedAt: Date.now()})
                 }}
                 keyboard={keyboard}
-                compact={duoShown && (windowWidth * duoSplit) / 100 < HALF_WITH_PANELS}
+                compact={duoShown && (windowWidth * duoSplit) / 100 < BESIDE_WIDTH}
             />
         </>
     )

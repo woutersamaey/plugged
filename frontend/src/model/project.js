@@ -43,7 +43,7 @@ export const circuitMarks = (project) => {
             nodes.forEach((node) => {
                 if (mark) marks.set(node.id, mark)
                 if (node.type === 'kring')
-                    node.children.forEach((child, index) => walk([child], node.label ? node.label + (child.p?.nr || index + 1) : null))
+                    node.children.forEach((child, index) => walk([child], node.label?.trim() ? node.label.trim() + (child.p?.nr || index + 1) : null))
                 else walk(node.children, mark)
             })
     project.een.forEach((page) => walk(page.tree, null))

@@ -207,7 +207,7 @@ export default function GenerateOneWireDialog({project, onGenerate, onShow, onCl
                                                         />
                                                     )}
                                                     <span className="gensens">
-                                                        {circuit.existing || covered ? (
+                                                        {circuit.existing || (covered && !circuit.alone) ? (
                                                             '–'
                                                         ) : (
                                                             <input
