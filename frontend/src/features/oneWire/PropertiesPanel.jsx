@@ -5,6 +5,7 @@
 import CircuitCalculation from './CircuitCalculation.jsx'
 import {circuitRoomNames} from '../../model/rooms.js'
 import {feedChoices} from '../../model/boardFeeds.js'
+import {CABLES} from '../../model/generateOneWire.js'
 import {categoryName, EMPTY_TYPE, symbolName, typeOf} from '../../symbols/symbolLibrary.js'
 import {hasIndicator, socketStackOf} from '../../symbols/symbolShapes.js'
 import {CABLE_PLACEMENTS, detailLines, hasPlacement, placementLabel} from '../../model/boardLayout.js'
@@ -101,7 +102,21 @@ export default function PropertiesPanel({
     const wideField = ({key, label}) => (
         <label key={key}>
             {t(label)}
-            <input id={'eds-field-' + key} value={properties[key] ?? ''} onChange={(event) => onPropertyChange(key, event.target.value)} style={fullWidth} />
+            {/* the cable of a circuit: the usual ones to choose from, any other text can be typed */}
+            <input
+                id={'eds-field-' + key}
+                list={key === 'kabel' && node.type === 'kring' ? 'eds-cables' : undefined}
+                value={properties[key] ?? ''}
+                onChange={(event) => onPropertyChange(key, event.target.value)}
+                style={fullWidth}
+            />
+            {key === 'kabel' && node.type === 'kring' && (
+                <datalist id="eds-cables">
+                    {CABLES.map((cable) => (
+                        <option key={cable} value={cable} />
+                    ))}
+                </datalist>
+            )}
         </label>
     )
     return (

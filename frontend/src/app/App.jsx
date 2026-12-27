@@ -42,6 +42,7 @@ import {signTokenFromSearch} from '../api/businessApi.js'
 import Toast, {useToast} from '../components/Toast.jsx'
 import {useHistory} from '../hooks/useHistory.js'
 import {useAutoSave} from '../hooks/useAutoSave.js'
+import {readSetting, writeSetting} from '../hooks/settings.js'
 import {useFillHeight, useNarrowScreen} from '../hooks/useFillHeight.js'
 import {REQUIRED_FOOTER_FIELDS, rulesNotApplicable, verify} from '../model/rules.js'
 import {keepOrphanSymbols, unplacedNodes} from '../model/project.js'
@@ -89,20 +90,6 @@ const DUO_KEY = 'plugged.duo',
     DUO_WITH_PANELS = 1800,
     DUO_HALF = 50
 const clampSplit = (value) => Math.min(DUO_LIMITS[1], Math.max(DUO_LIMITS[0], Math.round(value * 10) / 10))
-const readSetting = (key, fallback) => {
-    try {
-        return localStorage.getItem(key) ?? fallback
-    } catch {
-        return fallback
-    }
-}
-const writeSetting = (key, value) => {
-    try {
-        localStorage.setItem(key, String(value))
-    } catch {
-        // private mode or storage full: it is only not remembered
-    }
-}
 // /?project=<number>: the project the link points at, when the user may open it (else null)
 const linkedProject = (summaries) => {
     const id = Number(new URLSearchParams(window.location.search).get('project'))
@@ -933,7 +920,12 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 focus={focus}
                 onFocused={() => setFocus(null)}
                 onFooter={openFooter}
+                onGoTo={(page, id) => {
+                    setOneWirePage(page)
+                    setFocus({id, requestedAt: Date.now()})
+                }}
                 keyboard={keyboard}
+                compact={duoShown && smallForTwo}
             />
         </>
     )
