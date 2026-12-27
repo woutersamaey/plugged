@@ -201,7 +201,7 @@ export const clearClipboard = () => {
 
 // keyboard: false while the eendraadschema next to it (App: side by side) has the keyboard; its keys then do nothing here
 // compact: no room for the panels on both sides (side by side on a normal screen): the drawing takes the width, one panel at a time is opened
-// with a button above it
+// with a button above it. startWith: how an empty project begins with the plan (App: StartCard): 'template' or 'underlay' open that choice
 export default function SituationSchema({
     project,
     setProject,
@@ -213,6 +213,8 @@ export default function SituationSchema({
     listKey = 'sit',
     keyboard = true,
     compact = false,
+    startWith = null,
+    onStarted = () => {},
 }) {
     const {t} = useTranslation()
     const wiring = listKey === 'wire',
@@ -1689,6 +1691,13 @@ export default function SituationSchema({
     // Eendraadschema maken: the loose symbols of all plans become circuits by their text (B4 = point 4 of circuit B)
     const oneWirePlan = useMemo(() => (wiring ? null : planOneWire(project, typeOf)), [project, wiring]),
         looseCircuitSymbols = oneWirePlan ? oneWirePlan.linked + oneWirePlan.skipped.length : 0
+    // chosen on the start card: the templates or the choice of a plan open at once
+    useEffect(() => {
+        if (wiring || !startWith) return
+        if (startWith === 'template') setTemplateOpen(true)
+        else if (startWith === 'underlay') document.getElementById(P + '-underlay-file')?.click()
+        onStarted()
+    }, [startWith])
     // drawn by an AI assistant (MCP tool draw_floor_plan): the dialog opens once, the request goes out of the project
     useEffect(() => {
         if (wiring || !project.pending?.generateOneWire) return

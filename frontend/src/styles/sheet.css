@@ -212,7 +212,95 @@
     border-radius: 6px
 }
 
+/* an empty project: how to begin (features/start/StartCard.jsx) */
+.startcard {
+    margin: 10px 10px 0;
+    padding: 12px 16px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px
+}
+
+/* the toggle of the panel at the right sits above that panel: not on this card */
+.startcard + .row > .rightpanel .paneltoggle {
+    display: none
+}
+
+.starthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between
+}
+
+.startcard h2, .startcard h3 {
+    margin: 0;
+    color: var(--head)
+}
+
+.startcard h2 {
+    font-size: 18px
+}
+
+.startcard h3 {
+    font-size: 15px
+}
+
+.startcard p {
+    margin: 4px 0 10px;
+    font-size: 13px;
+    color: var(--text-2)
+}
+
+.startways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px
+}
+
+.startway {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 240px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px
+}
+
+.startway.first {
+    flex: 2 1 420px;
+    background: var(--accent-soft);
+    border-color: var(--accent-soft-border)
+}
+
+.startway .tb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto
+}
+
+.startbadge {
+    margin-left: 6px;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: 9px
+}
+
+.required {
+    color: var(--danger);
+    font-weight: 700
+}
+
 @media print {
+    .startcard {
+        display: none
+    }
+
     .sitempty {
         display: none
     }

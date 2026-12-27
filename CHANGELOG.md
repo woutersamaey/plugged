@@ -22,6 +22,9 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - Situatieschema: *Kring* above the components gives every symbol you place the next number of that circuit. A socket or an appliance of a circuit of the eendraadschema is added to it at once; a switch and its lamps can keep one number and wait for *Eendraadschema maken*. After the last element of a circuit the drawing offers a new point of it, or one more of the same lamp (counted in *Aantal*).
 - Situatieschema: a long list *Nergens geplaatst* shows the circuits as headings and has a search field (circuit, name, or sheet of the eendraadschema); what it finds can be placed or hidden in one go.
 
+- An empty project asks how you want to begin: with the floor plan (an example home, a plan of your own, or drawing it), with the board (a differentieel of 300 mA, one of 30 mA and a first circuit), or with a file.
+- *Opslaan* and *PDF* are buttons in the top bar, next to *Kaderinfo* (on a phone they stay in the *Project* menu).
+- *Kaderinfo* marks the fields the inspection asks for with a star.
 - Eendraadschema: a circuit chooses the differentieel it is behind in its Eigenschappen (*Achter differentieel*: one of the board, a new one of 30 mA, or none), and a board gets a button *Groep van 30 mA toevoegen*. The poles, rating, sensitivity and type of a differentieel are fields of their own.
 - *Eendraadschema maken* asks under which board the new circuits come when there are several.
 - Eendraadschema: *Volgende ?* next to *Opbouw* goes to the next element that still has a question mark in its text or values, on every page. For an existing installation that is drawn before everything is known.
@@ -30,6 +33,8 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ### Changed
 
+- A first visit starts a short tour of six cards (how to begin, the two schemas, *Controleer*, saving and the PDF). The full tour, which draws along, starts from its first card or from *Info*.
+- An empty project shows no warnings on its tabs yet; *Controleer* still lists what is missing.
 - *Eendraadschema maken* puts new circuits with sockets, lighting, a washing machine, dryer, dishwasher or car charger behind a differentieel of 30 mA, at most eight behind each and a car charger alone. They hung behind the 300 mA only, so *Controleer* gave an error for each of them right away. A tick per circuit in the dialog changes it.
 - Situatieschema and bedradingsschema: the tool rail stands beside the drawing on a wide screen, so it no longer hides the left side of the plan. Folded away it is one button in the corner, as before.
 - Eendraadschema: on a wide screen (from 1200 px) the Eigenschappen stand in a column at the right, so they stay in view with categories of the palette open and next to a long *Opbouw*. The toggle above the column puts them back at the left.

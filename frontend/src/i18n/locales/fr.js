@@ -35,6 +35,7 @@ export default {
         footer: 'Cartouche',
         print: 'Imprimer',
         pdf: 'Télécharger en PDF',
+        saveTitle: 'Enregistrer le projet (Alt+S)',
         pdfTitle: 'Toutes les feuilles dans un seul fichier PDF (A4 paysage), nommé d’après le titre du cartouche',
         printTitle: 'Imprimer toutes les feuilles (A4 paysage)',
         exportFailed: 'L’exportation a échoué : {reason}',
@@ -180,6 +181,7 @@ export default {
         wiringFile: 'Schéma de câblage',
     },
     footer: {
+        required: 'nécessaire pour le contrôle',
         installation: 'Installation',
         installationHint: 'quand l’exécution sur place a commencé : détermine les règles de Contrôler qui s’appliquent (pas imprimé)',
         installationEmpty: 'Vide : toutes les règles s’appliquent, comme pour une nouvelle installation.',
@@ -560,6 +562,28 @@ export default {
         placeAllNeutral: 'Tout placer sur cette feuille',
         nothingToPlace: 'Aucun élément à placer.',
     },
+    start: {
+        title: 'Comment voulez-vous commencer ?',
+        recommended: 'conseillé',
+        close: 'Masquer : je commence moi-même',
+        plan: {
+            title: 'Par le plan',
+            text: 'Placez vos prises, lampes et appareils sur le plan de votre habitation. Plugged en fait le schéma unifilaire.',
+            template: 'Choisir une habitation type',
+            underlay: 'Votre plan (PDF ou photo)',
+            draw: 'Dessiner soi-même',
+        },
+        board: {
+            title: 'Par le tableau',
+            text: 'Vous connaissez déjà vos disjoncteurs. Vous commencez avec un différentiel de 300 mA, un de 30 mA et un premier circuit.',
+            button: 'Commencer par le tableau',
+        },
+        file: {
+            title: 'Par un fichier',
+            text: 'Un projet de Plugged (.json) ou un schéma de eendraadschema.goethals-jacobs.be (.eds).',
+            button: 'Ouvrir un fichier',
+        },
+    },
     placing: {
         circuit: 'Circuit',
         circuitTitle: 'Choisissez un circuit : chaque symbole placé reçoit automatiquement le numéro suivant (A1, A2 …).',
@@ -911,6 +935,46 @@ export default {
         confirmStart:
             'La visite guidée dessine dans votre projet actuel (un circuit, des murs et une porte). La démarrer quand même ? Vous pourrez ensuite commencer un nouveau projet.',
         steps: {
+            'kort-welkom': {
+                title: 'Bienvenue dans Plugged 👋',
+                body: [
+                    'Plugged fait les deux schémas nécessaires pour le **contrôle** : le **plan de position** (le plan avec tous les points) et le **schéma unifilaire** (le tableau avec les circuits).',
+                    'En une minute vous savez où tout se trouve. Vous voulez dessiner tout de suite ? Prenez la visite complète.',
+                ],
+                next: 'Montrez-moi',
+                extra: 'Visite complète',
+            },
+            'kort-start': {
+                title: 'Choisissez comment commencer',
+                body: [
+                    'Le plus simple est de commencer par le **plan** : vous y placez les points et Plugged fait le schéma unifilaire. Vous connaissez déjà vos disjoncteurs ? Commencez par le **tableau**.',
+                ],
+            },
+            'kort-tabs': {
+                title: 'Vos deux schémas',
+                body: [
+                    'Ici vous passez de l’un à l’autre. Ce qui est dans le schéma unifilaire va aussi sur le plan : la liste **Placé nulle part** montre ce qui manque encore.',
+                    'Pour un contrôle, vous n’avez pas besoin du **schéma de câblage** ni des **composants**.',
+                ],
+            },
+            'kort-controleer': {
+                title: 'Contrôler',
+                body: [
+                    'Contrôle votre schéma selon le RGIE et dit ce qui manque encore. Cliquez sur un message pour aller à l’élément.',
+                ],
+            },
+            'kort-bewaren': {
+                title: 'Enregistrer et PDF',
+                body: [
+                    'Enregistrez votre travail vous-même la première fois ; ensuite cela se fait tout seul. **PDF** met toutes les feuilles pour le contrôleur dans un seul fichier.',
+                ],
+            },
+            'kort-klaar': {
+                title: 'Prêt à commencer',
+                body: [
+                    'Sous **Info** vous trouvez des explications, des réponses aux questions fréquentes et la visite complète.',
+                ],
+            },
             welkom: {
                 title: 'Bienvenue dans Plugged 👋',
                 body: [
@@ -1005,7 +1069,7 @@ export default {
             kaderinfo: {
                 title: 'Où se trouve l’échelle ?',
                 body: [
-                    'L’échelle figure en bas de chaque feuille, à droite dans la case **Échelle** sous la date. Cliquez sur cette case (ou sur le bouton jaune [icon:footer] **Cartouche**) pour la consulter et la modifier.',
+                    'L’échelle figure en bas de chaque feuille, à droite dans la case **Échelle** sous la date. Cliquez sur cette case (ou sur le bouton [icon:footer] **Cartouche**) pour la consulter et la modifier.',
                 ],
                 done: 'Le cartouche est ouvert.',
             },
@@ -1015,7 +1079,7 @@ export default {
                     'Le champ **Échelle** contient ce que vous venez de choisir. Vous voulez une autre échelle, p. ex. [[1:100]] pour une maison plus grande ? Tapez-la ici : toutes les cotes des murs suivent.',
                     'Fermez la fenêtre avec [icon:close] pour continuer.',
                 ],
-                missing: 'Ouvrez d’abord le cartouche avec le bouton jaune en haut.',
+                missing: 'Ouvrez d’abord le cartouche avec le bouton en haut.',
                 done: 'Parfait, l’échelle est fixée.',
             },
             deur: {

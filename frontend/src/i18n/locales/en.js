@@ -35,6 +35,7 @@ export default {
         footer: 'Title block',
         print: 'Print',
         pdf: 'Download PDF',
+        saveTitle: 'Save the project (Alt+S)',
         pdfTitle: 'All sheets as one PDF file (A4 landscape), named after the title in the title block',
         printTitle: 'Print all sheets (A4 landscape)',
         exportFailed: 'Export failed: {reason}',
@@ -180,6 +181,7 @@ export default {
         wiringFile: 'Wiring diagram',
     },
     footer: {
+        required: 'needed for the inspection',
         installation: 'Installation',
         installationHint: 'when the work on site started: decides which rules of Check apply (not printed)',
         installationEmpty: 'Empty: all rules apply, as for a new installation.',
@@ -559,6 +561,28 @@ export default {
         placeAllNeutral: 'Place all on this sheet',
         nothingToPlace: 'No elements to place.',
     },
+    start: {
+        title: 'How do you want to begin?',
+        recommended: 'recommended',
+        close: 'Hide: I will start by myself',
+        plan: {
+            title: 'With the floor plan',
+            text: 'Put your sockets, lamps and appliances on the plan of your home. Plugged makes the single-line diagram from it.',
+            template: 'Choose an example home',
+            underlay: 'Your own plan (PDF or photo)',
+            draw: 'Draw it myself',
+        },
+        board: {
+            title: 'With the distribution board',
+            text: 'You know your breakers already. You begin with a differential of 300 mA, one of 30 mA and a first circuit.',
+            button: 'Begin with the board',
+        },
+        file: {
+            title: 'With a file',
+            text: 'A project of Plugged (.json) or a diagram of eendraadschema.goethals-jacobs.be (.eds).',
+            button: 'Open a file',
+        },
+    },
     placing: {
         circuit: 'Circuit',
         circuitTitle: 'Choose a circuit: every symbol you place gets the next number by itself (A1, A2 …).',
@@ -910,6 +934,46 @@ export default {
         confirmStart:
             'The tour draws in your current project (a circuit, walls and a door). Start it anyway? You can start a new project afterwards.',
         steps: {
+            'kort-welkom': {
+                title: 'Welcome to Plugged 👋',
+                body: [
+                    'Plugged makes the two diagrams you need for the **inspection**: the **site plan** (the floor plan with all the points) and the **single-line diagram** (the board with the circuits).',
+                    'In a minute you know where everything is. Want to draw along right away? Take the full tour.',
+                ],
+                next: 'Show me',
+                extra: 'Full tour',
+            },
+            'kort-start': {
+                title: 'Choose how to begin',
+                body: [
+                    'The easiest is the **floor plan**: you put the points on it and Plugged makes the single-line diagram. If you know your breakers already, begin with the **distribution board**.',
+                ],
+            },
+            'kort-tabs': {
+                title: 'Your two diagrams',
+                body: [
+                    'Here you switch between them. What is in the single-line diagram belongs on the plan too: the list **Not placed anywhere** shows what is still missing.',
+                    'For an inspection you do not need the **wiring diagram** or the **components**.',
+                ],
+            },
+            'kort-controleer': {
+                title: 'Check',
+                body: [
+                    'Checks your diagram against the AREI and says what is still missing. Click a message to go to the element.',
+                ],
+            },
+            'kort-bewaren': {
+                title: 'Save and PDF',
+                body: [
+                    'Save your work yourself the first time; after that it goes by itself. **PDF** puts all the sheets for the inspector in one file.',
+                ],
+            },
+            'kort-klaar': {
+                title: 'Ready to begin',
+                body: [
+                    'Under **Info** you find explanations, answers to frequent questions and the full tour.',
+                ],
+            },
             welkom: {
                 title: 'Welcome to Plugged 👋',
                 body: [
@@ -1014,7 +1078,7 @@ export default {
                     'The **Scale** field holds what you just chose. Want another scale, e.g. [[1:100]] for a larger house? Type it here: all the lengths of the walls follow.',
                     'Close the window with [icon:close] to carry on.',
                 ],
-                missing: 'First open the title block with the yellow button at the top.',
+                missing: 'First open the title block with the button at the top.',
                 done: 'Nice, the scale is set.',
             },
             deur: {
