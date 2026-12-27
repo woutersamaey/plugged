@@ -5,8 +5,8 @@
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import Icon from '../../components/Icon.jsx'
 
-/** onPlan('template' | 'underlay' | 'draw'), onBoard(), onImport() (left out: no import for this user), onClose(). */
-export default function StartCard({onPlan, onBoard, onImport, onClose}) {
+/** onPlan('template' | 'underlay' | 'draw'), onBoard(), onImport() (left out: no import for this user), simple / onSimple(on): the simple view, onClose(). */
+export default function StartCard({onPlan, onBoard, onImport, simple, onSimple, onClose}) {
     const {t} = useTranslation()
     return (
         <section id="start-card" className="startcard" aria-labelledby="start-title">
@@ -55,6 +55,12 @@ export default function StartCard({onPlan, onBoard, onImport, onClose}) {
                     </div>
                 )}
             </div>
+            <label className="startsimple">
+                <input id="start-simple" type="checkbox" checked={simple} onChange={(event) => onSimple(event.target.checked)} />
+                <span>
+                    <b>{t('simple.title')}</b> {t('simple.text')}
+                </span>
+            </label>
         </section>
     )
 }

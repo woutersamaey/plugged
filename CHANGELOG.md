@@ -23,6 +23,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - Situatieschema: a long list *Nergens geplaatst* shows the circuits as headings and has a search field (circuit, name, or sheet of the eendraadschema); what it finds can be placed or hidden in one go.
 
 - An empty project asks how you want to begin: with the floor plan (an example home, a plan of your own, or drawing it), with the board (a differentieel of 300 mA, one of 30 mA and a first circuit), or with a file.
+- *Eenvoudige weergave* (on the card of an empty project and in Account → Mijn account): only the two schemas of the inspection. It hides the bedradingsschema while nothing is on it, the components, and settings for special cases (free hierarchy, empty symbols, turning, free specs). Off by default, remembered in the browser; projects do not change.
 - *Opslaan* and *PDF* are buttons in the top bar, next to *Kaderinfo* (on a phone they stay in the *Project* menu).
 - *Kaderinfo* marks the fields the inspection asks for with a star.
 - Eendraadschema: a circuit chooses the differentieel it is behind in its Eigenschappen (*Achter differentieel*: one of the board, a new one of 30 mA, or none), and a board gets a button *Groep van 30 mA toevoegen*. The poles, rating, sensitivity and type of a differentieel are fields of their own.

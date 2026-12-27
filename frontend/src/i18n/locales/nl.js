@@ -563,6 +563,12 @@ export default {
         placeAllNeutral: 'Alles op dit blad plaatsen',
         nothingToPlace: 'Geen elementen om te plaatsen.',
     },
+    simple: {
+        title: 'Eenvoudige weergave',
+        text: 'Alleen de twee schema’s voor de keuring, zonder bedradingsschema, eigen componenten en bijzondere instellingen.',
+        accountText: 'Verbergt het bedradingsschema (zolang er niets op staat), de componenten en instellingen die bijna niemand nodig heeft, zoals vrije hiërarchie, lege symbolen en symbolen draaien. Je projecten veranderen er niet door. Geldt in deze browser.',
+        on: 'Eenvoudige weergave gebruiken',
+    },
     start: {
         title: 'Hoe wil je beginnen?',
         recommended: 'aanbevolen',
