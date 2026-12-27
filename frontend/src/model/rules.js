@@ -59,7 +59,7 @@ const DEDICATED_TYPES = new Set(['kookplaat', 'oven', 'wasmachine', 'droogkast',
 // ... and when their power is 2600 W or more (AREI 5.2.1.2), which the drawing does not tell: a warning, not an error
 const DEDICATED_BY_POWER_TYPES = new Set(['boiler', 'airco', 'verwarming', 'microgolf'])
 // circuits that go behind a differential of at most 30 mA (AREI 4.2.4.3 b): sockets, lighting, washing machine, dryer, dishwasher
-const NEEDS_SENSITIVE_TYPES = new Set(['wasmachine', 'droogkast', 'vaatwas'])
+export const NEEDS_SENSITIVE_TYPES = new Set(['wasmachine', 'droogkast', 'vaatwas'])
 const EV_TYPE = 'laadpaal'
 // Protective devices and boards: what hangs behind them belongs to THAT circuit, not to the feeder circuit above it.
 const BOUNDARY_TYPES = new Set(['kring', 'diff', 'bord', 'subbord', 'zekering'])
@@ -98,7 +98,7 @@ export const parseSpecs = (info = '') => {
 
 // the sensitivity in mA of a differential: a separate differential element, a circuit or the connection protected by one (null: none)
 const isDifferentialProtection = (node) => ['differentieel', 'differentieelautomaat'].includes(node.p?.bescherming)
-const differentialSensitivity = (node) => {
+export const differentialSensitivity = (node) => {
     if (node.type === 'diff') return Number(node.p?.delta) || parseSpecs(node.info).mA
     if ((node.type === 'kring' || node.type === 'aansluiting') && isDifferentialProtection(node)) return Number(node.p?.delta) || parseSpecs(node.info).mA
     return null

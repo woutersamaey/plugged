@@ -1698,8 +1698,8 @@ export default function SituationSchema({
         })
         if (looseCircuitSymbols > 0) setGenerateOpen(true)
     }, [])
-    const generate = (choices) => {
-        const {project: generated, plan} = generateOneWire(project, typeOf, choices)
+    const generate = (choices, options) => {
+        const {project: generated, plan} = generateOneWire(project, typeOf, choices, options)
         setProject(generated)
         setGenerateOpen(false)
         setSelection([])
