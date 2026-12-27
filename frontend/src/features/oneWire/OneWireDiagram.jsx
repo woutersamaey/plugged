@@ -41,6 +41,7 @@ import PropertiesPanel from './PropertiesPanel.jsx'
 import StructureTree from './StructureTree.jsx'
 import {useFillHeight, useNarrowScreen} from '../../hooks/useFillHeight.js'
 import {openQuestions} from '../../model/project.js'
+import {withoutFeeds} from '../../model/boardFeeds.js'
 import {differentialInfo, differentialProperties, moveBehind, newGroup, placeOfCircuit} from '../../model/differentials.js'
 import {readSetting, writeSetting} from '../../hooks/settings.js'
 
@@ -480,7 +481,7 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
                 onMoveLater={moveSelected((nodes, id) => moveNode(nodes, id, 1))}
                 onOutdent={moveSelected(outdentNode)}
                 onIndent={moveSelected(indentNode)}
-                onDuplicate={() => setTree(replaceNode(tree, selected.id, (node) => [node, ...withNewIds([node])]))}
+                onDuplicate={() => setTree(replaceNode(tree, selected.id, (node) => [node, ...withoutFeeds(withNewIds([node]))]))}
                 onDelete={removeSelected}
                 onRotate={(degrees) => setTree(rotateNode(tree, selected.id, degrees))}
             place={selected.type === 'kring' ? placeOfCircuit(tree, selected.id) : null}

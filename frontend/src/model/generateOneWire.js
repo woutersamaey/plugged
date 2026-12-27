@@ -254,7 +254,8 @@ const looseBoardSymbol = (project, boardId) => {
 export const behindSensitive = (project, boardId) => {
     const page = project.een.find((candidate) => findNode(candidate.tree, boardId))
     if (!page) return false
-    return [...elementsBefore(project, page), ...ancestorIdsOf(page.tree, boardId).map((id) => findNode(page.tree, id))].some(isSensitive)
+    const above = ancestorIdsOf(page.tree, boardId).map((id) => findNode(page.tree, id))
+    return [...(above.length ? elementsBefore(project, above[0]) : []), ...above].some(isSensitive)
 }
 
 const mapTree = (nodes, change) => nodes.map((node) => change({...node, children: mapTree(node.children, change)}))
