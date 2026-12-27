@@ -3,36 +3,23 @@
 // The eendraadschema made from the situatieschema: the loose symbols on the plans (drawn from the palette, not yet linked to an element of the
 // eendraadschema) become circuits, by their text. "B4" is point 4 of circuit B: everything with that text is one point, its switches in series
 // and the lamp(s) under the last switch (B4 with two wissels and a lamp: wissel -> wissel -> lichtpunt). A circuit with only lamps and their
-// switches gets a 16 A breaker and 3G1,5 cable, any other one 20 A and 3G2,5.
+// switches gets a 16 A breaker and 3G1,5 cable, any other one 20 A and 3G2,5. New circuits with sockets, lighting, ... come behind a
+// differential of 30 mA (model/differentials.js), unless the board is behind one already.
 // The new circuits come under the existing board (a new project has one); a letter that is already a circuit gets the new points at its end.
 // The board always ends up under a complete aansluiting net (kWh meter and main differentieel, the defaults of a new project): it gets one when
 // it has none, and an aansluiting without its properties (an older project) gets them, so the head of the eendraadschema is drawn. Nothing
 // else that exists changes. The symbols on the plan are then linked to their new elements, so plan and eendraadschema stay one.
 // Pure: the symbol types come in through `typeOf(project, key)`.
-import {flatten, newId} from './tree.js'
+import {ancestorIdsOf, findNode, flatten, newId} from './tree.js'
+import {CONTROL_TYPES, LIGHT_TYPES} from './circuitTypes.js'
+import {asksOwnDifferential, asksSensitive, isSensitive, withCircuits} from './differentials.js'
 import {circuitInfo, defaultProperties, defaultTree} from './boardLayout.js'
 import {circuitMarks} from './project.js'
 import {itemRooms, roomList} from './rooms.js'
+import {elementsBefore} from './boardFeeds.js'
 
-/** The lamps, and the switches and other controls that turn them on: a circuit of only these is a lighting circuit. */
-export const LIGHT_TYPES = new Set(['lichtpunt', 'wandlamp', 'tl', 'spot', 'led', 'noodlicht', 'lichtcircuit'])
-export const CONTROL_TYPES = new Set([
-    'schakelaar',
-    'schakelaar2',
-    'schakelaar3',
-    'verklikker',
-    'wissel',
-    'wissel2',
-    'omschakelaar',
-    'kruis',
-    'dimmer',
-    'drukknop',
-    'beweging',
-    'teleruptor',
-    'dimmermodule',
-    'relais',
-    'minuterie',
-])
+export {CONTROL_TYPES, LIGHT_TYPES}
+
 /** The breaker and cable of a lighting circuit and of any other circuit. */
 export const LIGHTING_CIRCUIT = {amp: 16, kabel: 'XVB Cca 3G1,5'},
     POWER_CIRCUIT = {amp: 20, kabel: 'XVB Cca 3G2,5'}
@@ -112,13 +99,16 @@ export const planOneWire = (project, typeOf, choices = {}) => {
     const circuits = [...byLetter.keys()].sort(compareLetters).map((letter) => {
         const points = [...byLetter.get(letter).entries()].sort(([a], [b]) => a - b).map(([number, entries]) => ({number, entries})),
             lighting = points.every((point) => point.entries.every((entry) => isLighting(entry.item.type))),
-            circuit = existing.get(letter)
+            circuit = existing.get(letter),
+            symbolTypes = points.flatMap((point) => point.entries.map((entry) => typeOf(project, entry.item.type)))
         const chosen = choices[letter] || {}
         return {
             letter: circuit ? circuit.label : letter,
             existing: circuit || null,
             ...(circuit ? {} : lighting ? LIGHTING_CIRCUIT : POWER_CIRCUIT),
             ...(circuit ? {} : {...(chosen.amp ? {amp: chosen.amp} : {}), ...(chosen.kabel?.trim() ? {kabel: chosen.kabel.trim()} : {})}),
+            // behind a differential of 30 mA, and one for itself (a car charger)
+            ...(circuit ? {} : {sensitive: chosen.sensitive ?? asksSensitive(symbolTypes), alone: asksOwnDifferential(symbolTypes)}),
             points: points.map((point) => ({
                 number: point.number,
                 types: orderedEntries(point.entries).map((entry) => entry.item.type),
@@ -219,10 +209,18 @@ const withConnection = (tree, boardId) => {
     return mapTree(tree, (node) => (node.id === aansluiting.id ? {...node, p: {...defaultTree()[0].p}} : node))
 }
 
-/** The board the new circuits hang under: the first one of the eendraadschema (a page without any gets the tree of a new project). */
-const withBoard = (project) => {
+/** The boards new circuits can hang under: [{id, name, page}]. */
+export const boardsOf = (project) =>
+    project.een.flatMap((page) => flatten(page.tree).filter((node) => node.type === 'bord').map((node) => ({id: node.id, name: node.label, page: page.name})))
+
+/**
+ * The board the new circuits hang under: `wanted`, else the first one of the eendraadschema (a page without any gets the tree of a new project).
+ */
+const withBoard = (project, wanted) => {
+    const first = boardsOf(project)[0]?.id,
+        chosen = boardsOf(project).some((board) => board.id === wanted) ? wanted : first
     for (let pageIndex = 0; pageIndex < project.een.length; pageIndex++) {
-        const board = flatten(project.een[pageIndex].tree).find((node) => node.type === 'bord')
+        const board = flatten(project.een[pageIndex].tree).find((node) => node.type === 'bord' && node.id === chosen)
         if (board)
             return {
                 project: {
@@ -252,15 +250,23 @@ const looseBoardSymbol = (project, boardId) => {
     return loose.length === 1 && boards.length === 1 && !symbols.some((item) => item.node === boardId) ? loose[0] : null
 }
 
+/** Is this board behind a differential of at most 30 mA, on its page or on the page of the board that feeds it? */
+export const behindSensitive = (project, boardId) => {
+    const page = project.een.find((candidate) => findNode(candidate.tree, boardId))
+    if (!page) return false
+    return [...elementsBefore(project, page), ...ancestorIdsOf(page.tree, boardId).map((id) => findNode(page.tree, id))].some(isSensitive)
+}
+
 const mapTree = (nodes, change) => nodes.map((node) => change({...node, children: mapTree(node.children, change)}))
 
 /**
  * Makes the circuits of planOneWire: {project, plan}. `choices` = {letter: {amp, kabel}}: the breaker and cable chosen for a new circuit
- * in the dialog (a blank cable keeps the one of the plan). The new circuits are added under the board, the points of an existing circuit at its
+ * in the dialog (a blank cable keeps the one of the plan), and whether it goes behind a differential of 30 mA (`sensitive`). The new circuits
+ * are added under the board (`boardId`, by default the first one), the points of an existing circuit at its
  * end, and every symbol that became an element is linked to it (its own text, type and waterproof property now come from the element).
  * The loose board symbol of the plans is linked to the board, so the board does not count as missing on the situatieschema.
  */
-export const generateOneWire = (project, typeOf, choices = {}) => {
+export const generateOneWire = (project, typeOf, choices = {}, {boardId: wantedBoard} = {}) => {
     const plan = planOneWire(project, typeOf, choices)
     if (!plan.circuits.length) return {project, plan}
     const link = new Map(),
@@ -275,18 +281,21 @@ export const generateOneWire = (project, typeOf, choices = {}) => {
             )
         } else {
             const p = {...defaultProperties('kring'), amp: circuit.amp, kabel: circuit.kabel, ...(circuit.rooms ? {tekst: circuit.rooms} : {})}
-            fresh.push({
+            const made = {
                 id: newId(),
                 type: 'kring',
                 label: circuit.letter,
                 info: circuitInfo(p),
                 p,
                 children: circuit.points.map((point, index) => numbered(pointElement(point, link), point.number, index + 1)),
-            })
+            }
+            fresh.push({circuit: made, sensitive: circuit.sensitive, alone: circuit.alone})
         }
     })
     // the board, with a complete aansluiting above it, also when only existing circuits get points
-    const {project: withTheBoard, boardId} = withBoard(project)
+    const {project: withTheBoard, boardId} = withBoard(project, wantedBoard)
+    // a board that is behind a differential of 30 mA already: no groups on it
+    const covered = behindSensitive(withTheBoard, boardId)
     const boardSymbol = looseBoardSymbol(withTheBoard, boardId)
     if (boardSymbol) link.set(boardSymbol.id, boardId)
     const een = withTheBoard.een.map((page) => ({
@@ -295,7 +304,7 @@ export const generateOneWire = (project, typeOf, choices = {}) => {
             additions.has(node.id)
                 ? {...node, children: [...node.children, ...additions.get(node.id)]}
                 : node.id === boardId
-                  ? {...node, children: [...node.children, ...fresh]}
+                  ? {...node, children: withCircuits(node.children, covered ? fresh.map((entry) => ({...entry, sensitive: false, alone: false})) : fresh)}
                   : node,
         ),
     }))

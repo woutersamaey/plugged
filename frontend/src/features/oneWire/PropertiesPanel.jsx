@@ -6,6 +6,8 @@ import CircuitCalculation from './CircuitCalculation.jsx'
 import {circuitRoomNames} from '../../model/rooms.js'
 import {feedChoices} from '../../model/boardFeeds.js'
 import {CABLES} from '../../model/generateOneWire.js'
+import {differentialProperties} from '../../model/differentials.js'
+import {differentialSpecs} from '../../model/boardLayout.js'
 import {categoryName, EMPTY_TYPE, symbolName, typeOf} from '../../symbols/symbolLibrary.js'
 import {hasIndicator, socketStackOf} from '../../symbols/symbolShapes.js'
 import {CABLE_PLACEMENTS, detailLines, hasPlacement, placementLabel} from '../../model/boardLayout.js'
@@ -22,7 +24,8 @@ const insertTitle = (t, possible, isEmpty, whatItDoes, whyNot) => (possible ? t(
 
 /**
  * node = the selected element. swapTypes = the types it can become (Type dropdown); canInsertBefore / canInsertAfter / canAddBranch tell which
- * insert buttons work. The handlers change the tree in OneWireDiagram.
+ * insert buttons work. place = where a circuit hangs (model/differentials.js: placeOfCircuit), to choose the differentieel in front of it.
+ * The handlers change the tree in OneWireDiagram.
  */
 export default function PropertiesPanel({
     project,
@@ -44,10 +47,13 @@ export default function PropertiesPanel({
     onDuplicate,
     onDelete,
     onRotate,
+    place = null,
+    onMoveBehind,
+    onAddGroup,
 }) {
     const {t} = useTranslation()
     const symbolType = typeOf(project, node.type),
-        properties = node.p || {},
+        properties = node.type === 'diff' ? differentialProperties(node) : node.p || {},
         isEmpty = node.type === EMPTY_TYPE.k,
         isDistribution = DISTRIBUTION_TYPES.includes(node.type),
         socketStack = socketStackOf(symbolType, properties),
@@ -200,6 +206,25 @@ export default function PropertiesPanel({
                     </select>
                 </label>
             )}
+            {place && onMoveBehind && (
+                <label title={t('oneWire.behindTitle')}>
+                    {t('oneWire.behind')}
+                    <select id="eds-behind" value={place.current ?? ''} onChange={(event) => onMoveBehind(event.target.value || null)} style={fullWidth}>
+                        <option value="">{t('oneWire.behindNone')}</option>
+                        {place.groups.map((group) => (
+                            <option key={group.id} value={group.id}>
+                                {[group.label, differentialSpecs(differentialProperties(group), group.info)[0], t('oneWire.behindCount', {circuits: group.children.map((circuit) => circuit.label).filter(Boolean).join(', ') || '–'})].filter(Boolean).join(' · ')}
+                            </option>
+                        ))}
+                        <option value="new">{t('oneWire.behindNew')}</option>
+                    </select>
+                </label>
+            )}
+            {onAddGroup && (
+                <button id="eds-add-group" type="button" title={t('oneWire.addGroupTitle')} onClick={onAddGroup}>
+                    {t('oneWire.addGroup')}
+                </button>
+            )}
             {fieldRows(fieldsOf(node)).map((row) =>
                 row.short ? (
                     <div key={row.fields[0].key} id={'eds-short-' + row.fields[0].key} style={{display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4}}>
@@ -258,7 +283,7 @@ export default function PropertiesPanel({
                     <small style={{color: '#666'}}>{t('oneWire.detailsHint')}</small>
                 </label>
             )}
-            {node.type !== 'kring' && (
+            {node.type !== 'kring' && node.type !== 'diff' && (
                 <input
                     id="eds-specs"
                     placeholder={t('oneWire.specsPlaceholder')}

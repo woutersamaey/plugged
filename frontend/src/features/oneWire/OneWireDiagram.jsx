@@ -41,6 +41,7 @@ import PropertiesPanel from './PropertiesPanel.jsx'
 import StructureTree from './StructureTree.jsx'
 import {useFillHeight, useNarrowScreen} from '../../hooks/useFillHeight.js'
 import {openQuestions} from '../../model/project.js'
+import {differentialInfo, differentialProperties, moveBehind, newGroup, placeOfCircuit} from '../../model/differentials.js'
 import {readSetting, writeSetting} from '../../hooks/settings.js'
 
 // id of the element that is drawn (in blue) while a symbol from the palette is dragged over the drawing
@@ -293,8 +294,8 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
     const updateSelected = (change) => setTree(updateNode(tree, selected.id, change))
     const setProperty = (key, value) =>
         updateSelected((node) => {
-            const properties = {...node.p, [key]: value}
-            return {...node, p: properties, ...(node.type === 'kring' ? {info: circuitInfo(properties)} : {})}
+            const properties = {...(node.type === 'diff' ? differentialProperties(node) : node.p), [key]: value}
+            return {...node, p: properties, ...(node.type === 'kring' ? {info: circuitInfo(properties)} : node.type === 'diff' ? {info: differentialInfo(properties)} : {})}
         })
     // change the type of the selected element; the name follows when it was still the default one
     const changeType = (key) =>
@@ -452,6 +453,14 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
         onGoTo?.(next.page, next.id)
     }
     const moveSelected = (move) => () => setTree(move(tree, selected.id))
+    // a differentieel of 30 mA on the selected board, with a first circuit behind it (without one it would not be drawn)
+    const addGroup = () => {
+        const circuit = newNodeOf(typeOfKey('kring'))
+        setTree(updateNode(tree, selected.id, (board) => ({...board, children: [...board.children, newGroup([circuit])]})))
+        unfold([selected.id])
+        setSelectedId(circuit.id)
+        setRevealId(circuit.id)
+    }
     // the Eigenschappen: in a column of their own at the right, or (little room, or that column folded away) between the palette and Opbouw
     const properties = selected && (
             <PropertiesPanel
@@ -474,6 +483,9 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
                 onDuplicate={() => setTree(replaceNode(tree, selected.id, (node) => [node, ...withNewIds([node])]))}
                 onDelete={removeSelected}
                 onRotate={(degrees) => setTree(rotateNode(tree, selected.id, degrees))}
+            place={selected.type === 'kring' ? placeOfCircuit(tree, selected.id) : null}
+            onMoveBehind={(target) => setTree(moveBehind(tree, selected.id, target))}
+            onAddGroup={BOARD_TYPES.includes(selected.type) ? addGroup : undefined}
             />
     )
     return (
