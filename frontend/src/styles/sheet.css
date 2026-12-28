@@ -18,6 +18,17 @@
     fill-opacity: .45
 }
 
+/* the grid of the drawing: only there while drawing (SituationSchema: gridShown) */
+.sheet-grid {
+    opacity: 0;
+    transition: opacity .6s ease .25s
+}
+
+.sheet-grid.shown {
+    opacity: 1;
+    transition: opacity .12s
+}
+
 .gridsel {
     position: absolute;
     right: 2%;
