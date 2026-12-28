@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // What the situatieschema shows: the bar above the plan (kinds, one circuit, colours) and the grid that is only there while drawing.
+import {readFileSync} from 'node:fs'
 import {test, expect} from './fixtures.js'
 import {withCircuit} from './data.js'
 
@@ -49,4 +50,20 @@ test('without colours the plan is black, on the screen and in the project', asyn
     await page.locator('#sit-view-colours').uncheck()
     await expect(lines).toHaveAttribute('stroke', '#000')
     expect((await app.save(backend)).planStyle).toEqual({colours: false})
+})
+test('the PDF follows the paper of the plans: A4, both sides of A4, or A3 for the plans only', async ({page, app, backend}) => {
+    await open(app, backend)
+    const formats = async (paper) => {
+        await page.locator('#sit-view-paper').selectOption(paper)
+        const download = page.waitForEvent('download')
+        await page.locator('#bar-pdf').click()
+        const pdf = readFileSync(await (await download).path(), 'latin1')
+        return [...pdf.matchAll(/\/MediaBox \[0 0 ([\d.]+) [\d.]+\]/g)].map((match) => (Number(match[1]) > 1000 ? 'A3' : 'A4'))
+    }
+    // one sheet of the eendraadschema, then the two floors; only the first floor has sockets and lighting
+    expect(await formats('a4')).toEqual(['A4', 'A4', 'A4'])
+    expect(await formats('a3')).toEqual(['A4', 'A3', 'A3'])
+    // both sides: an empty page first, so that front and back of the first floor are one piece of paper
+    expect(await formats('duplex')).toEqual(['A4', 'A4', 'A4', 'A4', 'A4'])
+    expect((await app.save(backend)).planStyle).toEqual({paper: 'duplex'})
 })

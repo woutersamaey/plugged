@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The bar above a plan: which kinds of symbols it shows (each button is the key to a colour as well), the circuit that stands out, and how the
-// plan is drawn and printed. What is shown is for the screen only (model/planView.js); the colours are part of the project.
+// plan is drawn and printed. What is shown is for the screen only (model/planView.js); the colours and the paper
+// (model/planPaper.js) are part of the project.
 import {useMemo} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import Icon from '../../components/Icon.jsx'
 import {colourOfKind, PLAN_KINDS, showsColours} from '../../model/planKinds.js'
+import {PLAN_PAPERS, planPaperOf, withPlanPaper} from '../../model/planPaper.js'
 import {circuitsOnPlans, isInFocus, toggledKind, UNKNOWN, WHOLE_PLAN, WITHOUT_CIRCUIT} from '../../model/planView.js'
 
 /** The circuits per page of the eendraadschema (one page per board): [{page, circuits}]. */
@@ -19,6 +21,7 @@ export default function PlanViewBar({project, setProject, pageIndex, points, vie
         here = points.filter((point) => point.page === pageIndex),
         circuits = useMemo(() => circuitsOnPlans(project, points), [project, points]),
         colours = showsColours(project),
+        paper = planPaperOf(project),
         chosen = view.circuit && points.filter((point) => isInFocus(point, view.circuit)),
         // where else the chosen circuit has symbols: a click goes there
         elsewhere = chosen ? project.sit.map((sheet, index) => ({index, name: sheet.name, count: chosen.filter((point) => point.page === index).length})).filter((sheet) => sheet.count && sheet.index !== pageIndex) : [],
@@ -94,6 +97,16 @@ export default function PlanViewBar({project, setProject, pageIndex, points, vie
                     }}
                 />
                 {t('planView.colours')}
+            </label>
+            <label title={t(`planPrint.paper.${paper}Help`)}>
+                {t('planPrint.paper.label')}
+                <select id="sit-view-paper" data-sheet-control value={paper} onChange={(event) => choose(event, (chosen) => setProject(withPlanPaper(project, chosen)))}>
+                    {PLAN_PAPERS.map((option) => (
+                        <option key={option} value={option} title={t(`planPrint.paper.${option}Help`)}>
+                            {t('planPrint.paper.' + option)}
+                        </option>
+                    ))}
+                </select>
             </label>
         </div>
     )

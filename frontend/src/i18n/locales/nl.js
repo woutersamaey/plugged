@@ -1232,6 +1232,7 @@ export default {
                         '**Nergens geplaatst** toont welke elementen van het eendraadschema nog op geen enkele plattegrond staan. Klik er een aan en dan op het blad: het volgende van dezelfde kring komt vanzelf aan de beurt. Kies boven de componenten een **Kring** en elk symbool dat je plaatst, krijgt het volgende nummer.',
                         'Begin je bij het plan? Geef elk symbool een kringnummer als tekst (A1, B4 …) en klik op **Eendraadschema maken**: alles met hetzelfde nummer wordt één punt (de schakelaars na elkaar, de lamp eronder); een kring met enkel verlichting krijgt 16 A, elke andere kring 20 A. Je ziet eerst wat er gemaakt wordt en kan per kring de beveiliging en kabel nog aanpassen.',
                         'Boven het plan kies je wat je ziet: enkel **Stopcontacten**, **Licht**, **Bediening** of **Toestellen**, of één **Kring** terwijl de rest vervaagt. Handig als je een automaat uitzet en nagaat wat erop zit. Elke soort heeft een eigen kleur; zonder **Kleur** is alles zwart.',
+                        '**Afdrukken op** kiest het papier van de plannen: A4, A4 recto-verso (stopcontacten vooraan, licht achteraan) of A3 met meer plaats tussen de symbolen. Op elk geprint plan staat een legende.',
                         'Selecteer met een kader, draai met [[R]], en een rechtermuisklik annuleert wat je aan het tekenen bent.',
                         'Zet bij een kamernaam **Oppervlakte van de kamer eronder** aan: Plugged rekent de oppervlakte uit de muren en de schaal. Zo weet het ook in welke kamer elk symbool staat, en een kring krijgt die kamers als naam.',
                         'De symbolen die je het laatst gebruikte staan als rij icoontjes boven het palet.',
@@ -2850,5 +2851,25 @@ export default {
         title: 'Mijn groepen',
         intro: 'Je bent eigenaar van deze groepen. Zet de educatieve modus aan om de leden die geen eigenaar zijn (je studenten) te laten werken zonder controle, import of export. Jij en de beheerders kunnen dat altijd. [icon:star] = eigenaar.',
         loadFailed: 'Je groepen konden niet geladen worden.',
+    },
+    planPrint: {
+        paper: {
+            label: 'Afdrukken op',
+            a4: 'A4',
+            duplex: 'A4 recto-verso',
+            a3: 'A3',
+            a4Help: 'Elk plan op één A4-blad, zoals je het tekent.',
+            duplexHelp: 'Stopcontacten en toestellen op de voorzijde, verlichting en bediening op de achterzijde.',
+            a3Help: 'Het plan groter op A3, op een ruimere schaal als dat past.',
+        },
+        duplex: {
+            power: 'stopcontacten en toestellen',
+            light: 'verlichting en bediening',
+            title: '{title}: {part}',
+        },
+        legend: {
+            title: 'Legende',
+            toCheck: 'nog na te kijken',
+        },
     },
 }

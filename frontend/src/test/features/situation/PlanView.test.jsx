@@ -137,6 +137,15 @@ test('the colours are switched off for the whole project, and on again', () => {
     clickId('sit-view-colours')
     expect(spy.project.planStyle).toEqual({})
 })
+test('the paper the plans are printed on is part of the project; A4 is the default', () => {
+    const {spy} = mount(SituationSchema, project(), {pageIndex: 0}),
+        paper = getById('sit-view-paper')
+    expect(paper.value).toBe('a4')
+    fireEvent.change(paper, {target: {value: 'duplex'}})
+    expect(spy.project.planStyle).toEqual({paper: 'duplex'})
+    fireEvent.change(paper, {target: {value: 'a4'}})
+    expect(spy.project.planStyle).toBeUndefined()
+})
 test('an empty project and the bedradingsschema have no such bar', () => {
     mount(SituationSchema, baseProject(), {pageIndex: 0})
     expect(byId('sit-view')).toBeNull()

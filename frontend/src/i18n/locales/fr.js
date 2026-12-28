@@ -1231,6 +1231,7 @@ export default {
                         '**Placé nulle part** montre les éléments du schéma unifilaire qui ne sont encore sur aucun plan. Cliquez sur un élément puis sur la feuille : le suivant du même circuit vient tout seul. Choisissez un **Circuit** au-dessus des composants et chaque symbole placé reçoit le numéro suivant.',
                         'Vous commencez par le plan ? Donnez à chaque symbole un numéro de circuit comme texte (A1, B4 …) et cliquez sur **Créer le schéma unifilaire** : tout ce qui porte le même numéro devient un point (les interrupteurs en série, la lampe en dessous) ; un circuit avec uniquement de l’éclairage reçoit 16 A, tout autre circuit 20 A. Vous voyez d’abord ce qui sera créé et pouvez encore modifier la protection et le câble de chaque circuit.',
                         'Au-dessus du plan, vous choisissez ce que vous voyez : uniquement les **Prises**, l’**Éclairage**, les **Commandes** ou les **Appareils**, ou un seul **Circuit** tandis que le reste s’estompe. Pratique quand vous coupez un disjoncteur pour vérifier ce qu’il alimente. Chaque type a sa propre couleur ; sans **Couleur**, tout est noir.',
+                        '**Imprimer sur** choisit le papier des plans : A4, A4 recto-verso (prises au recto, éclairage au verso) ou A3 avec plus de place entre les symboles. Chaque plan imprimé porte une légende.',
                         'Sélectionnez avec un cadre, tournez avec [[R]], et un clic droit annule ce que vous êtes en train de dessiner.',
                         'Cochez **Surface de la pièce en dessous** pour le nom d’une pièce : Plugged calcule la surface à partir des murs et de l’échelle. Il sait ainsi dans quelle pièce se trouve chaque symbole, et un circuit peut recevoir ces pièces comme nom.',
                         'Les symboles utilisés en dernier forment une rangée d’icônes au-dessus de la palette.',
@@ -2846,5 +2847,25 @@ export default {
         title: 'Mes groupes',
         intro: 'Vous êtes propriétaire de ces groupes. Activez le mode éducatif pour que les membres qui ne sont pas propriétaires (vos étudiants) travaillent sans vérification, importation ni exportation. Vous et les administrateurs le pouvez toujours. [icon:star] = propriétaire.',
         loadFailed: 'Vos groupes n’ont pas pu être chargés.',
+    },
+    planPrint: {
+        paper: {
+            label: 'Imprimer sur',
+            a4: 'A4',
+            duplex: 'A4 recto-verso',
+            a3: 'A3',
+            a4Help: 'Chaque plan sur une feuille A4, tel que vous le dessinez.',
+            duplexHelp: 'Prises et appareils au recto, éclairage et commande au verso.',
+            a3Help: 'Le plan plus grand sur A3, à une plus grande échelle si elle convient.',
+        },
+        duplex: {
+            power: 'prises et appareils',
+            light: 'éclairage et commande',
+            title: '{title} : {part}',
+        },
+        legend: {
+            title: 'Légende',
+            toCheck: 'à vérifier',
+        },
     },
 }

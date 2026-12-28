@@ -1230,6 +1230,7 @@ export default {
                         '**Not placed anywhere** shows which elements of the single-line diagram are not on any plan yet. Click one and then the sheet: the next one of the same circuit follows by itself. Choose a **Circuit** above the components and every symbol you place gets the next number.',
                         'Starting from the plan? Give every symbol a circuit number as its text (A1, B4 …) and click **Make single-line diagram**: everything with the same number becomes one point (the switches in series, the lamp under them); a circuit with only lighting gets 16 A, any other circuit 20 A. You first see what will be made and can still change the breaker and cable of each circuit.',
                         'Above the plan you choose what you see: only **Sockets**, **Lighting**, **Controls** or **Appliances**, or one **Circuit** while the rest fades. Useful when you switch a breaker off and check what is on it. Each kind has a colour of its own; without **Colour** everything is black.',
+                        '**Print on** chooses the paper of the plans: A4, both sides of A4 (sockets on the front, lighting on the back) or A3 with more room between the symbols. Every printed plan has a legend.',
                         'Select with a box, rotate with [[R]], and a right click cancels what you are drawing.',
                         'Switch on **Room area below it** for a room name: Plugged works out the area from the walls and the scale. That way it also knows which room each symbol is in, and a circuit can take those rooms as its name.',
                         'The symbols you used last are a row of icons above the palette.',
@@ -2845,5 +2846,25 @@ export default {
         title: 'My groups',
         intro: 'You own these groups. Switch on educational mode to let the members who are not owners (your students) work without validation, import or export. You and the administrators always can. [icon:star] = owner.',
         loadFailed: 'Your groups could not be loaded.',
+    },
+    planPrint: {
+        paper: {
+            label: 'Print on',
+            a4: 'A4',
+            duplex: 'A4 double-sided',
+            a3: 'A3',
+            a4Help: 'Each plan on one A4 sheet, as you draw it.',
+            duplexHelp: 'Sockets and appliances on the front, lighting and controls on the back.',
+            a3Help: 'The plan larger on A3, at a larger scale when it fits.',
+        },
+        duplex: {
+            power: 'sockets and appliances',
+            light: 'lighting and controls',
+            title: '{title}: {part}',
+        },
+        legend: {
+            title: 'Legend',
+            toCheck: 'to be checked',
+        },
     },
 }

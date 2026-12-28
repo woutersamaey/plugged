@@ -21,6 +21,8 @@ vi.mock('../../../api/publicApi.js', () => ({fetchPublicSchema: (...args) => fet
 vi.mock('jspdf', () => ({
     jsPDF: class {
         addPage() {}
+        setFont() {}
+        getStringUnitWidth = () => 1
         save(...args) {
             save(...args)
         }
