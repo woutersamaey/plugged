@@ -1229,6 +1229,7 @@ export default {
                         'Start from a **template** (the house at the bottom of the toolbar): studio, apartment, terraced house or detached house, with one sheet per floor. After that it is an ordinary drawing you can change as you like.',
                         '**Not placed anywhere** shows which elements of the single-line diagram are not on any plan yet. Click one and then the sheet: the next one of the same circuit follows by itself. Choose a **Circuit** above the components and every symbol you place gets the next number.',
                         'Starting from the plan? Give every symbol a circuit number as its text (A1, B4 …) and click **Make single-line diagram**: everything with the same number becomes one point (the switches in series, the lamp under them); a circuit with only lighting gets 16 A, any other circuit 20 A. You first see what will be made and can still change the breaker and cable of each circuit.',
+                        'Above the plan you choose what you see: only **Sockets**, **Lighting**, **Controls** or **Appliances**, or one **Circuit** while the rest fades. Useful when you switch a breaker off and check what is on it. Each kind has a colour of its own; without **Colour** everything is black.',
                         'Select with a box, rotate with [[R]], and a right click cancels what you are drawing.',
                         'Switch on **Room area below it** for a room name: Plugged works out the area from the walls and the scale. That way it also knows which room each symbol is in, and a circuit can take those rooms as its name.',
                         'The symbols you used last are a row of icons above the palette.',
@@ -1370,7 +1371,7 @@ export default {
             account: [
                 '**Register** on the sign-in page. An administrator approves your account before you can work with it.',
                 '**Forgot your password?** Plugged sends no e-mail: ask an administrator for a temporary password. At your next sign-in you choose a new one yourself.',
-                'Under **Account → My account** you choose the **theme** (Navy, the dark Workbench or the light Bright; it follows you to every device), change your password, download all your data as one file, or remove your account with everything that is yours. The drawings stay black on white in every theme.',
+                'Under **Account → My account** you choose the **theme** (Navy, the dark Workbench or the light Bright; it follows you to every device), change your password, download all your data as one file, or remove your account with everything that is yours. The drawings are on white paper in every theme.',
                 'After too many wrong passwords in a row an account is locked for a while.',
             ],
         },
@@ -2521,7 +2522,7 @@ export default {
     account: {
         theme: {
             title: 'Theme',
-            text: 'How Plugged looks, on every device you sign in on. The drawings always stay black on white, as they are printed.',
+            text: 'How Plugged looks, on every device you sign in on. The drawings are always on white paper, as they are printed.',
             names: {marine: 'Navy', werkbank: 'Workbench', helder: 'Bright'},
             descriptions: {
                 marine: 'Navy bars with yellow accents. The default.',

@@ -1231,6 +1231,7 @@ export default {
                         'Begin van een **sjabloon** (het huisje onderaan de gereedschapsbalk): studio, appartement, rijwoning of vrijstaande woning, met een blad per verdieping. Daarna is het een gewone tekening die je naar wens aanpast.',
                         '**Nergens geplaatst** toont welke elementen van het eendraadschema nog op geen enkele plattegrond staan. Klik er een aan en dan op het blad: het volgende van dezelfde kring komt vanzelf aan de beurt. Kies boven de componenten een **Kring** en elk symbool dat je plaatst, krijgt het volgende nummer.',
                         'Begin je bij het plan? Geef elk symbool een kringnummer als tekst (A1, B4 …) en klik op **Eendraadschema maken**: alles met hetzelfde nummer wordt één punt (de schakelaars na elkaar, de lamp eronder); een kring met enkel verlichting krijgt 16 A, elke andere kring 20 A. Je ziet eerst wat er gemaakt wordt en kan per kring de beveiliging en kabel nog aanpassen.',
+                        'Boven het plan kies je wat je ziet: enkel **Stopcontacten**, **Licht**, **Bediening** of **Toestellen**, of één **Kring** terwijl de rest vervaagt. Handig als je een automaat uitzet en nagaat wat erop zit. Elke soort heeft een eigen kleur; zonder **Kleur** is alles zwart.',
                         'Selecteer met een kader, draai met [[R]], en een rechtermuisklik annuleert wat je aan het tekenen bent.',
                         'Zet bij een kamernaam **Oppervlakte van de kamer eronder** aan: Plugged rekent de oppervlakte uit de muren en de schaal. Zo weet het ook in welke kamer elk symbool staat, en een kring krijgt die kamers als naam.',
                         'De symbolen die je het laatst gebruikte staan als rij icoontjes boven het palet.',
@@ -1372,7 +1373,7 @@ export default {
             account: [
                 '**Registreren** kan via de aanmeldpagina. Een beheerder keurt je account goed voor je ermee kan werken.',
                 '**Wachtwoord vergeten?** Plugged verstuurt geen e-mails: vraag een beheerder om een tijdelijk wachtwoord. Bij je volgende aanmelding kies je zelf een nieuw wachtwoord.',
-                'Onder **Account → Mijn account** kies je het **thema** (Marine, de donkere Werkbank of het lichte Helder; het volgt je naar elk toestel), wijzig je je wachtwoord, download je al je gegevens als één bestand, of verwijder je je account met alles wat van jou is. De tekeningen blijven in elk thema zwart op wit.',
+                'Onder **Account → Mijn account** kies je het **thema** (Marine, de donkere Werkbank of het lichte Helder; het volgt je naar elk toestel), wijzig je je wachtwoord, download je al je gegevens als één bestand, of verwijder je je account met alles wat van jou is. De tekeningen staan in elk thema op wit papier.',
                 'Na te veel verkeerde wachtwoorden na elkaar wordt een account even geblokkeerd.',
             ],
         },
@@ -2526,7 +2527,7 @@ export default {
     account: {
         theme: {
             title: 'Thema',
-            text: 'Hoe Plugged eruitziet, op elk toestel waarop je aanmeldt. De tekeningen blijven altijd zwart op wit, zoals ze geprint worden.',
+            text: 'Hoe Plugged eruitziet, op elk toestel waarop je aanmeldt. De tekeningen staan altijd op wit papier, zoals ze geprint worden.',
             names: {marine: 'Marine', werkbank: 'Werkbank', helder: 'Helder'},
             descriptions: {
                 marine: 'Marineblauwe balken met gele accenten. De standaard.',

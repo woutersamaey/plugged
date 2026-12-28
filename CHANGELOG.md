@@ -30,6 +30,8 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - *Eendraadschema maken* asks under which board the new circuits come when there are several.
 - Eendraadschema: an appliance behind a socket has the setting *Telt samen met het stopcontact*, for a USB charger in the same frame or an appliance that is plugged into it. *Controleer* then counts the two as one of the 8 of a circuit.
 - A circuit that has no letter yet goes by its name in *Opbouw*, in *Nergens geplaatst* (which lists its elements under that name) and in *Achter differentieel*, so an existing board can be drawn with the texts of its labels first and get its letters at the end.
+- Situatieschema: sockets, lighting, controls and appliances each have a colour. *Kleur* above the plan switches it off for the project: everything black.
+- Situatieschema: a bar above the plan shows one kind of symbols only, or makes one circuit stand out while the rest fades: by its name, also before it has a letter, with the sheets it is on. *Met een vraagteken* and *Zonder kring* show what is still to find out. A selected symbol names its circuit in the Eigenschappen, with *Toon deze kring*. Only on the screen.
 - Situatieschema: a multiple socket is drawn as that many sockets of the normal size, next to each other along the wall. With *Montage* on *Verticaal* (sockets above each other in the wall) they are drawn one behind the other, away from the wall. The eendraadschema and the bedradingsschema keep the usual symbol.
 - Eendraadschema: *Volgende ?* next to *Opbouw* goes to the next element that still has a question mark in its text or values, on every page. For an existing installation that is drawn before everything is known.
 - Eendraadschema: the field *Kabel* of a circuit offers the usual cables; any other text can still be typed.
@@ -37,6 +39,8 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ### Changed
 
+- Situatieschema: easier to read. Walls are a light grey band instead of thick black lines, doors, windows, names and furniture are grey, and the symbols have heavier lines (lights, spots and leds are a bit larger). The white around a marking keeps lines behind it from running through it, in the PDF too.
+- Situatieschema and bedradingsschema: the grid is only visible while you draw, place or move something, and for a moment after a step with the arrow keys or another *Raster*.
 - A first visit starts a short tour of six cards (how to begin, the two schemas, *Controleer*, saving and the PDF). The full tour, which draws along, starts from its first card or from *Info*.
 - An empty project shows no warnings on its tabs yet; *Controleer* still lists what is missing.
 - *Eendraadschema maken* puts new circuits with sockets, lighting, a washing machine, dryer, dishwasher or car charger behind a differentieel of 30 mA, at most eight behind each and a car charger alone. They hung behind the 300 mA only, so *Controleer* gave an error for each of them right away. A tick per circuit in the dialog changes it.
@@ -45,6 +49,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ### Fixed
 
+- Situatieschema and bedradingsschema: after dragging a selection box over markings, the next drag moved the selected text instead of the symbols.
 - Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.
 - *Eendraadschema maken* links the board symbol on the plan to the board of the eendraadschema. It stayed a loose symbol, so *Controleer* and the list *Nergens geplaatst* said the board was not on the situatieschema (also on a plan an AI assistant drew).
 - Eendraadschema: a *Differentieel* that groups circuits is drawn on the sheet, with its specs (Δ30mA, 4P - 40A, Type A) and its circuits on a rail of its own. It was only in *Opbouw*, so the printed schema missed a protection the AREI asks for (3.1.2.2 a). Existing projects with such a differentieel look different and may take more sheets. A circuit dropped on the rail joins the group.
