@@ -4,7 +4,6 @@
 // grid, the selection, the wall being drawn and the selection box. A page of the bedradingsschema is drawn the same way, with its rectangles and
 // wires on top (see WiringLayers.jsx).
 import SymbolGraphic from '../../symbols/SymbolGraphic.jsx'
-import {allTypes, typeOf} from '../../symbols/symbolLibrary.js'
 import {placedShapesOf} from '../../symbols/symbolShapes.js'
 import {planShapesOf} from '../../symbols/planShapes.js'
 import Sheet from '../../components/Sheet.jsx'
@@ -22,6 +21,7 @@ import {BoardsLayer} from '../wiring/BoardLayer.jsx'
 import {behindBands, boardEndPoint, boardItemPins, boardsById, isBoardKind, withBoardBoxes} from '../../model/dinBoard.js'
 import {linkPath, linksOf} from '../../model/symbolLinks.js'
 import {colourOfKind, kindOfType, showsColours} from '../../model/planKinds.js'
+import {itemsOfKinds, itemTypeOf} from '../../model/planItems.js'
 
 /** The default size (mm on the sheet) of each kind of item. */
 export const DEFAULT_ITEM_SIZE = {sym: 7, text: 4, door: 10, window: 10}
@@ -61,12 +61,6 @@ export const showsLinks = (page) => !page.wires && page.hideLinks !== true
  */
 export const SYMBOL_SCALE = {min: 0.5, max: 4, step: 0.1, default: 1.5}
 export const symbolScaleOf = (page) => (page.wires ? 1 : Number(page.symScale) || SYMBOL_SCALE.default)
-/** The kind of a symbol on a plan (model/planKinds.js): 'socket', 'light', ...; null for a door, a window or a text. */
-export const itemKindOf = (project, item, nodes = placeableNodes(project)) => (item.kind === 'sym' ? kindOfType(itemTypeOf(project, item, nodes)) : null)
-/** The items that are drawn when only some `kinds` are asked for (null = everything). The building and its furnishing always are. */
-export const itemsOfKinds = (project, items, kinds, nodes = placeableNodes(project)) =>
-    !kinds?.length ? items : items.filter((item) => [null, 'furnishing', ...kinds].includes(itemKindOf(project, item, nodes)))
-
 /** The items of a page as they are drawn: the symbols at their size times the symbol size of the page. */
 export const shownItems = (page) => {
     const factor = symbolScaleOf(page)
@@ -79,13 +73,6 @@ export const shownItems = (page) => {
 
 /** The size of an item on the sheet (mm). */
 export const sizeOfItem = (item) => item.s || item.w || DEFAULT_ITEM_SIZE[item.kind]
-
-/** The symbol type of a symbol item: the one of its element of the eendraadschema, or its own (a loose symbol); null when it is gone. */
-export const itemTypeOf = (project, item, nodes = placeableNodes(project)) => {
-    if (item.kind !== 'sym') return null
-    const node = item.node ? nodes.find((candidate) => candidate.id === item.node) : null
-    return node ? typeOf(project, node.type) : (item.type && allTypes(project).find((symbolType) => symbolType.k === item.type)) || null
-}
 
 /**
  * The connection points of the symbols of a page on the sheet: pinsOf(item) = [{x, y}] (see model/wiring.js). `items` = the items of the page:
@@ -318,6 +305,7 @@ const DrawingPreview = ({editor, scale}) => {
  * {svgRef, prefix, selection, interactionProps(kind, id, part), pending, typedEnd, cursor, tool, gridSize, selectionBox, deleteButton, copyButton, measure, underlayMode, sheetEvents,
  * pins, wirePreview, boxPreview}; prefix ('sit' or 'wire') starts the ids of the elements.
  * kinds: the kinds of symbols to draw (model/planKinds.js; null = all); focus: the ids of the items that stand out, the others fade (null = none).
+ * What is selected in the editor is always drawn.
  */
 export function SituationSheet({project, page, number, total, editor, onFooter, kinds = null, focus = null}) {
     const {t, language} = useTranslation()
@@ -325,7 +313,7 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
         marks = circuitMarks(project),
         {walls} = page,
         plan = !page.wires,
-        items = itemsOfKinds(project, shownItems(page), plan ? kinds : null, nodes),
+        items = itemsOfKinds(project, shownItems(page), plan ? kinds : null, nodes, editor?.selection.map((entry) => entry.id)),
         colours = plan && showsColours(project),
         wires = page.wires || [],
         boxes = page.boxes || [],
@@ -340,17 +328,19 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
         },
         isSelected = (id) => !!editor && editor.selection.some((entry) => entry.id === id),
         sizeOf = sizeOfItem,
+        // what each symbol is, looked up once per drawing
+        types = new Map(items.map((item) => [item.id, itemTypeOf(project, item, nodes)])),
+        kindOf = (item) => kindOfType(types.get(item.id)),
         // how large a symbol is drawn, and how heavy its lines
-        drawnSizeOf = (item) => sizeOf(item) * ((plan && PLAN_FACTOR[itemTypeOf(project, item, nodes)?.k]) || 1),
+        drawnSizeOf = (item) => sizeOf(item) * ((plan && PLAN_FACTOR[types.get(item.id)?.k]) || 1),
         strokeWidthOf = (item) => {
             if (!plan) return SYMBOL_STROKE_WIDTH
-            const symbolType = itemTypeOf(project, item, nodes)
-            return kindOfType(symbolType) === 'furnishing' ? FURNISHING_STROKE_WIDTH : PLAN_WEIGHT[symbolType?.k] || PLAN_STROKE_WIDTH
+            return kindOf(item) === 'furnishing' ? FURNISHING_STROKE_WIDTH : PLAN_WEIGHT[types.get(item.id)?.k] || PLAN_STROKE_WIDTH
         },
         colourOf = (item) => {
             if (!plan) return '#000'
             if (focus) return focus.has(item.id) ? FOCUS_COLOUR : FADED_COLOUR
-            return colourOfKind(itemKindOf(project, item, nodes), colours)
+            return colourOfKind(kindOf(item), colours)
         },
         // text next to a symbol: the marking of the eendraadschema element (A5), unless the user typed their own
         labelOf = (item) => item.mark ?? (item.node && nodes.some((node) => node.id === item.node) ? marks.get(item.node) || '' : ''),
@@ -359,7 +349,7 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
         // the eendraadschema (so it follows there), else of the loose symbol
         shapesOf = (item) => {
             const node = item.node ? nodes.find((candidate) => candidate.id === item.node) : null,
-                symbolType = itemTypeOf(project, item, nodes)
+                symbolType = types.get(item.id)
             if (!symbolType) return symbolType
             const properties = node ? node.p : {h: item.h, v: item.v}
             // on a floor plan a multiple socket is that many sockets; the bedradingsschema keeps the symbol its wires are connected to
@@ -514,7 +504,7 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                         focused = plan && focus?.has(item.id),
                         faded = plan && !!focus && !focused
                     return (
-                        <g key={item.id} data-kind={plan ? itemKindOf(project, item, nodes) : undefined} data-focus={focused || undefined} {...itemProps}>
+                        <g key={item.id} data-kind={plan ? kindOf(item) : undefined} data-focus={focused || undefined} {...itemProps}>
                             {editor?.titleOf && <title>{editor.titleOf(item)}</title>}
                             <g transform={`translate(${item.x},${item.y})`}>
                                 {editor && <circle r={Math.max(size / 2 + 1.5, 4.5)} fill="transparent" />}

@@ -74,7 +74,7 @@ for (const [name, width, height] of [
             const pane = page.locator('.main .zoomscroll').first()
             const area = await pane.boundingBox()
             const cx = area.x + area.width / 2,
-                cy = Math.min(area.y + area.height / 2, height / 2)
+                cy = Math.min(area.y + area.height / 2, height - 100)
             await twoFingers([{x: cx - 30, y: cy}, {x: cx + 30, y: cy}], [{x: cx - 110, y: cy}, {x: cx + 110, y: cy}])
             await expect(page.locator('#sit-zoom-reset')).toHaveText('400%')
             // two fingers pan the zoomed drawing
