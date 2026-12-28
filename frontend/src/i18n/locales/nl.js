@@ -428,6 +428,28 @@ export default {
         scaleShort: 'Twee punten op het plan met een gekende afstand.',
         moveShort: 'Sleep het plan op zijn plaats.',
     },
+    planView: {
+        label: 'Wat het plan toont',
+        kinds: 'Soorten',
+        socket: 'Stopcontacten',
+        light: 'Licht',
+        control: 'Bediening',
+        appliance: 'Toestellen',
+        kindOn: 'Toon enkel {kind} (samen met wat al aan staat). Enkel op het scherm.',
+        kindOff: '{kind} weer uitzetten',
+        whilePlacing: 'Terwijl je plaatst, toont het plan alles',
+        circuit: 'Kring',
+        circuitTitle: 'Licht een kring op: de rest vervaagt. Enkel op het scherm.',
+        allCircuits: 'Alle kringen',
+        unknown: 'Met een vraagteken ({count})',
+        without: 'Zonder kring ({count})',
+        here: '{count} op dit blad',
+        goTo: 'Ga naar {page}',
+        showAll: 'Alles tonen',
+        showCircuit: 'Toon deze kring',
+        colours: 'Kleur',
+        coloursTitle: 'Elke soort in een eigen kleur, ook in de PDF en op de afdruk. Uit: alles zwart.',
+    },
     situation: {
         mounting: 'Montage',
         mountingHint: 'Een meervoudig stopcontact: horizontaal = naast elkaar langs de muur, verticaal = boven elkaar in de muur (op het plan achter elkaar getekend). Ook voor de offerte, met welke symbolen samen één afdekraam delen.',
@@ -1210,6 +1232,8 @@ export default {
                         'Begin van een **sjabloon** (het huisje onderaan de gereedschapsbalk): studio, appartement, rijwoning of vrijstaande woning, met een blad per verdieping. Daarna is het een gewone tekening die je naar wens aanpast.',
                         '**Nergens geplaatst** toont welke elementen van het eendraadschema nog op geen enkele plattegrond staan. Klik er een aan en dan op het blad: het volgende van dezelfde kring komt vanzelf aan de beurt. Kies boven de componenten een **Kring** en elk symbool dat je plaatst, krijgt het volgende nummer.',
                         'Begin je bij het plan? Geef elk symbool een kringnummer als tekst (A1, B4 …) en klik op **Eendraadschema maken**: alles met hetzelfde nummer wordt één punt (de schakelaars na elkaar, de lamp eronder); een kring met enkel verlichting krijgt 16 A, elke andere kring 20 A. Je ziet eerst wat er gemaakt wordt en kan per kring de beveiliging en kabel nog aanpassen.',
+                        'Boven het plan kies je wat je ziet: enkel **Stopcontacten**, **Licht**, **Bediening** of **Toestellen**, of één **Kring** terwijl de rest vervaagt. Handig als je een automaat uitzet en nagaat wat erop zit. Elke soort heeft een eigen kleur; zonder **Kleur** is alles zwart.',
+                        '**Afdrukken op** kiest het papier van de plannen: A4, A4 recto-verso (stopcontacten vooraan, licht achteraan) of A3 met meer plaats tussen de symbolen. Op elk geprint plan staat een legende.',
                         'Selecteer met een kader, draai met [[R]], en een rechtermuisklik annuleert wat je aan het tekenen bent.',
                         'Zet bij een kamernaam **Oppervlakte van de kamer eronder** aan: Plugged rekent de oppervlakte uit de muren en de schaal. Zo weet het ook in welke kamer elk symbool staat, en een kring krijgt die kamers als naam.',
                         'De symbolen die je het laatst gebruikte staan als rij icoontjes boven het palet.',
@@ -1351,7 +1375,7 @@ export default {
             account: [
                 '**Registreren** kan via de aanmeldpagina. Een beheerder keurt je account goed voor je ermee kan werken.',
                 '**Wachtwoord vergeten?** Plugged verstuurt geen e-mails: vraag een beheerder om een tijdelijk wachtwoord. Bij je volgende aanmelding kies je zelf een nieuw wachtwoord.',
-                'Onder **Account → Mijn account** kies je het **thema** (Marine, de donkere Werkbank of het lichte Helder; het volgt je naar elk toestel), wijzig je je wachtwoord, download je al je gegevens als één bestand, of verwijder je je account met alles wat van jou is. De tekeningen blijven in elk thema zwart op wit.',
+                'Onder **Account → Mijn account** kies je het **thema** (Marine, de donkere Werkbank of het lichte Helder; het volgt je naar elk toestel), wijzig je je wachtwoord, download je al je gegevens als één bestand, of verwijder je je account met alles wat van jou is. De tekeningen staan in elk thema op wit papier.',
                 'Na te veel verkeerde wachtwoorden na elkaar wordt een account even geblokkeerd.',
             ],
         },
@@ -2505,7 +2529,7 @@ export default {
     account: {
         theme: {
             title: 'Thema',
-            text: 'Hoe Plugged eruitziet, op elk toestel waarop je aanmeldt. De tekeningen blijven altijd zwart op wit, zoals ze geprint worden.',
+            text: 'Hoe Plugged eruitziet, op elk toestel waarop je aanmeldt. De tekeningen staan altijd op wit papier, zoals ze geprint worden.',
             names: {marine: 'Marine', werkbank: 'Werkbank', helder: 'Helder'},
             descriptions: {
                 marine: 'Marineblauwe balken met gele accenten. De standaard.',
@@ -2828,5 +2852,25 @@ export default {
         title: 'Mijn groepen',
         intro: 'Je bent eigenaar van deze groepen. Zet de educatieve modus aan om de leden die geen eigenaar zijn (je studenten) te laten werken zonder controle, import of export. Jij en de beheerders kunnen dat altijd. [icon:star] = eigenaar.',
         loadFailed: 'Je groepen konden niet geladen worden.',
+    },
+    planPrint: {
+        paper: {
+            label: 'Afdrukken op',
+            a4: 'A4',
+            duplex: 'A4 recto-verso',
+            a3: 'A3',
+            a4Help: 'Elk plan op één A4-blad, zoals je het tekent.',
+            duplexHelp: 'Stopcontacten en toestellen op de voorzijde, verlichting en bediening op de achterzijde.',
+            a3Help: 'Het plan groter op A3, op een ruimere schaal als dat past.',
+        },
+        duplex: {
+            power: 'stopcontacten en toestellen',
+            light: 'verlichting en bediening',
+            title: '{title}: {part}',
+        },
+        legend: {
+            title: 'Legende',
+            toCheck: 'nog na te kijken',
+        },
     },
 }
