@@ -23,17 +23,26 @@ const NAME_KIND = [
 /** The kind of a symbol type (an entry of the library): 'socket', 'light', 'control', 'appliance' or 'furnishing'. */
 export const kindOfType = (symbolType) => {
     if (!symbolType) return 'appliance'
-    const {k, cat, name, builtin} = symbolType
+    const {k, cat, name, builtin, sock} = symbolType
     if (OWN_KIND[k]) return OWN_KIND[k]
     if (LIGHT_TYPES.has(k)) return 'light'
     if (CONTROL_TYPES.has(k)) return 'control'
     if (CATEGORY_KIND[cat]) return CATEGORY_KIND[cat]
+    if (sock) return 'socket'
     if (builtin || !String(k).startsWith('custom:')) return 'appliance'
     return NAME_KIND.find(([, pattern]) => pattern.test(name || ''))?.[0] || 'appliance'
 }
 
 /** Are the kinds drawn in their colours? On unless the project switched it off (project.planStyle.colours). */
 export const showsColours = (project) => project?.planStyle?.colours !== false
+
+/** The project with one of its choices for the plans (planStyle) set; undefined = the default, which is not stored. */
+export const withPlanStyle = (project, name, value) => {
+    const {planStyle: {[name]: _old, ...style} = {}, ...rest} = project
+    if (value !== undefined) style[name] = value
+    return Object.keys(style).length ? {...rest, planStyle: style} : rest
+}
+export const withColours = (project, on) => withPlanStyle(project, 'colours', on ? undefined : false)
 
 /** The colour a symbol is drawn in on a plan. Without colours everything of the installation is black; the furnishing stays in the background. */
 export const colourOfKind = (kind, colours = true) => (kind === 'furnishing' || colours ? KIND_COLOURS[kind] : '#000')

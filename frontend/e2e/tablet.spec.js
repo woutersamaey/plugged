@@ -43,12 +43,15 @@ for (const [name, width, height] of [
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
             // a wall with three taps (the last one on the same point ends it)
             await page.locator('#sit-tool-wall').tap()
+            // a finger does not hover: the grid is there before the first tap
+            await expect(page.locator('#sit-gridlines')).toHaveCSS('opacity', '1')
             await tap(120, 60)
             await tap(200, 60)
             await tap(200, 60)
             expect((await app.save(backend)).sit[0].walls).toHaveLength(1)
             // a symbol: tapped it is selected, a finger drags it
             await page.locator('#sit-tool-select').tap()
+            await expect(page.locator('#sit-gridlines')).toHaveCSS('opacity', '0')
             const symbol = page.locator('svg.sheet g[style*="move"]').last()
             const box = await symbol.boundingBox()
             await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)

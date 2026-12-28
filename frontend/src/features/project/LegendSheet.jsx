@@ -4,38 +4,10 @@
 import Sheet from '../../components/Sheet.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import SymbolGraphic from '../../symbols/SymbolGraphic.jsx'
-import {pathPoints} from '../../symbols/pathPoints.js'
-import {shapeBounds} from '../../symbols/shapeHit.js'
+import {unionBounds} from '../../symbols/shapeHit.js'
 import {LEGEND_KEY_FONT_SIZE} from '../../model/legend.js'
 
 const round2 = (value) => Math.round(value * 100) / 100
-
-// Accurate bounds of a symbol's shapes on its 24x24 grid: pathPoints parses SVG arc/curve commands properly (unlike shapeBounds, which
-// treats arc flags like "0 0" as coordinates and would shift symbols like `spot` off centre).
-const visualBounds = (shapes) => {
-    if (!shapes?.length) return null
-    let x1 = Infinity,
-        y1 = Infinity,
-        x2 = -Infinity,
-        y2 = -Infinity
-    for (const shape of shapes) {
-        if (shape.t === 'path') {
-            for (const [px, py] of pathPoints(shape.d)) {
-                x1 = Math.min(x1, px)
-                y1 = Math.min(y1, py)
-                x2 = Math.max(x2, px)
-                y2 = Math.max(y2, py)
-            }
-        } else {
-            const box = shapeBounds(shape)
-            x1 = Math.min(x1, box.x1)
-            y1 = Math.min(y1, box.y1)
-            x2 = Math.max(x2, box.x2)
-            y2 = Math.max(y2, box.y2)
-        }
-    }
-    return x1 <= x2 ? {x1, y1, x2, y2} : null
-}
 
 // Draws a legend symbol visually centred on (cx, cy) inside its icon slot, using the same colour, line weight and enlargement factor as on the plan.
 const LegendIcon = ({entry, cx, cy, size}) => {
@@ -46,7 +18,7 @@ const LegendIcon = ({entry, cx, cy, size}) => {
             </text>
         )
     const drawnSize = size * (entry.planFactor || 1),
-        bounds = visualBounds(entry.shapes),
+        bounds = entry.shapes?.length ? unionBounds(entry.shapes) : null,
         // shift slightly so symbols drawn off-centre on their 24x24 grid sit centred in the legend icon slot
         offsetX = bounds ? ((12 - (bounds.x1 + bounds.x2) / 2) * drawnSize) / 24 : 0,
         offsetY = bounds ? ((12 - (bounds.y1 + bounds.y2) / 2) * drawnSize) / 24 : 0

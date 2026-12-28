@@ -52,6 +52,8 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 ### Fixed
 
 - PDF: small texts stood a bit too high and beside their place, so a marking could touch its symbol. They now stand where the screen shows them.
+- The page a QR code opens prints every sheet from the edge of its paper. The room around the sheets on the screen shifted them, so the print began with an empty page.
+- Symbols drawn with arcs (a spot, a bell, a toilet) were taken for larger than they are, so the marking of a spot stood too far away.
 - Situatieschema: a marking makes room for one that has fewer free places, so they overlap less on a full plan.
 - Situatieschema and bedradingsschema: after dragging a selection box over markings, the next drag moved the selected text instead of the symbols.
 - Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.

@@ -50,8 +50,8 @@ const WALL_FILL_WIDTH = 1.2
 // the symbols a chosen circuit stands out against, and the circuit itself (only on the screen)
 const FADED_COLOUR = '#c3c8ce'
 export const FOCUS_COLOUR = '#c2185b'
-// the paper around a marking, so a line or symbol behind it does not run through it (the PDF does it in its own way: pdfFonts.js)
-const MARK_HALO = {stroke: '#fff', strokeWidth: 0.8, strokeLinejoin: 'round', paintOrder: 'stroke'}
+// the paper behind a marking, so a wall, a door or the name of a room does not run through it (mm around its box)
+const MARK_PAPER = 0.2
 
 const LENGTH_FONT_SIZE = 2.4
 
@@ -387,6 +387,132 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
         legend = !editor && plan ? sheetLegendFor(project, page, {paper, kinds, title: printedTitle, nodes, marks}).placed : null,
         interaction = (kind, id, part) => (editor ? editor.interactionProps(kind, id, part) : {}),
         resolve = endResolver(items, pagePins(project, nodes, items), boardEndPoint(items))
+    // the installation is drawn over the building, whatever was drawn first
+    const isInstallation = (item) => item.kind === 'sym' && kindOf(item) !== 'furnishing'
+    const drawItem = (item) => {
+        if (isBoardKind(item)) return null
+        const size = sizeOf(item),
+            selected = isSelected(item.id),
+            itemProps = editor ? {id: `${prefix}-item-${item.id}`, ...interaction('item', item.id)} : {}
+        if (item.kind === 'sym') {
+            const shapes = shapesOf(item),
+                label = labelOf(item),
+                spot = labelSpots.get(item.id),
+                colour = colourOf(item),
+                focused = plan && focus?.has(item.id)
+            return (
+                <g key={item.id} data-kind={plan ? kindOf(item) : undefined} data-focus={focused || undefined} {...itemProps}>
+                    {editor?.titleOf && <title>{editor.titleOf(item)}</title>}
+                    <g transform={`translate(${item.x},${item.y})`}>
+                        {editor && <circle r={Math.max(size / 2 + 1.5, 4.5)} fill="transparent" />}
+                        {focused && <circle className="focus-spot" r={Math.max(size * 0.75, 3.5)} fill={FOCUS_COLOUR} opacity=".14" pointerEvents="none" />}
+                        {selected && <SelectionRing size={size} />}
+                        <g transform={`rotate(${item.r || 0})`}>
+                            {shapes ? (
+                                <SymbolGraphic
+                                    shapes={shapes}
+                                    size={drawnSizeOf(item)}
+                                    stroke={colour}
+                                    strokeWidth={strokeWidthOf(item) * (focused ? 1.3 : 1)}
+                                    rotation={item.r || 0}
+                                />
+                            ) : (
+                                <circle r="3" fill="none" stroke="red" />
+                            )}
+                        </g>
+                    </g>
+                    {!shapes && (
+                        <text className="deleted-symbol" x={item.x} y={item.y + size / 2 + 2.5} fontSize="2.2" textAnchor="middle">
+                            {t('situation.deletedSymbol')}
+                        </text>
+                    )}
+                    {label && (
+                        <text
+                            className="symbol-mark"
+                            data-side={spot.side}
+                            x={spot.x}
+                            y={spot.y}
+                            fontSize={spot.fontSize}
+                            fontWeight="bold"
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fill={plan ? colour : undefined}
+                        >
+                            {label}
+                        </text>
+                    )}
+                </g>
+            )
+        }
+        if (item.kind === 'text')
+            return (
+                <g key={item.id} {...itemProps}>
+                    <g transform={`rotate(${item.r || 0} ${item.x} ${item.y})`}>
+                        {editor && (
+                            <rect
+                                x={item.x - 1}
+                                y={item.y - size - 1}
+                                width={Math.max(size, String(item.txt || '').length * size * 0.55) + 2}
+                                height={size * 1.3 + 2}
+                                fill="transparent"
+                            />
+                        )}
+                        <text x={item.x} y={item.y} fontSize={size} fill={plan ? BUILDING.text : undefined}>
+                            {item.txt}
+                        </text>
+                        {item.area && areaOf(item) && (
+                            <text id={prefix + '-area-' + item.id} className="roomarea" x={item.x} y={item.y + size * 1.15} fontSize={size * 0.8} fill="#555">
+                                {areaOf(item)}
+                            </text>
+                        )}
+                    </g>
+                    {selected && <circle cx={item.x} cy={item.y} r="2" fill="none" stroke={SELECTION_COLOUR} />}
+                </g>
+            )
+        // a door or a window: a gap in the wall with the swing of the door or the double line of the window; on a curved wall (k: its
+        // curvature where the opening is, see wallArc.nearestOnWall) the gap and the lines of a window follow the arc
+        const width = item.w || 10,
+            halfWidth = width / 2,
+            isDoor = item.kind === 'door',
+            bend = openingBend(item),
+            gapHeight = round2(2.6 * factor),
+            windowOffset = round2(1 * factor)
+        return (
+            <g
+                key={item.id}
+                {...itemProps}
+                transform={`translate(${item.x},${item.y}) rotate(${item.r || 0}) scale(${item.m ? -1 : 1},${item.f ? -1 : 1})`}
+                stroke={plan ? BUILDING.outline : '#000'}
+                strokeWidth={plan ? '.3' : '.4'}
+            >
+                {editor && (
+                    <rect x={-halfWidth - 1} y={isDoor ? -width - 1 : -3} width={width + 2} height={isDoor ? width + 4 : 6} fill="transparent" stroke="none" />
+                )}
+                {selected && <SelectionRing size={size} />}
+                {bend ? (
+                    <path d={bend.line(halfWidth, 0)} fill="none" stroke="#fff" strokeWidth={gapHeight} />
+                ) : (
+                    <rect x={-halfWidth} y={-gapHeight / 2} width={width} height={gapHeight} fill="#fff" stroke="none" />
+                )}
+                {isDoor ? (
+                    <>
+                        <line x1={-halfWidth} y1={bend ? bend.y(-halfWidth) : 0} x2={-halfWidth} y2={-width} strokeWidth={plan ? '.45' : '.6'} />
+                        <path d={`M${-halfWidth},${-width} A${width},${width} 0 0 1 ${halfWidth},${bend ? round2(bend.y(halfWidth)) : 0}`} fill="none" />
+                    </>
+                ) : bend ? (
+                    <>
+                        <path d={bend.line(halfWidth, -windowOffset)} fill="none" />
+                        <path d={bend.line(halfWidth, windowOffset)} fill="none" />
+                    </>
+                ) : (
+                    <>
+                        <line x1={-halfWidth} y1={-windowOffset} x2={halfWidth} y2={-windowOffset} />
+                        <line x1={-halfWidth} y1={windowOffset} x2={halfWidth} y2={windowOffset} />
+                    </>
+                )}
+            </g>
+        )
+    }
     return (
         <Sheet
             project={project}
@@ -512,132 +638,20 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                 preview={editor?.boardPreview}
             />
             {showsLinks(drawnPage) && <LinksLayer items={items} links={linksOf(drawnPage)} sizeOf={sizeOf} editor={editor} prefix={prefix} interaction={interaction} />}
-            {items.map((item) => {
-                if (isBoardKind(item)) return null
-                const size = sizeOf(item),
-                    selected = isSelected(item.id),
-                    itemProps = editor ? {id: `${prefix}-item-${item.id}`, ...interaction('item', item.id)} : {}
-                if (item.kind === 'sym') {
-                    const shapes = shapesOf(item),
-                        label = labelOf(item),
-                        spot = labelSpots.get(item.id),
-                        colour = colourOf(item),
-                        focused = plan && focus?.has(item.id),
-                        faded = plan && !!focus && !focused
-                    return (
-                        <g key={item.id} data-kind={plan ? kindOf(item) : undefined} data-focus={focused || undefined} {...itemProps}>
-                            {editor?.titleOf && <title>{editor.titleOf(item)}</title>}
-                            <g transform={`translate(${item.x},${item.y})`}>
-                                {editor && <circle r={Math.max(size / 2 + 1.5, 4.5)} fill="transparent" />}
-                                {focused && <circle className="focus-spot" r={Math.max(size * 0.75, 3.5)} fill={FOCUS_COLOUR} opacity=".14" pointerEvents="none" />}
-                                {selected && <SelectionRing size={size} />}
-                                <g transform={`rotate(${item.r || 0})`}>
-                                    {shapes ? (
-                                        <SymbolGraphic
-                                            shapes={shapes}
-                                            size={drawnSizeOf(item)}
-                                            stroke={colour}
-                                            strokeWidth={strokeWidthOf(item) * (focused ? 1.3 : 1)}
-                                            rotation={item.r || 0}
-                                        />
-                                    ) : (
-                                        <circle r="3" fill="none" stroke="red" />
-                                    )}
-                                </g>
-                            </g>
-                            {!shapes && (
-                                <text className="deleted-symbol" x={item.x} y={item.y + size / 2 + 2.5} fontSize="2.2" textAnchor="middle">
-                                    {t('situation.deletedSymbol')}
-                                </text>
-                            )}
-                            {label && (
-                                <text
-                                    className="symbol-mark"
-                                    data-side={spot.side}
-                                    x={spot.x}
-                                    y={spot.y}
-                                    fontSize={spot.fontSize}
-                                    fontWeight="bold"
-                                    textAnchor="middle"
-                                    dominantBaseline="middle"
-                                    fill={plan ? colour : undefined}
-                                    {...(plan && !faded ? MARK_HALO : {})}
-                                >
-                                    {label}
-                                </text>
-                            )}
-                        </g>
-                    )
-                }
-                if (item.kind === 'text')
-                    return (
-                        <g key={item.id} {...itemProps}>
-                            <g transform={`rotate(${item.r || 0} ${item.x} ${item.y})`}>
-                                {editor && (
-                                    <rect
-                                        x={item.x - 1}
-                                        y={item.y - size - 1}
-                                        width={Math.max(size, String(item.txt || '').length * size * 0.55) + 2}
-                                        height={size * 1.3 + 2}
-                                        fill="transparent"
-                                    />
-                                )}
-                                <text x={item.x} y={item.y} fontSize={size} fill={plan ? BUILDING.text : undefined}>
-                                    {item.txt}
-                                </text>
-                                {item.area && areaOf(item) && (
-                                    <text id={prefix + '-area-' + item.id} className="roomarea" x={item.x} y={item.y + size * 1.15} fontSize={size * 0.8} fill="#555">
-                                        {areaOf(item)}
-                                    </text>
-                                )}
-                            </g>
-                            {selected && <circle cx={item.x} cy={item.y} r="2" fill="none" stroke={SELECTION_COLOUR} />}
-                        </g>
-                    )
-                // a door or a window: a gap in the wall with the swing of the door or the double line of the window; on a curved wall (k: its
-                // curvature where the opening is, see wallArc.nearestOnWall) the gap and the lines of a window follow the arc
-                const width = item.w || 10,
-                    halfWidth = width / 2,
-                    isDoor = item.kind === 'door',
-                    bend = openingBend(item),
-                    gapHeight = round2(2.6 * factor),
-                    windowOffset = round2(1 * factor)
-                return (
-                    <g
-                        key={item.id}
-                        {...itemProps}
-                        transform={`translate(${item.x},${item.y}) rotate(${item.r || 0}) scale(${item.m ? -1 : 1},${item.f ? -1 : 1})`}
-                        stroke={plan ? BUILDING.outline : '#000'}
-                        strokeWidth={plan ? '.3' : '.4'}
-                    >
-                        {editor && (
-                            <rect x={-halfWidth - 1} y={isDoor ? -width - 1 : -3} width={width + 2} height={isDoor ? width + 4 : 6} fill="transparent" stroke="none" />
-                        )}
-                        {selected && <SelectionRing size={size} />}
-                        {bend ? (
-                            <path d={bend.line(halfWidth, 0)} fill="none" stroke="#fff" strokeWidth={gapHeight} />
-                        ) : (
-                            <rect x={-halfWidth} y={-gapHeight / 2} width={width} height={gapHeight} fill="#fff" stroke="none" />
-                        )}
-                        {isDoor ? (
-                            <>
-                                <line x1={-halfWidth} y1={bend ? bend.y(-halfWidth) : 0} x2={-halfWidth} y2={-width} strokeWidth={plan ? '.45' : '.6'} />
-                                <path d={`M${-halfWidth},${-width} A${width},${width} 0 0 1 ${halfWidth},${bend ? round2(bend.y(halfWidth)) : 0}`} fill="none" />
-                            </>
-                        ) : bend ? (
-                            <>
-                                <path d={bend.line(halfWidth, -windowOffset)} fill="none" />
-                                <path d={bend.line(halfWidth, windowOffset)} fill="none" />
-                            </>
-                        ) : (
-                            <>
-                                <line x1={-halfWidth} y1={-windowOffset} x2={halfWidth} y2={-windowOffset} />
-                                <line x1={-halfWidth} y1={windowOffset} x2={halfWidth} y2={windowOffset} />
-                            </>
-                        )}
+            {plan ? (
+                <>
+                    {items.filter((item) => !isInstallation(item)).map(drawItem)}
+                    {/* under every symbol and marking: it hides the building behind a marking, never another marking */}
+                    <g className="mark-paper" fill="#fff" pointerEvents="none">
+                        {[...labelSpots].map(([id, {box}]) => (
+                            <rect key={id} x={box.x1 - MARK_PAPER} y={box.y1 - MARK_PAPER} width={box.x2 - box.x1 + 2 * MARK_PAPER} height={box.y2 - box.y1 + 2 * MARK_PAPER} rx=".5" />
+                        ))}
                     </g>
-                )
-            })}
+                    {items.filter(isInstallation).map(drawItem)}
+                </>
+            ) : (
+                items.map(drawItem)
+            )}
             {legend && <PlanLegend placed={legend} />}
             <WiresLayer
                 wires={wires}

@@ -158,7 +158,7 @@ const behindWall = (wall, from, to) => {
     const side = (a, b, point) => Math.sign((b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)),
         start = {x: wall.x1, y: wall.y1},
         end = {x: wall.x2, y: wall.y2}
-    return side(start, end, from) !== side(start, end, to) && side(from, to, start) !== side(from, to, end)
+    return side(start, end, from) * side(start, end, to) < 0 && side(from, to, start) !== side(from, to, end)
 }
 
 // how often markings that overlap look for another spot

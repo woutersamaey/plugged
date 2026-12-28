@@ -39,6 +39,12 @@
         break-after: page
     }
 
+    .export .sheet:last-child,
+    .schema-sheets .sheet:last-child {
+        page-break-after: auto;
+        break-after: auto
+    }
+
     /* A3 landscape floor plans on a named page so A4 eendraadschema sheets and A3 plans mix cleanly when printed */
     .export .sheet.sheet-a3,
     .schema-sheets .sheet.sheet-a3 {

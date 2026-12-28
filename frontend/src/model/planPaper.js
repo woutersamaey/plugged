@@ -20,7 +20,7 @@ import {
     PLAN_WALL_WIDTH,
     PLAN_WEIGHT,
 } from './planItems.js'
-import {kindOfType} from './planKinds.js'
+import {kindOfType, withPlanStyle} from './planKinds.js'
 import {placeableNodes} from './project.js'
 import {isCurved, nearestOnWall, wallLength, wallMiddle, wallPoints} from './wallArc.js'
 
@@ -58,16 +58,7 @@ const round2 = (value) => Math.round(value * 100) / 100
 export const planPaperOf = (project) => (PLAN_PAPERS.includes(project?.planStyle?.paper) ? project.planStyle.paper : 'a4')
 
 /** A copy of `project` with `planStyle.paper` set; keeps other keys of `planStyle` and omits `paper` for the default 'a4'. */
-export const withPlanPaper = (project, paper) => {
-    const chosen = PLAN_PAPERS.includes(paper) ? paper : 'a4',
-        {paper: _old, ...rest} = project?.planStyle || {}
-    if (chosen === 'a4') {
-        if (Object.keys(rest).length) return {...project, planStyle: rest}
-        const {planStyle: _style, ...withoutStyle} = project || {}
-        return withoutStyle
-    }
-    return {...project, planStyle: {...rest, paper: chosen}}
-}
+export const withPlanPaper = (project, paper) => withPlanStyle(project, 'paper', PLAN_PAPERS.includes(paper) && paper !== 'a4' ? paper : undefined)
 
 /** The physical sheet dimensions for 'a4' or 'a3' (anything else = 'a4'). */
 export const sheetSizeOf = (paper) => SHEET_SIZES[paper === 'a3' ? 'a3' : 'a4']

@@ -4,7 +4,7 @@
 // printed. Pure.
 import {circuitNames, parseMark} from './generateOneWire.js'
 import {nodePlaces} from './circuitPoints.js'
-import {openQuestions, placeableNodes} from './project.js'
+import {circuitMarks, openQuestions, placeableNodes} from './project.js'
 import {itemTypeOf} from './planItems.js'
 import {kindOfType, PLAN_KINDS} from './planKinds.js'
 
@@ -13,6 +13,9 @@ export const WHOLE_PLAN = {kinds: [], circuit: ''}
 /** The symbols with a question mark, and the ones that belong to no circuit yet. */
 export const UNKNOWN = '?',
     WITHOUT_CIRCUIT = '-'
+
+/** The view without a circuit that has no symbol on the plans (any more): deleted, undone, or changed by somebody else. Else everything would fade. */
+export const currentView = (view, points) => (!view.circuit || [UNKNOWN, WITHOUT_CIRCUIT].includes(view.circuit) || points.some((point) => point.circuit === view.circuit) ? view : {...view, circuit: ''})
 
 /** The view with a kind switched on or off. All kinds switched on is the same as none: everything shows. */
 export const toggledKind = (view, kind) => {
@@ -28,6 +31,7 @@ export function planPoints(project) {
     const nodes = placeableNodes(project),
         places = nodePlaces(project),
         names = circuitNames(project),
+        marks = circuitMarks(project),
         questions = new Set(openQuestions(project).map((question) => question.id)),
         byLetter = new Map([...places.values()].filter((place) => place.circuit?.letter).map((place) => [place.circuit.letter.toUpperCase(), place.circuit.id]))
     return project.sit.flatMap((sheet, page) =>
@@ -39,7 +43,7 @@ export function planPoints(project) {
                 kind: kindOfType(itemTypeOf(project, item, nodes)),
                 circuit: item.node ? places.get(item.node)?.circuit?.id || null : byLetter.get(parseMark(item.mark || '', names)?.letter) || null,
                 linked: !!item.node,
-                unknown: String(item.mark ?? '').includes('?') || (!!item.node && questions.has(item.node)),
+                unknown: String(item.mark ?? marks.get(item.node) ?? '').includes('?') || (!!item.node && questions.has(item.node)),
             }))
             .filter((point) => point.kind !== 'furnishing'),
     )

@@ -71,7 +71,7 @@ test('duplexTitle combines the page name and the side in nl, fr and en', () => {
     setLanguage('fr')
     try {
         expect(duplexTitle({name: 'Rez-de-chaussée'}, 'power')).toBe('Rez-de-chaussée : prises et appareils')
-        expect(duplexTitle({name: 'Rez-de-chaussée'}, 'light')).toBe('Rez-de-chaussée : éclairage et commande')
+        expect(duplexTitle({name: 'Rez-de-chaussée'}, 'light')).toBe('Rez-de-chaussée : éclairage et commandes')
     } finally {
         setLanguage('nl')
     }
@@ -183,4 +183,13 @@ test('planForPaper handles curved walls, corner sockets and printable underlays 
     expect(a3.scale).toBeLessThan(100)
     expect(a3.page.walls[0].b).toBeGreaterThan(10)
     expect(a3.page.underlay.w).toBeGreaterThan(120)
+})
+
+test('a page with only a plan behind it is enlarged with that plan, and says the scale it really has', () => {
+    const underlay = {src: 'data:image/png;base64,x', x: 15, y: 15, w: 260, h: 160},
+        project = {...baseProject(), footer: {schaal: '1:100'}, sit: [{id: 's', name: 'Plan', walls: [], items: [], underlay}]},
+        {page, scale, factor} = planForPaper(project, project.sit[0], 'a3')
+    expect(page.underlay.w).toBeCloseTo(260 * factor, 1)
+    expect(scale).toBeCloseTo(100 / factor, 5)
+    expect(page.underlay.w).toBeLessThanOrEqual(410)
 })

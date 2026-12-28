@@ -436,6 +436,7 @@ export default {
         appliance: 'Appareils',
         kindOn: 'Afficher uniquement {kind} (avec ce qui est déjà activé). Seulement à l’écran.',
         kindOff: 'Désactiver {kind}',
+        whilePlacing: 'Pendant le placement, le plan affiche tout',
         circuit: 'Circuit',
         circuitTitle: 'Mettre un circuit en évidence : le reste s’estompe. Seulement à l’écran.',
         allCircuits: 'Tous les circuits',
@@ -2855,12 +2856,12 @@ export default {
             duplex: 'A4 recto-verso',
             a3: 'A3',
             a4Help: 'Chaque plan sur une feuille A4, tel que vous le dessinez.',
-            duplexHelp: 'Prises et appareils au recto, éclairage et commande au verso.',
+            duplexHelp: 'Prises et appareils au recto, éclairage et commandes au verso.',
             a3Help: 'Le plan plus grand sur A3, à une plus grande échelle si elle convient.',
         },
         duplex: {
             power: 'prises et appareils',
-            light: 'éclairage et commande',
+            light: 'éclairage et commandes',
             title: '{title} : {part}',
         },
         legend: {

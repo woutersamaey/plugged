@@ -774,6 +774,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         return () => removeEventListener('keydown', onKeyDown)
     }, [])
     const showImported = () => {
+        setPlanView(WHOLE_PLAN)
         setOneWirePage(0)
         setSituationPage(0)
         setWiringPage(0)

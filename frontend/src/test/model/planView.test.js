@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {circuitsOnPlans, isInFocus, planPoints, toggledKind, UNKNOWN, WHOLE_PLAN, WITHOUT_CIRCUIT} from '../../model/planView.js'
+import {circuitsOnPlans, currentView, isInFocus, planPoints, toggledKind, UNKNOWN, WHOLE_PLAN, WITHOUT_CIRCUIT} from '../../model/planView.js'
 import {itemsOfKinds} from '../../model/planItems.js'
 import {baseProject, node} from '../utils.jsx'
 
@@ -86,4 +86,16 @@ test('with some kinds only, the building, its furnishing and what is kept stay',
     expect(ids(['light'], ['i1'])).toEqual(['i1', 'i3', 'i4', 'i5', 'i7', 't1'])
     expect(ids([])).toHaveLength(8)
     expect(ids(null)).toHaveLength(8)
+})
+test('a circuit whose name is still a question mark is something to find out', () => {
+    const p = project()
+    p.een[0].tree[0].children[0].children[0].label = '?'
+    expect(planPoints(p).filter((point) => point.unknown).map((point) => point.id)).toEqual(['i1', 'i2', 'i5', 'i8'])
+})
+test('a chosen circuit that is gone from the plans is no longer chosen; the rest of the view stays', () => {
+    const points = planPoints(project()),
+        view = (circuit) => currentView({kinds: ['light'], circuit}, points)
+    expect(view('k1').circuit).toBe('k1')
+    expect([UNKNOWN, WITHOUT_CIRCUIT, ''].map((circuit) => view(circuit).circuit)).toEqual([UNKNOWN, WITHOUT_CIRCUIT, ''])
+    expect(view('k3')).toEqual({kinds: ['light'], circuit: ''})
 })

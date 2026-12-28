@@ -16,6 +16,7 @@ test('every standard symbol of a plan has a kind that fits it', () => {
 test('a symbol of the user gets its kind from its name', () => {
     const own = (name) => kindOfType({k: 'custom:x', cat: 'Eigen', name})
     expect(['USB-lader (vast, 230 V)', 'CO2-sensor (vast, 230 V)', 'Hanglamp', 'Zoneregelaar vloerverwarming'].map(own)).toEqual(['socket', 'control', 'light', 'appliance'])
+    expect(kindOfType({k: 'custom:y', cat: 'Eigen', name: 'Vloerdoos', sock: {n: 2}})).toBe('socket')
     expect(kindOfType(null)).toBe('appliance')
 })
 

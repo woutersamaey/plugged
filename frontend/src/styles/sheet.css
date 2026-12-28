@@ -107,9 +107,14 @@
 }
 
 @media (pointer: coarse) {
-    .viewbar button, .viewbar select {
+    .viewbar button, .viewbar select, .viewbar label {
         min-height: 40px
     }
+}
+
+.viewbar button:disabled {
+    opacity: .6;
+    cursor: default
 }
 
 /* the texts of a drawing are not text to select: after a selection box the next drag would take the selected markings along instead of the symbols */
@@ -127,6 +132,12 @@
 .sheet-grid.shown {
     opacity: 1;
     transition: opacity .12s
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet-grid, .sheet-grid.shown {
+        transition: none
+    }
 }
 
 .gridsel {

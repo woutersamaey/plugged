@@ -437,6 +437,7 @@ export default {
         appliance: 'Toestellen',
         kindOn: 'Toon enkel {kind} (samen met wat al aan staat). Enkel op het scherm.',
         kindOff: '{kind} weer uitzetten',
+        whilePlacing: 'Terwijl je plaatst, toont het plan alles',
         circuit: 'Kring',
         circuitTitle: 'Licht een kring op: de rest vervaagt. Enkel op het scherm.',
         allCircuits: 'Alle kringen',

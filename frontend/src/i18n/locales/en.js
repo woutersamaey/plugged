@@ -436,6 +436,7 @@ export default {
         appliance: 'Appliances',
         kindOn: 'Show only {kind} (together with what is on already). On the screen only.',
         kindOff: 'Switch {kind} off again',
+        whilePlacing: 'While you are placing, the plan shows everything',
         circuit: 'Circuit',
         circuitTitle: 'Light up a circuit: the rest fades. On the screen only.',
         allCircuits: 'All circuits',

@@ -5,7 +5,7 @@
 import {useMemo} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import Icon from '../../components/Icon.jsx'
-import {colourOfKind, PLAN_KINDS, showsColours} from '../../model/planKinds.js'
+import {colourOfKind, PLAN_KINDS, showsColours, withColours} from '../../model/planKinds.js'
 import {PLAN_PAPERS, planPaperOf, withPlanPaper} from '../../model/planPaper.js'
 import {circuitsOnPlans, isInFocus, toggledKind, UNKNOWN, WHOLE_PLAN, WITHOUT_CIRCUIT} from '../../model/planView.js'
 
@@ -16,7 +16,8 @@ const perPage = (circuits) => {
     return [...pages].map(([page, list]) => ({page, circuits: list}))
 }
 
-export default function PlanViewBar({project, setProject, pageIndex, points, view, onView, onPageIndex}) {
+/** allKinds: every kind shows for now, whatever is chosen (while components are placed). */
+export default function PlanViewBar({project, setProject, pageIndex, points, view, onView, onPageIndex, allKinds = false}) {
     const {t} = useTranslation(),
         here = points.filter((point) => point.page === pageIndex),
         circuits = useMemo(() => circuitsOnPlans(project, points), [project, points]),
@@ -43,7 +44,8 @@ export default function PlanViewBar({project, setProject, pageIndex, points, vie
                             type="button"
                             className={'kindchip' + (on ? ' on' : view.kinds.length ? ' off' : '')}
                             aria-pressed={on}
-                            title={t(on ? 'planView.kindOff' : 'planView.kindOn', {kind: t('planView.' + kind)})}
+                            disabled={allKinds}
+                            title={allKinds ? t('planView.whilePlacing') : t(on ? 'planView.kindOff' : 'planView.kindOn', {kind: t('planView.' + kind)})}
                             onClick={() => onView(toggledKind(view, kind))}
                         >
                             <span className="kindchip-dot" style={{background: colourOfKind(kind, colours)}} aria-hidden="true" />
@@ -92,8 +94,8 @@ export default function PlanViewBar({project, setProject, pageIndex, points, vie
                     type="checkbox"
                     checked={colours}
                     onChange={(event) => {
-                        const {colours: _old, ...style} = project.planStyle || {}
-                        setProject({...project, planStyle: event.target.checked ? style : {...style, colours: false}})
+                        setProject(withColours(project, event.target.checked))
+                        event.target.blur()
                     }}
                 />
                 {t('planView.colours')}

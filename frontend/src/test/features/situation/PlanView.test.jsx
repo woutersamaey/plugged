@@ -3,8 +3,8 @@
 import {act, fireEvent, render} from '@testing-library/react'
 import SituationSchema from '../../../features/situation/SituationSchema.jsx'
 import {FOCUS_COLOUR, SituationSheet} from '../../../features/situation/SituationSheet.jsx'
-import {inPdfFont} from '../../../features/project/pdfFonts.js'
 import {KIND_COLOURS} from '../../../model/planKinds.js'
+import {t} from '../../../i18n/translate.js'
 import {baseProject, byId, clickId, getById, mount, node} from '../../utils.jsx'
 
 const sym = (id, x, y, extra) => ({id, kind: 'sym', x, y, r: 0, s: 7, ...extra})
@@ -43,12 +43,13 @@ test('the building is grey, each kind has its colour, and without colours the in
         draw = (doc) => render(<SituationSheet project={doc} page={doc.sit[0]} number={1} total={2} />).container,
         symbolColours = (container) => [...container.querySelectorAll('[data-kind]')].map((group) => [group.dataset.kind, group.querySelector('g[stroke]').getAttribute('stroke')])
     expect(symbolColours(draw(p))).toEqual([
+        // the building with its furnishing first, the installation over it
+        ['furnishing', KIND_COLOURS.furnishing],
         ['socket', KIND_COLOURS.socket],
         ['light', KIND_COLOURS.light],
-        ['furnishing', KIND_COLOURS.furnishing],
     ])
     expect(draw(p).querySelector('.plan-walls line').getAttribute('stroke')).not.toBe('#000')
-    expect(symbolColours(draw({...p, planStyle: {colours: false}})).map(([, colour]) => colour)).toEqual(['#000', '#000', KIND_COLOURS.furnishing])
+    expect(symbolColours(draw({...p, planStyle: {colours: false}})).map(([, colour]) => colour)).toEqual([KIND_COLOURS.furnishing, '#000', '#000'])
 })
 test('a page of the bedradingsschema is drawn as before, in black', () => {
     const p = project(),
@@ -58,17 +59,16 @@ test('a page of the bedradingsschema is drawn as before, in black', () => {
     expect(container.querySelector('line[stroke-width="1.6"]').getAttribute('stroke')).toBe('#000')
     expect(container.querySelectorAll('[data-kind]')).toHaveLength(0)
 })
-test('the white edge of a marking becomes a text of its own under it for the PDF', () => {
+test('the paper behind a marking hides the building, never a symbol or another marking', () => {
     const p = project(),
         {container} = render(<SituationSheet project={p} page={p.sit[0]} number={1} total={2} />),
-        marks = [...inPdfFont(sheet(container)).querySelectorAll('.symbol-mark')]
-    expect(marks.map((mark) => [mark.textContent, mark.getAttribute('fill'), mark.getAttribute('stroke')])).toEqual([
-        ['B1', '#fff', '#fff'],
-        ['B1', KIND_COLOURS.socket, null],
-    ])
-    expect(marks.some((mark) => mark.hasAttribute('paint-order'))).toBe(false)
+        paper = container.querySelector('.mark-paper'),
+        before = (element) => !!(element.compareDocumentPosition(paper) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(paper.querySelectorAll('rect')).toHaveLength(container.querySelectorAll('.symbol-mark').length)
+    expect(before(container.querySelector('.plan-walls'))).toBe(true)
+    expect(before(container.querySelector('[data-kind="furnishing"]'))).toBe(true)
+    expect([...container.querySelectorAll('.symbol-mark, [data-kind="socket"], [data-kind="light"]')].some(before)).toBe(false)
 })
-
 test('a kind switched on in the bar leaves out the others, on the screen only; a selected symbol stays', () => {
     const {container, spy} = mount(SituationSchema, project(), {pageIndex: 0}),
         before = spy.project
@@ -79,6 +79,7 @@ test('a kind switched on in the bar leaves out the others, on the screen only; a
     expect(spy.project).toBe(before)
     // Ctrl+A takes what can be seen
     fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true})
+    expect(getById('sit-multi-title')).toHaveTextContent(t('situation.multipleSelected', {count: 4}))
     expect(byId('sit-item-i1')).toBeNull()
     clickId('sit-view-all')
     expect(byId('sit-item-i1')).toBeTruthy()
@@ -103,8 +104,29 @@ test('while a component is placed everything shows', () => {
     expect(byId('sit-item-i1')).toBeNull()
     clickId('sit-tool-sym')
     expect(byId('sit-item-i1')).toBeTruthy()
+    // the buttons would do nothing now
+    expect(getById('sit-view-socket')).toBeDisabled()
     clickId('sit-tool-select')
     expect(byId('sit-item-i1')).toBeNull()
+})
+test('placing all that is on no plan yet shows them, also with one kind on', () => {
+    const init = project()
+    init.sit[1].items = []
+    const {container} = mount(SituationSchema, init, {pageIndex: 0})
+    clickId('sit-view-light')
+    clickId('sit-place-all')
+    expect(byId('sit-item-i1')).toBeTruthy()
+    expect(container.querySelectorAll('[data-kind="socket"]')).toHaveLength(2)
+})
+test('when the circuit that stands out is gone, nothing fades any more', () => {
+    const {container} = mount(SituationSchema, project(), {pageIndex: 0})
+    fireEvent.change(getById('sit-view-circuit'), {target: {value: 'k2'}})
+    fireEvent.pointerDown(getById('sit-item-i2'), {clientX: 80, clientY: 60})
+    fireEvent.pointerUp(sheet(container))
+    fireEvent.keyDown(document.body, {key: 'Delete'})
+    expect(lineColour(container, 'i1')).toBe(KIND_COLOURS.socket)
+    expect(getById('sit-view-circuit').value).toBe('')
+    expect(byId('sit-view-count')).toBeNull()
 })
 test('a circuit chosen by its name stands out, says where else it is, and the way back', () => {
     const onPageIndex = vi.fn(),
@@ -135,7 +157,7 @@ test('the colours are switched off for the whole project, and on again', () => {
     clickId('sit-view-colours')
     expect(spy.project.planStyle).toEqual({colours: false})
     clickId('sit-view-colours')
-    expect(spy.project.planStyle).toEqual({})
+    expect(spy.project.planStyle).toBeUndefined()
 })
 test('the paper the plans are printed on is part of the project; A4 is the default', () => {
     const {spy} = mount(SituationSchema, project(), {pageIndex: 0}),
@@ -180,6 +202,12 @@ test('the grid only shows while something is drawn or moved, and for a moment af
         expect(shown()).toBe(false)
         fireEvent.change(getById('sit-grid'), {target: {value: '10'}})
         expect(shown()).toBe(true)
+        // drawing without a grid: none to see either
+        fireEvent.change(getById('sit-grid'), {target: {value: 'free'}})
+        expect(shown()).toBe(false)
+        clickId('sit-tool-wall')
+        move(70, 80)
+        expect(shown()).toBe(false)
     } finally {
         vi.useRealTimers()
     }

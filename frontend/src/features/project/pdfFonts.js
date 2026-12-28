@@ -78,14 +78,5 @@ export const inPdfFont = (sheet, pdf) => {
     copy.querySelectorAll('[font-family]').forEach((element) => element.removeAttribute('font-family'))
     copy.setAttribute('font-family', PDF_FONT)
     copy.querySelectorAll('text').forEach((text) => placeText(text, pdf))
-    // svg2pdf does not know paint-order: it would draw the white edge of a marking over its letters. The edge becomes a text of its own under it
-    copy.querySelectorAll('text[paint-order]').forEach((text) => {
-        const edge = text.cloneNode(true)
-        edge.setAttribute('fill', text.getAttribute('stroke'))
-        text.before(edge)
-        ;[edge, text].forEach((element) => element.removeAttribute('paint-order'))
-        text.removeAttribute('stroke')
-        text.removeAttribute('stroke-width')
-    })
     return copy
 }

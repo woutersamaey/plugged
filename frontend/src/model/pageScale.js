@@ -30,7 +30,8 @@ export const pageHasDrawing = (page) => !!middleOf(page)
  * so the real sizes stay. The plan behind it (underlay) follows.
  */
 export function rescaledPage(page, factor) {
-    const middle = middleOf(page)
+    const underlay = page.underlay,
+        middle = middleOf(page) || (underlay ? {x: underlay.x + underlay.w / 2, y: underlay.y + underlay.h / 2} : null)
     if (!middle || !(factor > 0) || factor === 1) return page
     const x = (value) => round2(middle.x + (value - middle.x) * factor),
         y = (value) => round2(middle.y + (value - middle.y) * factor),
