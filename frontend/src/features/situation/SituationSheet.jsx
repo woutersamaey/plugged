@@ -13,7 +13,7 @@ import {pageTitle} from '../../model/pageTitle.js'
 import {formatLength, pageScaleOf} from '../../model/geometry.js'
 import {formatArea, roomArea, roomAt, roomFaces} from '../../model/rooms.js'
 import {isCurved, nearestOnWall, wallLength, wallMiddle, wallPath} from '../../model/wallArc.js'
-import {centredTextBox, placeLabels, symbolExtent} from '../../model/labelPlacement.js'
+import {centredTextBox, MIN_LABEL_FONT_SIZE, placeLabels, symbolExtent} from '../../model/labelPlacement.js'
 import {unionBounds} from '../../symbols/shapeHit.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {endResolver, pinPosition, symbolPins} from '../../model/wiring.js'
@@ -22,6 +22,9 @@ import {BoardsLayer} from '../wiring/BoardLayer.jsx'
 import {behindBands, boardEndPoint, boardItemPins, boardsById, isBoardKind, withBoardBoxes} from '../../model/dinBoard.js'
 import {linkPath, linksOf} from '../../model/symbolLinks.js'
 import {colourOfKind, kindOfType, showsColours} from '../../model/planKinds.js'
+import {planForPaper} from '../../model/planPaper.js'
+import {itemObstacleBoxes, legendEntriesForSheet, linkObstacleBoxes, placeLegend, sheetTitleBox} from '../../model/legend.js'
+import {PlanLegend} from '../project/LegendSheet.jsx'
 
 /** The default size (mm on the sheet) of each kind of item. */
 export const DEFAULT_ITEM_SIZE = {sym: 7, text: 4, door: 10, window: 10}
@@ -123,13 +126,13 @@ const lengthLabelOf = (from, to, scale, offset = 3) => {
 }
 
 // where the length of a wall is written: beside the middle of a curved wall, along its direction there, with its length along the arc
-const wallLabelOf = (wall, scale) => {
-    if (!isCurved(wall)) return lengthLabelOf({x: wall.x1, y: wall.y1}, {x: wall.x2, y: wall.y2}, scale)
+const wallLabelOf = (wall, scale, offset = 3) => {
+    if (!isCurved(wall)) return lengthLabelOf({x: wall.x1, y: wall.y1}, {x: wall.x2, y: wall.y2}, scale, offset)
     const middle = wallMiddle(wall),
         {angle} = nearestOnWall(wall, middle),
         radians = (angle * Math.PI) / 180,
         along = {x: Math.cos(radians), y: Math.sin(radians)},
-        label = lengthLabelOf({x: middle.x - along.x, y: middle.y - along.y}, {x: middle.x + along.x, y: middle.y + along.y}, scale)
+        label = lengthLabelOf({x: middle.x - along.x, y: middle.y - along.y}, {x: middle.x + along.x, y: middle.y + along.y}, scale, offset)
     return label && {...label, text: formatLength(wallLength(wall), scale)}
 }
 
@@ -154,15 +157,15 @@ export const openingBend = (item) => {
 }
 
 /** The real length of a wall (along the arc of a curved one) as a label beside it. */
-const WallLength = ({wall, scale}) => {
-    const label = wallLabelOf(wall, scale)
+const WallLength = ({wall, scale, offset = 3, fontSize = LENGTH_FONT_SIZE}) => {
+    const label = wallLabelOf(wall, scale, offset)
     if (!label) return null
     return (
         <text
             className="length-label"
             x={label.x}
             y={label.y}
-            fontSize={LENGTH_FONT_SIZE}
+            fontSize={fontSize}
             textAnchor="middle"
             dominantBaseline="middle"
             fill="#555"
@@ -174,9 +177,9 @@ const WallLength = ({wall, scale}) => {
 }
 
 /** The box the length of a wall takes on the sheet (null for a wall too short to label). */
-export const lengthLabelBox = (wall, scale) => {
-    const label = wallLabelOf(wall, scale)
-    return label && centredTextBox(label.x, label.y, label.angle, label.text.length * LENGTH_FONT_SIZE * 0.55, LENGTH_FONT_SIZE)
+export const lengthLabelBox = (wall, scale, offset = 3, fontSize = LENGTH_FONT_SIZE) => {
+    const label = wallLabelOf(wall, scale, offset)
+    return label && centredTextBox(label.x, label.y, label.angle, label.text.length * fontSize * 0.55, fontSize)
 }
 
 /** The real length of a segment as a label next to it (always upright, left of the direction of travel). */
@@ -319,19 +322,28 @@ const DrawingPreview = ({editor, scale}) => {
  * pins, wirePreview, boxPreview}; prefix ('sit' or 'wire') starts the ids of the elements.
  * kinds: the kinds of symbols to draw (model/planKinds.js; null = all); focus: the ids of the items that stand out, the others fade (null = none).
  */
-export function SituationSheet({project, page, number, total, editor, onFooter, kinds = null, focus = null}) {
+export function SituationSheet({project, page, number, total, editor, onFooter, kinds = null, focus = null, paper = 'a4', title = undefined}) {
     const {t, language} = useTranslation()
     const nodes = placeableNodes(project),
         marks = circuitMarks(project),
-        {walls} = page,
         plan = !page.wires,
-        items = itemsOfKinds(project, shownItems(page), plan ? kinds : null, nodes),
+        prepared = !editor && plan ? planForPaper(project, page, paper, nodes) : {page, scale: pageScaleOf(project, page), factor: 1, symFactor: 1, area: undefined, footerTop: 185, paper: 'a4'},
+        drawnPage = prepared.page,
+        {walls} = drawnPage,
+        {scale, factor, symFactor, area, footerTop, paper: sheetPaper} = prepared,
+        wallWidth = WALL_WIDTH * factor,
+        wallFillWidth = WALL_FILL_WIDTH * factor,
+        wallHalf = wallWidth / 2,
+        lengthOffset = 2.2 + wallHalf,
+        lengthFontSize = LENGTH_FONT_SIZE * symFactor,
+        items = itemsOfKinds(project, shownItems(drawnPage), plan ? kinds : null, nodes),
         colours = plan && showsColours(project),
-        wires = page.wires || [],
-        boxes = page.boxes || [],
+        wires = drawnPage.wires || [],
+        boxes = drawnPage.boxes || [],
         prefix = editor?.prefix || 'sit',
-        scale = pageScaleOf(project, page),
-        showLengths = showsLengths(page),
+        showLengths = showsLengths(drawnPage),
+        printedTitle = editor ? '' : title === undefined ? pageTitle(page) : title,
+        titleY = footerTop - 2,
         // the rooms the walls enclose, only worked out when a text asks for the area of its room
         faces = items.some((item) => item.kind === 'text' && item.area) ? roomFaces(walls) : [],
         areaOf = (item) => {
@@ -363,18 +375,37 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
             if (!symbolType) return symbolType
             const properties = node ? node.p : {h: item.h, v: item.v}
             // on a floor plan a multiple socket is that many sockets; the bedradingsschema keeps the symbol its wires are connected to
-            return page.wires ? placedShapesOf(symbolType, properties) : planShapesOf(symbolType, properties, item.dir === 'v')
+            return drawnPage.wires ? placedShapesOf(symbolType, properties) : planShapesOf(symbolType, properties, item.dir === 'v')
         },
         // what a symbol really covers (its lines, turned): its marking comes right next to that, not next to the square it is drawn in
         extentOf = (item) =>
             item.kind === 'sym' ? symbolExtent(unionBounds(shapesOf(item) || []), drawnSizeOf(item), item.r || 0, strokeWidthOf(item)) : undefined,
+        lengthBoxes = showLengths ? walls.map((wall) => lengthLabelBox(wall, scale, lengthOffset, lengthFontSize)).filter(Boolean) : [],
         // every marking goes to a free spot around its symbol: not behind a wall, another symbol or another marking
         labelSpots = placeLabels(
             walls,
             items.filter((item) => !isBoardKind(item)).map((item) => ({item, size: sizeOf(item), extent: extentOf(item)})),
             items.filter((item) => item.kind === 'sym' && labelOf(item)).map((item) => ({item, size: sizeOf(item), text: labelOf(item), extent: extentOf(item)})),
-            showLengths ? walls.map((wall) => lengthLabelBox(wall, scale)).filter(Boolean) : [],
+            lengthBoxes,
+            area,
+            {wallHalf, minFontSize: MIN_LABEL_FONT_SIZE * symFactor},
         ),
+        // Legend on printed plans only (never in the editor): placed in free room, preferring the bottom next to the page name.
+        legend = !editor && plan
+            ? placeLegend({
+                  entries: legendEntriesForSheet(project, items, nodes, marks),
+                  walls,
+                  wallHalf,
+                  obstacleBoxes: [
+                      ...itemObstacleBoxes(items.filter((item) => !isBoardKind(item)), sizeOf, extentOf),
+                      ...[...labelSpots.values()].map((spot) => spot.box),
+                      ...lengthBoxes,
+                      ...(showsLinks(drawnPage) ? linkObstacleBoxes(items, linksOf(drawnPage)) : []),
+                  ],
+                  titleBox: sheetTitleBox(printedTitle, titleY),
+                  area,
+              }).placed
+            : null,
         interaction = (kind, id, part) => (editor ? editor.interactionProps(kind, id, part) : {}),
         resolve = endResolver(items, pagePins(project, nodes, items), boardEndPoint(items))
     return (
@@ -382,30 +413,31 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
             project={project}
             number={number}
             total={total}
+            paper={sheetPaper}
             onFooter={onFooter}
             scaleText={'1:' + scale}
             // printed only, under the drawing area: in the editor the tools lie there, and the tab shows the name
-            title={editor ? '' : pageTitle(page)}
-            titleY={183}
+            title={printedTitle}
+            titleY={titleY}
             svgRef={editor?.svgRef}
             sheetId={editor ? prefix + '-sheet' : undefined}
             {...(editor?.sheetEvents || {})}
             {...(editor?.underlayMode?.kind === 'move' ? {style: {...editor.sheetEvents?.style, cursor: 'move'}} : {})}
         >
             {/* the plan behind the page (model/underlay.js): under everything; printed unless switched off; not on the bedradingsschema */}
-            {page.underlay?.src && !page.wires && (editor || page.underlay.print !== false) && (
+            {drawnPage.underlay?.src && !drawnPage.wires && (editor || drawnPage.underlay.print !== false) && (
                 <image
                     id={editor ? prefix + '-underlay' : undefined}
-                    href={page.underlay.src}
-                    x={page.underlay.x}
-                    y={page.underlay.y}
-                    width={page.underlay.w}
-                    height={page.underlay.h}
-                    opacity={page.underlay.opacity ?? 0.5}
+                    href={drawnPage.underlay.src}
+                    x={drawnPage.underlay.x}
+                    y={drawnPage.underlay.y}
+                    width={drawnPage.underlay.w}
+                    height={drawnPage.underlay.h}
+                    opacity={drawnPage.underlay.opacity ?? 0.5}
                     // turned with the drawing (model/rotateDrawing.js): around its middle
                     transform={
-                        page.underlay.r
-                            ? `rotate(${page.underlay.r} ${page.underlay.x + page.underlay.w / 2} ${page.underlay.y + page.underlay.h / 2})`
+                        drawnPage.underlay.r
+                            ? `rotate(${drawnPage.underlay.r} ${drawnPage.underlay.x + drawnPage.underlay.w / 2} ${drawnPage.underlay.y + drawnPage.underlay.h / 2})`
                             : undefined
                     }
                     preserveAspectRatio="none"
@@ -435,8 +467,8 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
             {plan && (
                 <g className="plan-walls" pointerEvents="none">
                     {[
-                        [BUILDING.outline, WALL_WIDTH],
-                        [BUILDING.fill, WALL_FILL_WIDTH],
+                        [BUILDING.outline, wallWidth],
+                        [BUILDING.fill, wallFillWidth],
                     ].map(([stroke, strokeWidth]) =>
                         walls.map((wall) => <WallShape key={wall.id + stroke} wall={wall} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap={isCurved(wall) ? 'butt' : 'square'} />),
                     )}
@@ -488,7 +520,7 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                     </g>
                 )
             })}
-            {showLengths && walls.map((wall) => <WallLength key={'d' + wall.id} wall={wall} scale={scale} />)}
+            {showLengths && walls.map((wall) => <WallLength key={'d' + wall.id} wall={wall} scale={scale} offset={lengthOffset} fontSize={lengthFontSize} />)}
             <BoxesLayer boxes={boxes} editor={editor} prefix={prefix} isSelected={isSelected} interaction={interaction} />
             <BoardsLayer
                 items={items}
@@ -500,7 +532,7 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                 interaction={interaction}
                 preview={editor?.boardPreview}
             />
-            {showsLinks(page) && <LinksLayer items={items} links={linksOf(page)} sizeOf={sizeOf} editor={editor} prefix={prefix} interaction={interaction} />}
+            {showsLinks(drawnPage) && <LinksLayer items={items} links={linksOf(drawnPage)} sizeOf={sizeOf} editor={editor} prefix={prefix} interaction={interaction} />}
             {items.map((item) => {
                 if (isBoardKind(item)) return null
                 const size = sizeOf(item),
@@ -588,7 +620,9 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                 const width = item.w || 10,
                     halfWidth = width / 2,
                     isDoor = item.kind === 'door',
-                    bend = openingBend(item)
+                    bend = openingBend(item),
+                    gapHeight = round2(2.6 * factor),
+                    windowOffset = round2(1 * factor)
                 return (
                     <g
                         key={item.id}
@@ -602,9 +636,9 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                         )}
                         {selected && <SelectionRing size={size} />}
                         {bend ? (
-                            <path d={bend.line(halfWidth, 0)} fill="none" stroke="#fff" strokeWidth="2.6" />
+                            <path d={bend.line(halfWidth, 0)} fill="none" stroke="#fff" strokeWidth={gapHeight} />
                         ) : (
-                            <rect x={-halfWidth} y="-1.3" width={width} height="2.6" fill="#fff" stroke="none" />
+                            <rect x={-halfWidth} y={-gapHeight / 2} width={width} height={gapHeight} fill="#fff" stroke="none" />
                         )}
                         {isDoor ? (
                             <>
@@ -613,18 +647,19 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                             </>
                         ) : bend ? (
                             <>
-                                <path d={bend.line(halfWidth, -1)} fill="none" />
-                                <path d={bend.line(halfWidth, 1)} fill="none" />
+                                <path d={bend.line(halfWidth, -windowOffset)} fill="none" />
+                                <path d={bend.line(halfWidth, windowOffset)} fill="none" />
                             </>
                         ) : (
                             <>
-                                <line x1={-halfWidth} y1="-1" x2={halfWidth} y2="-1" />
-                                <line x1={-halfWidth} y1="1" x2={halfWidth} y2="1" />
+                                <line x1={-halfWidth} y1={-windowOffset} x2={halfWidth} y2={-windowOffset} />
+                                <line x1={-halfWidth} y1={windowOffset} x2={halfWidth} y2={windowOffset} />
                             </>
                         )}
                     </g>
                 )
             })}
+            {legend && <PlanLegend placed={legend} />}
             <WiresLayer
                 wires={wires}
                 resolve={resolve}
