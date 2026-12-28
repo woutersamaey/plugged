@@ -307,9 +307,9 @@ const MERGED_TYPES = new Set(['teller', 'hoofdschakelaar', 'diff', 'zekering', '
 const SYMBOL_TO_EDS_TYPE = Object.fromEntries(Object.entries(EDS_TYPE_TO_SYMBOL).map(([edsType, key]) => [key, edsType]))
 const SOCKETS = {
     stopcontact: {is_geaard: true, is_kinderveilig: false},
-    stopcontact2: {is_geaard: true, is_kinderveilig: false, aantal: 2},
-    stopcontact3: {is_geaard: true, is_kinderveilig: false, aantal: 3},
-    stopcontact4: {is_geaard: true, is_kinderveilig: false, aantal: 4},
+    stopcontact2: {is_geaard: true, is_kinderveilig: true, aantal: 2},
+    stopcontact3: {is_geaard: true, is_kinderveilig: true, aantal: 3},
+    stopcontact4: {is_geaard: true, is_kinderveilig: true, aantal: 4},
     stopcontact_alg: {is_geaard: false, is_kinderveilig: false},
     stopcontact_kid: {is_geaard: false, is_kinderveilig: true},
     stopcontact_pekid: {is_geaard: true, is_kinderveilig: true},

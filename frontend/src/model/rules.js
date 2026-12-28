@@ -421,13 +421,12 @@ export function verify(project, {disabled} = {}) {
             if (differentialSensitivity(node) != null || node.type === 'diff' || isDifferentialProtection(node)) checkDifferentialDevice(page, node, name)
             if (node.type === 'aansluiting') checkBreakingCapacity(page, node, name)
             // sockets drawn without earth contact (AREI 5.3.5.2 b) and single sockets not drawn as child-safe (IPXX-D, 5.3.5.2 a); the
-            // multiple socket symbols have no child-safe variant, so only single ones are asked
             const sock = socketOf(project, node)
             if (sock) {
                 const circuit = [...ancestors].reverse().find((ancestor) => ancestor.type === 'kring'),
                     where = circuit?.label || name
                 if (!sock.pe) unearthedSockets.push({page, node, where})
-                if (!sock.kid && (Number(sock.n) || 1) === 1) notChildSafeSockets.push({page, node, where})
+                if (!sock.kid) notChildSafeSockets.push({page, node, where})
             }
             // a fuse with the section it protects in its text: the fuse column of AREI table 4.11
             if (node.type === 'zekering') {
