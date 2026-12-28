@@ -28,6 +28,8 @@ test('a saved project is still there after reloading the page', async ({page, ap
     await page.locator('#eds-delete').click()
     await app.save(backend)
     await page.reload()
+    await expect(page.locator('#tab-home')).toHaveClass(/on/)
+    await app.tab('een')
     await expect(page.locator('#eds-tree')).toContainText('Keuken stopcontact')
     await expect(page.locator('#eds-tree')).not.toContainText('Gang licht')
 })
