@@ -429,7 +429,7 @@ export default {
     },
     situation: {
         mounting: 'Mounting',
-        mountingHint: 'For the offerte (not drawn): mounted horizontally or vertically, and which symbols share one cover frame.',
+        mountingHint: 'A multiple socket: horizontal = next to each other along the wall, vertical = above each other in the wall (drawn one behind the other on the plan). Also for the quote, with which symbols share one cover frame.',
         horizontal: 'Horizontal',
         vertical: 'Vertical',
         comboOf: 'In one cover frame with {count} symbols.',

@@ -6,6 +6,7 @@
 import SymbolGraphic from '../../symbols/SymbolGraphic.jsx'
 import {allTypes, typeOf} from '../../symbols/symbolLibrary.js'
 import {placedShapesOf} from '../../symbols/symbolShapes.js'
+import {planShapesOf} from '../../symbols/planShapes.js'
 import Sheet from '../../components/Sheet.jsx'
 import {circuitMarks, placeableNodes} from '../../model/project.js'
 import {pageTitle} from '../../model/pageTitle.js'
@@ -317,7 +318,10 @@ export function SituationSheet({project, page, number, total, editor, onFooter})
         shapesOf = (item) => {
             const node = item.node ? nodes.find((candidate) => candidate.id === item.node) : null,
                 symbolType = itemTypeOf(project, item, nodes)
-            return symbolType && placedShapesOf(symbolType, node ? node.p : {h: item.h, v: item.v})
+            if (!symbolType) return symbolType
+            const properties = node ? node.p : {h: item.h, v: item.v}
+            // on a floor plan a multiple socket is that many sockets; the bedradingsschema keeps the symbol its wires are connected to
+            return page.wires ? placedShapesOf(symbolType, properties) : planShapesOf(symbolType, properties, item.dir === 'v')
         },
         // what a symbol really covers (its lines, turned): its marking comes right next to that, not next to the square it is drawn in
         extentOf = (item) =>

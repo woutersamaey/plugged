@@ -430,7 +430,7 @@ export default {
     },
     situation: {
         mounting: 'Montage',
-        mountingHint: 'Voor de offerte (niet getekend): horizontaal of verticaal geplaatst, en welke symbolen samen één afdekraam delen.',
+        mountingHint: 'Een meervoudig stopcontact: horizontaal = naast elkaar langs de muur, verticaal = boven elkaar in de muur (op het plan achter elkaar getekend). Ook voor de offerte, met welke symbolen samen één afdekraam delen.',
         horizontal: 'Horizontaal',
         vertical: 'Verticaal',
         comboOf: 'In één afdekraam met {count} symbolen.',
