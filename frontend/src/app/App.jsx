@@ -215,6 +215,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         [duoPlanTab, setDuoPlanTab] = useState(SITUATION_TAB),
         [duoActive, setDuoActive] = useState('een'),
         duoRef = useRef(null),
+        // phone / narrow screen: schemas open in view mode until the user taps Bewerken
+        [mobileEdit, setMobileEdit] = useState(false),
         [toast, setStatusMessage] = useToast(),
         [materialsOpen, setMaterialsOpen] = useState(false),
         [quoteOpen, setQuoteOpen] = useState(false),
@@ -889,6 +891,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         if (tab === ONE_WIRE_TAB) setDuoActive('een')
         else if (tab === SITUATION_TAB || tab === WIRING_TAB) setDuoActive('plan')
     }, [tab])
+    useEffect(() => setMobileEdit(false), [tab, opened])
     // the two halves reach to the bottom of the window and scroll on their own
     useFillHeight(duoRef, 0)
     const startDuoDrag = (event) => {
@@ -961,6 +964,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
             </button>
         )
     }
+    const mobileEditFor = (prefix) => (narrowScreen ? {id: prefix + '-edit-toggle', on: mobileEdit, onToggle: () => setMobileEdit((on) => !on)} : null)
     // The views of the schemas; keyboard = whether its keys act (side by side only the half last clicked has the keyboard)
     const oneWireView = (keyboard = true) => (
         <>
@@ -972,6 +976,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 setPageIndex={setOneWirePage}
                 onStatus={setStatusMessage}
                 verify={restricted ? null : {errorCount, warningCount, onToggle: () => setVerifyOpen((open) => !open)}}
+                edit={mobileEditFor('eds')}
                 extra={closeHalf('een')}
             />
             {projectEmpty && firstLoaded && !startHidden && !duoShown && (
@@ -1005,6 +1010,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 }}
                 keyboard={keyboard}
                 compact={duoShown && (windowWidth * duoSplit) / 100 < BESIDE_WIDTH}
+                mobileEdit={mobileEdit}
             />
         </>
     )
@@ -1017,6 +1023,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 pageIndex={shownSituationPage}
                 setPageIndex={setSituationPage}
                 onStatus={setStatusMessage}
+                edit={mobileEditFor('sit')}
                 extra={closeHalf('plan')}
             />
             <SituationSchema
@@ -1034,12 +1041,22 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
                 compact={duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS}
+                mobileEdit={mobileEdit}
             />
         </>
     )
     const wiringView = (keyboard = true) => (
         <>
-            <PageBar project={project} setProject={setProject} listKey="wire" pageIndex={shownWiringPage} setPageIndex={setWiringPage} onStatus={setStatusMessage} extra={closeHalf('plan')} />
+            <PageBar
+                project={project}
+                setProject={setProject}
+                listKey="wire"
+                pageIndex={shownWiringPage}
+                setPageIndex={setWiringPage}
+                onStatus={setStatusMessage}
+                edit={mobileEditFor('wire')}
+                extra={closeHalf('plan')}
+            />
             <SituationSchema
                 key={'wire:' + opened + ':' + project.wire[shownWiringPage].id}
                 listKey="wire"
@@ -1051,6 +1068,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
                 compact={duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS}
+                mobileEdit={mobileEdit}
             />
         </>
     )
