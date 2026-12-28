@@ -2829,4 +2829,24 @@ export default {
         intro: 'Je bent eigenaar van deze groepen. Zet de educatieve modus aan om de leden die geen eigenaar zijn (je studenten) te laten werken zonder controle, import of export. Jij en de beheerders kunnen dat altijd. [icon:star] = eigenaar.',
         loadFailed: 'Je groepen konden niet geladen worden.',
     },
+    planPrint: {
+        paper: {
+            label: 'Papier van de plannen',
+            a4: 'A4',
+            duplex: 'A4 recto-verso',
+            a3: 'A3',
+            a4Help: 'Elk plan op één A4-blad, zoals je het tekent.',
+            duplexHelp: 'Stopcontacten en toestellen op de voorzijde, verlichting en bediening op de achterzijde.',
+            a3Help: 'Het plan groter op A3, op een ruimere schaal als dat past.',
+        },
+        duplex: {
+            power: 'stopcontacten en toestellen',
+            light: 'verlichting en bediening',
+            title: '{title}: {part}',
+        },
+        legend: {
+            title: 'Legende',
+            toCheck: 'nog na te kijken',
+        },
+    },
 }

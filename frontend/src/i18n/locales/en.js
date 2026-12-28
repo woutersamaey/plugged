@@ -2824,4 +2824,24 @@ export default {
         intro: 'You own these groups. Switch on educational mode to let the members who are not owners (your students) work without validation, import or export. You and the administrators always can. [icon:star] = owner.',
         loadFailed: 'Your groups could not be loaded.',
     },
+    planPrint: {
+        paper: {
+            label: 'Paper for plans',
+            a4: 'A4',
+            duplex: 'A4 double-sided',
+            a3: 'A3',
+            a4Help: 'Each plan on one A4 sheet, as you draw it.',
+            duplexHelp: 'Sockets and appliances on the front, lighting and controls on the back.',
+            a3Help: 'The plan larger on A3, at a larger scale when it fits.',
+        },
+        duplex: {
+            power: 'sockets and appliances',
+            light: 'lighting and controls',
+            title: '{title}: {part}',
+        },
+        legend: {
+            title: 'Legend',
+            toCheck: 'to be checked',
+        },
+    },
 }

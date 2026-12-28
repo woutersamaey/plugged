@@ -10,19 +10,19 @@ export const LABEL_FONT_SIZE = 2.6
 const SYMBOL_SIZE = 7
 /** The smallest marking (mm): as large as the titles of the kader, so a print stays readable. */
 export const MIN_LABEL_FONT_SIZE = 2.2
-/** Font size (mm) of the marking of a symbol of `size`: it grows and shrinks with the symbol, but never below MIN_LABEL_FONT_SIZE. */
-export const labelFontSize = (size = SYMBOL_SIZE) => Math.max(MIN_LABEL_FONT_SIZE, (LABEL_FONT_SIZE * size) / SYMBOL_SIZE)
+/** Font size (mm) of the marking of a symbol of `size`: it grows and shrinks with the symbol, but never below `minFontSize`. */
+export const labelFontSize = (size = SYMBOL_SIZE, minFontSize = MIN_LABEL_FONT_SIZE) => Math.max(minFontSize, (LABEL_FONT_SIZE * size) / SYMBOL_SIZE)
 // gap between a symbol (the lines it is drawn with) and its marking
 const GAP = 0.5
-// the drawing area of a sheet (the grid of the editor)
+// the drawing area of an A4 sheet (the grid of the editor)
 export const DRAWING_AREA = {x1: 5, y1: 5, x2: 292, y2: 185}
-// half the thickness of a wall as drawn (stroke width 1.6)
-const WALL_HALF = 0.8
+// half the thickness of a wall as drawn on A4 (stroke width 1.6)
+export const WALL_HALF = 0.8
 
 /** Approximate width (mm) of a bold marking. */
 export const labelWidth = (text, fontSize = LABEL_FONT_SIZE) => Math.max(1, String(text).length) * fontSize * 0.62
 
-const boxOverlap = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
+export const boxOverlap = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
 
 const boxAround = (points) => ({
     x1: Math.min(...points.map((p) => p.x)),
@@ -53,9 +53,9 @@ const transformedBox = ({x, y, r = 0, sx = 1, sy = 1}, local) => {
 export const centredTextBox = (x, y, angle, width, height) => transformedBox({x, y, r: angle}, {x1: -width / 2, y1: -height / 2, x2: width / 2, y2: height / 2})
 
 /** The part of a wall (a thick segment) that lies in a box, as a length (0 = the wall does not touch the box). */
-export const wallInBox = (wall, box) => {
+export const wallInBox = (wall, box, wallHalf = WALL_HALF) => {
     // clip the segment to the box grown by half the wall thickness (Liang-Barsky)
-    const grown = {x1: box.x1 - WALL_HALF, y1: box.y1 - WALL_HALF, x2: box.x2 + WALL_HALF, y2: box.y2 + WALL_HALF},
+    const grown = {x1: box.x1 - wallHalf, y1: box.y1 - wallHalf, x2: box.x2 + wallHalf, y2: box.y2 + wallHalf},
         dx = wall.x2 - wall.x1,
         dy = wall.y2 - wall.y1
     let from = 0,
@@ -114,8 +114,8 @@ export const itemBox = (item, size, extent = squareOf(size)) => {
  * The places a marking can take around a symbol, best first: right (where it always was), then the other sides and the corners.
  * Each is the box of the text, where to write it ({x, y} with text-anchor and dominant-baseline middle) and its font size (with the symbol).
  */
-export const candidateSpots = (item, size, text, extent = squareOf(size)) => {
-    const fontSize = labelFontSize(size),
+export const candidateSpots = (item, size, text, extent = squareOf(size), minFontSize = MIN_LABEL_FONT_SIZE) => {
+    const fontSize = labelFontSize(size, minFontSize),
         width = labelWidth(text, fontSize),
         height = fontSize,
         right = item.x + extent.x2 + GAP + width / 2,
@@ -143,23 +143,26 @@ export const candidateSpots = (item, size, text, extent = squareOf(size)) => {
 // sheet loses it
 const COST = {outside: 1000, wall: 100, item: 100, label: 60, text: 60}
 
-const outsideArea = (box) => (box.x2 - box.x1) * (box.y2 - box.y1) - boxOverlap(box, DRAWING_AREA)
+const outsideArea = (box, area = DRAWING_AREA) => (box.x2 - box.x1) * (box.y2 - box.y1) - boxOverlap(box, area)
 
 /**
  * Where to write the marking of each labelled symbol of a page.
  * walls: the walls of the page; items: all items of the page with their drawn size ({item, size, extent}); labelled: the symbols with a
- * marking ({item, size, text, extent}); extent (optional): what a symbol really covers (symbolExtent); texts: boxes of other texts on the page to keep clear of (the lengths of the walls). Returns a Map from item id to the chosen spot {side, x, y, box}. The markings are placed one after the other in the
+ * marking ({item, size, text, extent}); extent (optional): what a symbol really covers (symbolExtent); texts: boxes of other texts on the page to keep clear of (the lengths of the walls);
+ * area: drawing area of the sheet (A4 by default, wider/taller on A3); options: {wallHalf, minFontSize}.
+ * Returns a Map from item id to the chosen spot {side, x, y, box}. The markings are placed one after the other in the
  * order given, each avoiding the ones placed before it; the first spot without any obstacle wins, else the one that hides the least.
  */
-export function placeLabels(walls, items, labelled, texts = []) {
-    const obstacles = items.map(({item, size, extent}) => ({id: item.id, box: itemBox(item, size, extent)})),
+export function placeLabels(walls, items, labelled, texts = [], area = DRAWING_AREA, options = {}) {
+    const {wallHalf = WALL_HALF, minFontSize = MIN_LABEL_FONT_SIZE} = options,
+        obstacles = items.map(({item, size, extent}) => ({id: item.id, box: itemBox(item, size, extent)})),
         placed = [],
         spots = new Map()
     for (const {item, size, text, extent} of labelled) {
         let best = null
-        for (const [rank, spot] of candidateSpots(item, size, text, extent).entries()) {
-            let cost = COST.outside * outsideArea(spot.box)
-            for (const wall of walls) cost += COST.wall * wallInBox(wall, spot.box)
+        for (const [rank, spot] of candidateSpots(item, size, text, extent, minFontSize).entries()) {
+            let cost = COST.outside * outsideArea(spot.box, area)
+            for (const wall of walls) cost += COST.wall * wallInBox(wall, spot.box, wallHalf)
             for (const obstacle of obstacles) if (obstacle.id !== item.id) cost += COST.item * boxOverlap(spot.box, obstacle.box)
             for (const other of placed) cost += COST.label * boxOverlap(spot.box, other)
             for (const text of texts) cost += COST.text * boxOverlap(spot.box, text)

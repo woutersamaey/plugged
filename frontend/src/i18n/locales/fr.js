@@ -2825,4 +2825,24 @@ export default {
         intro: 'Vous êtes propriétaire de ces groupes. Activez le mode éducatif pour que les membres qui ne sont pas propriétaires (vos étudiants) travaillent sans vérification, importation ni exportation. Vous et les administrateurs le pouvez toujours. [icon:star] = propriétaire.',
         loadFailed: 'Vos groupes n’ont pas pu être chargés.',
     },
+    planPrint: {
+        paper: {
+            label: 'Papier des plans',
+            a4: 'A4',
+            duplex: 'A4 recto-verso',
+            a3: 'A3',
+            a4Help: 'Chaque plan sur une feuille A4, tel que vous le dessinez.',
+            duplexHelp: 'Prises et appareils au recto, éclairage et commande au verso.',
+            a3Help: 'Le plan plus grand sur A3, à une plus grande échelle si elle convient.',
+        },
+        duplex: {
+            power: 'prises et appareils',
+            light: 'éclairage et commande',
+            title: '{title} : {part}',
+        },
+        legend: {
+            title: 'Légende',
+            toCheck: 'à vérifier',
+        },
+    },
 }

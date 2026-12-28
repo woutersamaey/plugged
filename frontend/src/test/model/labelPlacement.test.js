@@ -161,3 +161,19 @@ test('the marking comes right next to the lines of the symbol, not next to the s
     const spots = placeLabels([], [{item, size: SIZE, extent}], [{item, size: SIZE, text: 'B1', extent}])
     expect(spots.get('a').box.x1).toBeCloseTo(101.5, 5)
 })
+
+test('placeLabels honours a larger sheet area (A3), wider walls and larger minimum font size', () => {
+    const a3Area = {x1: 5, y1: 5, x2: 415, y2: 272},
+        far = sym('far', 380, 240),
+        spots = placeLabels([], [{item: far, size: SIZE}], [{item: far, size: SIZE, text: 'A1'}], [], a3Area)
+    expect(spots.get('far').side).toBe('right')
+    expect(spots.get('far').box.x2).toBeLessThanOrEqual(a3Area.x2)
+    // thicker wall pushes a nearby label to the other side
+    const thickWall = {x1: 106, y1: 50, x2: 106, y2: 150}
+    const thickSpot = placeLabels([thickWall], [{item: sym('a', 100, 100), size: 5}], [{item: sym('a', 100, 100), size: 5, text: 'A1'}], [], a3Area, {
+        wallHalf: 1.6,
+        minFontSize: 2.42,
+    }).get('a')
+    expect(thickSpot.side).toBe('left')
+    expect(thickSpot.fontSize).toBeCloseTo(2.42, 2)
+})
