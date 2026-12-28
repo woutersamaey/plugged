@@ -24,6 +24,9 @@ test('a multiple socket is one symbol: an arch of the normal size per socket, be
     expect(along).toHaveLength(3)
     along.slice(1).forEach((line, index) => expect(line.x1).toBeLessThanOrEqual(three[index].cx))
 })
+test('a double, triple or quadruple socket of the library looks the same as the single one with that Aantal', () => {
+    for (const n of [2, 3, 4]) expect(planShapesOf(typeOf({}, 'stopcontact' + n))).toEqual(planShapesOf(single, {aantal: n}))
+})
 test('the multiple sockets of the library too; a waterproof one keeps a single h at its first arch; a hanging one its number', () => {
     expect(['stopcontact2', 'stopcontact3', 'stopcontact4'].map((key) => arcs(planShapesOf(typeOf({}, key))).length)).toEqual([2, 3, 4])
     const [h, ...more] = planShapesOf(single, {aantal: 2, h: true}).filter((shape) => shape.t === 'text' && shape.s === 'h')
