@@ -429,7 +429,7 @@ export default {
     },
     situation: {
         mounting: 'Montage',
-        mountingHint: 'Pour l’offre (non dessiné) : posé horizontalement ou verticalement, et quels symboles partagent une plaque de finition.',
+        mountingHint: 'Une prise multiple : horizontal = l’une à côté de l’autre le long du mur, vertical = l’une au-dessus de l’autre dans le mur (dessinées l’une derrière l’autre sur le plan). Aussi pour l’offre, avec les symboles qui partagent un même cadre.',
         horizontal: 'Horizontal',
         vertical: 'Vertical',
         comboOf: 'Dans une plaque de finition avec {count} symboles.',
