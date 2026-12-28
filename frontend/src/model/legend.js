@@ -65,6 +65,7 @@ export const AREI_TABLE_223 = new Set([
     'stopcontact_pekid',
     'stopcontact2',
     'stopcontact3',
+    'stopcontact4',
     'data',
     // G. Gebruikstoestellen – Verbruikstoestellen (pp. 59–61)
     'lichtpunt',
@@ -462,7 +463,7 @@ export function sheetLegendFor(project, page, {paper = 'a4', kinds = null, title
                 symbolType = itemTypeOf(project, item, nodes)
             if (!symbolType) return undefined
             const properties = node ? node.p : {h: item.h, v: item.v},
-                shapes = planShapesOf(symbolType, properties, item.dir === 'v'),
+                shapes = planShapesOf(symbolType, properties),
                 drawnSize = sizeOf(item) * (PLAN_FACTOR[symbolType.k] || 1),
                 strokeWidth = kindOfType(symbolType) === 'furnishing' ? FURNISHING_STROKE_WIDTH : PLAN_WEIGHT[symbolType.k] || PLAN_STROKE_WIDTH
             return symbolExtent(unionBounds(shapes || []), drawnSize, item.r || 0, strokeWidth)

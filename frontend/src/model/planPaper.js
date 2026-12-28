@@ -107,7 +107,7 @@ const symbolShapesOf = (project, item, nodes) => {
         symbolType = itemTypeOf(project, item, nodes)
     if (!symbolType) return null
     const properties = node ? node.p : {h: item.h, v: item.v}
-    return planShapesOf(symbolType, properties, item.dir === 'v')
+    return planShapesOf(symbolType, properties)
 }
 
 const symbolDrawnSize = (page, item, symbolType) =>

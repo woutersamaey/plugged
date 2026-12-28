@@ -27,7 +27,7 @@ Use `list_symbols` (where: `plan`) for the keys. The usual ones:
 | what | key |
 |---|---|
 | socket outlet with earth and child protection (the normal one today) | `stopcontact_pekid` |
-| double / triple socket outlet | `stopcontact2`, `stopcontact3` |
+| double / triple / quadruple socket outlet | `stopcontact2`, `stopcontact3`, `stopcontact4` |
 | light point (ceiling), wall light, spot | `lichtpunt`, `wandlamp`, `spot` |
 | switch, two-way switch, double two-way, intermediate (cross) | `schakelaar`, `wissel`, `wissel2`, `kruis` |
 | push button, motion detector, dimmer | `drukknop`, `beweging`, `dimmer` |

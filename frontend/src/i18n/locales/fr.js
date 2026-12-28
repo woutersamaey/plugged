@@ -451,7 +451,7 @@ export default {
     },
     situation: {
         mounting: 'Montage',
-        mountingHint: 'Une prise multiple : horizontal = l’une à côté de l’autre le long du mur, vertical = l’une au-dessus de l’autre dans le mur (dessinées l’une derrière l’autre sur le plan). Aussi pour l’offre, avec les symboles qui partagent un même cadre.',
+        mountingHint: 'Pour l’offre (non dessiné) : posé horizontalement ou verticalement, et quels symboles partagent une plaque de finition.',
         horizontal: 'Horizontal',
         vertical: 'Vertical',
         comboOf: 'Dans une plaque de finition avec {count} symboles.',
@@ -1553,6 +1553,7 @@ export default {
         stopcontact_pekid: 'Prise de courant (terre + sécurité enfant)',
         stopcontact2: 'Prise de courant double',
         stopcontact3: 'Prise de courant triple',
+        stopcontact4: 'Prise de courant quadruple',
         data: 'Données (RJ45)',
         tv: 'Prise TV',
         lichtpunt: 'Point lumineux',
