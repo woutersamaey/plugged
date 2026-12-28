@@ -12,6 +12,8 @@ import {differentialSpecs} from '../../model/boardLayout.js'
 import {categoryName, EMPTY_TYPE, symbolName, typeOf} from '../../symbols/symbolLibrary.js'
 import {hasIndicator, socketStackOf} from '../../symbols/symbolShapes.js'
 import {CABLE_PLACEMENTS, detailLines, hasPlacement, placementLabel} from '../../model/boardLayout.js'
+import {isFixedAppliance} from '../../model/rules.js'
+import {parentOf} from '../../model/insertion.js'
 import {ROTATION_STEP} from '../../model/tree.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {DISTRIBUTION_TYPES, fieldRows, fieldsOf} from './elementFields.js'
@@ -61,6 +63,9 @@ export default function PropertiesPanel({
         isEmpty = node.type === EMPTY_TYPE.k,
         isDistribution = DISTRIBUTION_TYPES.includes(node.type),
         socketStack = socketStackOf(symbolType, properties),
+        // a fixed appliance right behind a socket: it may be one with that socket (a USB charger in the same frame)
+        parent = project.een.map((page) => parentOf(page.tree, node.id)).find(Boolean),
+        canCountWithSocket = !!parent && !!typeOf(project, parent.type).sock && !symbolType.sock && !isEmpty && isFixedAppliance(node),
         swapCategories = [...new Set(swapTypes.map((candidate) => candidate.cat))],
         // the rooms its points are drawn in on the situatieschema: one click makes that the name of the circuit
         roomNames = node.type === 'kring' ? circuitRoomNames(project, node) : '',
@@ -269,6 +274,15 @@ export default function PropertiesPanel({
                     <div>
                         <input id="eds-waterproof" type="checkbox" checked={!!properties.h} onChange={(event) => onPropertyChange('h', event.target.checked)} />{' '}
                         {t('oneWire.waterproof')}
+                    </div>
+                </label>
+            )}
+            {/* one with the socket it hangs behind: Controleer counts them as one of the 8 of a circuit (model/rules.js: circuitPoints) */}
+            {canCountWithSocket && (
+                <label title={t('oneWire.withSocketHint')}>
+                    <div>
+                        <input id="eds-with-socket" type="checkbox" checked={!!properties.samen} onChange={(event) => onPropertyChange('samen', event.target.checked)} />{' '}
+                        {t('oneWire.withSocket')}
                     </div>
                 </label>
             )}
