@@ -452,7 +452,7 @@ export default {
     },
     situation: {
         mounting: 'Montage',
-        mountingHint: 'Een meervoudig stopcontact: horizontaal = naast elkaar langs de muur, verticaal = boven elkaar in de muur (op het plan achter elkaar getekend). Ook voor de offerte, met welke symbolen samen één afdekraam delen.',
+        mountingHint: 'Voor de offerte (niet getekend): horizontaal of verticaal geplaatst, en welke symbolen samen één afdekraam delen.',
         horizontal: 'Horizontaal',
         vertical: 'Verticaal',
         comboOf: 'In één afdekraam met {count} symbolen.',
@@ -1556,6 +1556,7 @@ export default {
         stopcontact_pekid: 'Stopcontact (aarding + kinderveiligheid)',
         stopcontact2: 'Dubbel stopcontact',
         stopcontact3: 'Drievoudig stopcontact',
+        stopcontact4: 'Viervoudig stopcontact',
         data: 'Data (RJ45)',
         tv: 'TV-aansluiting',
         lichtpunt: 'Lichtpunt',

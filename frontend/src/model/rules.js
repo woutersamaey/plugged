@@ -591,7 +591,7 @@ export function verify(project, {disabled} = {}) {
             mm2 = ownSection ?? parseSpecs(cableOf(cableSource(node, ancestors))).mm2,
             ownElements = ownElementsOf(node.children), // only what this circuit feeds itself, not what hangs behind a nested breaker/differential/sub board
             consumers = ownElements.filter((element) => !passesOn(element)),
-            {sockets, fixed} = pointsOf(node.children), // a multiple socket (stopcontact2/3, Aantal, an own symbol) counts as one
+            {sockets, fixed} = pointsOf(node.children), // a multiple socket (stopcontact2/3/4, Aantal, an own symbol) counts as one
             lights = ownElements.filter((element) => LIGHT_TYPES.has(element.type)).reduce((sum, element) => sum + countOf(element), 0),
             dedicated = consumers.filter((element) => DEDICATED_TYPES.has(element.type)),
             byPower = consumers.filter((element) => DEDICATED_BY_POWER_TYPES.has(element.type)),

@@ -367,8 +367,8 @@ export function SituationSheet({project, page, number, total, editor, onFooter, 
                 symbolType = types.get(item.id)
             if (!symbolType) return symbolType
             const properties = node ? node.p : {h: item.h, v: item.v}
-            // on a floor plan a multiple socket is that many sockets; the bedradingsschema keeps the symbol its wires are connected to
-            return drawnPage.wires ? placedShapesOf(symbolType, properties) : planShapesOf(symbolType, properties, item.dir === 'v')
+            // on a floor plan the arches of a multiple socket are larger; the bedradingsschema keeps the symbol its wires are connected to
+            return drawnPage.wires ? placedShapesOf(symbolType, properties) : planShapesOf(symbolType, properties)
         },
         // what a symbol really covers (its lines, turned): its marking comes right next to that, not next to the square it is drawn in
         extentOf = (item) =>

@@ -11,22 +11,23 @@ test('one socket, and everything that is not a socket, is drawn as on the eendra
     const light = typeOf({}, 'lichtpunt')
     expect(planShapesOf(light, {aantal: 3})).toBe(light.shapes)
 })
-test('a triple socket is three sockets of the normal size next to each other, around the same middle', () => {
-    const three = arcs(planShapesOf(single, {aantal: 3})),
+test('a multiple socket is one symbol: an arch of the normal size per socket, behind each other on one line away from the wall', () => {
+    const shapes = planShapesOf(single, {aantal: 3}),
+        three = arcs(shapes),
         [one] = arcs(single.shapes)
-    expect(three.map((arc) => [arc.cx, arc.cy, arc.r])).toEqual([-14.5, 0, 14.5].map((dy) => [one.cx, one.cy + dy, one.r]))
+    expect(three.map((arc) => [arc.cx, arc.cy, arc.r])).toEqual([0, 9, 18].map((dx) => [one.cx + dx, one.cy, one.r]))
+    // its foot stays on the wall and it takes no more room along the wall than a single one
+    const [whole, alone] = [unionBounds(shapes), unionBounds(single.shapes)]
+    expect([whole.x1, whole.y1, whole.y2]).toEqual([alone.x1, alone.y1, alone.y2])
+    // the supply line runs on from arch to arch
+    const along = shapes.filter((shape) => shape.t === 'line' && shape.y1 === 12 && shape.y2 === 12).sort((a, b) => a.x1 - b.x1)
+    expect(along).toHaveLength(3)
+    along.slice(1).forEach((line, index) => expect(line.x1).toBeLessThanOrEqual(three[index].cx))
 })
-test('above each other in the wall: one behind the other, away from the wall', () => {
-    const two = arcs(planShapesOf(single, {aantal: 2}, true)),
-        [one] = arcs(single.shapes)
-    expect(two.map((arc) => [arc.cx, arc.cy])).toEqual([[one.cx, one.cy], [one.cx + 12.25, one.cy]])
-})
-test('the double and triple socket of the library too; a waterproof one keeps a single h; a hanging one its number', () => {
-    expect(arcs(planShapesOf(typeOf({}, 'stopcontact3')))).toHaveLength(3)
-    const wet = planShapesOf(single, {aantal: 2, h: true})
-    expect(wet.filter((shape) => shape.t === 'text' && shape.s === 'h')).toHaveLength(1)
+test('the multiple sockets of the library too; a waterproof one keeps a single h at its first arch; a hanging one its number', () => {
+    expect(['stopcontact2', 'stopcontact3', 'stopcontact4'].map((key) => arcs(planShapesOf(typeOf({}, key))).length)).toEqual([2, 3, 4])
+    const [h, ...more] = planShapesOf(single, {aantal: 2, h: true}).filter((shape) => shape.t === 'text' && shape.s === 'h')
+    expect(more).toEqual([])
+    expect(h.x).toBeLessThan(arcs(single.shapes)[0].cx)
     expect(arcs(planShapesOf(single, {aantal: 2, hor: false}))).toHaveLength(1)
-    // nothing falls on top of the socket next to it
-    const [first, second] = arcs(planShapesOf(single, {aantal: 2}))
-    expect(unionBounds([first]).y2).toBeLessThanOrEqual(unionBounds([second]).y1)
 })
