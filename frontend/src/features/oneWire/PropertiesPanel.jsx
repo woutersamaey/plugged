@@ -26,6 +26,14 @@ const fullWidth = {width: '100%', boxSizing: 'border-box'}
 // The title of an insert button: what it does, or why it cannot be used.
 const insertTitle = (t, possible, isEmpty, whatItDoes, whyNot) => (possible ? t(whatItDoes) : isEmpty ? t('oneWire.insert.chooseTypeFirst') : t(whyNot))
 
+/** The circuits of a group as its choice in the list tells them: their letters, or the names of the first two while they have no letters. */
+const circuitsBehind = (group) => {
+    const letters = group.children.map((circuit) => circuit.label?.trim()).filter(Boolean),
+        names = group.children.map((circuit) => circuit.p?.tekst).filter(Boolean)
+    if (letters.length) return letters.join(', ')
+    return names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ', …' : '') : '–'
+}
+
 /**
  * node = the selected element. swapTypes = the types it can become (Type dropdown); canInsertBefore / canInsertAfter / canAddBranch tell which
  * insert buttons work. place = where a circuit hangs (model/differentials.js: placeOfCircuit), to choose the differentieel in front of it.
@@ -233,7 +241,7 @@ export default function PropertiesPanel({
                         <option value="">{t('oneWire.behindNone')}</option>
                         {place.groups.map((group) => (
                             <option key={group.id} value={group.id}>
-                                {[group.label, differentialSpecs(differentialProperties(group), group.info)[0], t('oneWire.behindCount', {circuits: group.children.map((circuit) => circuit.label).filter(Boolean).join(', ') || '–'})].filter(Boolean).join(' · ')}
+                                {[group.label, differentialSpecs(differentialProperties(group), group.info)[0], t('oneWire.behindCount', {circuits: circuitsBehind(group)})].filter(Boolean).join(' · ')}
                             </option>
                         ))}
                         <option value="new">{t('oneWire.behindNew')}</option>

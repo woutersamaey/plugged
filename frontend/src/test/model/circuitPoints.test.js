@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {addPoint, circuitsWithLetter, countedOnPlans, currentCircuit, freeCircuitLetter, isPointOfItsOwn, markOf, matchesUnplaced, nextPointNumber, nodePlaces} from '../../model/circuitPoints.js'
 import {generateOneWire} from '../../model/generateOneWire.js'
-import {circuitMarks} from '../../model/project.js'
+import {circuitMarks, nodeName} from '../../model/project.js'
 import {findNode} from '../../model/tree.js'
 import {typeOf} from '../../symbols/symbolLibrary.js'
 import {baseProject, node} from '../utils.jsx'
@@ -62,6 +62,19 @@ test('where an element is, and the search over it', () => {
     expect(matchesUnplaced(['Stopcontact', 'A1', 'Living', undefined], 'a1 liv')).toBe(true)
     expect(matchesUnplaced(['Stopcontact', 'A1'], 'b')).toBe(false)
     expect(matchesUnplaced(['x'], '  ')).toBe(true)
+})
+test('a circuit that has no letter yet goes by its name', () => {
+    const p = {...project(), een: [{id: 'e1', name: 'Kast', tree: [node('b', 'bord', [
+        node('k', 'kring', [node('x1', 'stopcontact')], {label: '', p: {tekst: 'Stopcontact living'}}),
+        node('n', 'kring', [node('y1', 'stopcontact')], {label: ''}),
+    ])]}]}
+    expect(nodePlaces(p).get('x1').circuit).toEqual({id: 'k', letter: '', name: 'Stopcontact living'})
+    expect(nodePlaces(p).get('y1').circuit).toBeNull()
+    expect(circuitMarks(p).get('x1')).toBeUndefined()
+    expect(nodeName(p, findNode(p.een[0].tree, 'k'))).toBe('Stopcontact living')
+    expect(nodeName(p, findNode(p.een[0].tree, 'n'))).toBe('Kring (automaat)')
+    // no letter: no number to place a next point with
+    expect(circuitsWithLetter(p)).toEqual([])
 })
 test('the name of a circuit may be anything: K1, LAADPAAL, with a space behind it', () => {
     const p = {...project(), een: [{id: 'e1', name: 'Kast', tree: [node('b', 'bord', [
