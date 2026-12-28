@@ -5,8 +5,8 @@
 import {symbolName, typeOf} from '../symbols/symbolLibrary.js'
 import {flatten} from './tree.js'
 
-/** The name an element is shown with: its own label, else the name of its symbol. */
-export const nodeName = (project, node) => node.label || symbolName(typeOf(project, node.type))
+/** The name an element is shown with: its own label, else (a circuit that has no letter yet) its text, else the name of its symbol. */
+export const nodeName = (project, node) => node.label || (node.type === 'kring' && node.p?.tekst) || symbolName(typeOf(project, node.type))
 
 /** All elements of the eendraadschema that belong on the situatieschema (their symbol is placeable). */
 export const placeableNodes = (project) =>

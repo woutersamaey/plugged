@@ -1528,7 +1528,7 @@ export default function SituationSchema({
         // the last one of its circuit was just placed
         if (!last || tool !== 'select' || selection.length !== 1 || !items.some((item) => item.id === selection[0].id && item.node === last.id)) return null
         const own = places.get(last.id)?.circuit,
-            more = own && isPointOfItsOwn(typeOf(project, last.type)) && {id: 'sit-placing-more', label: t('placing.more', {mark: markOf(own.letter, nextPointNumber(project, own.letter, own.id))}), onClick: () => continueCircuit(last)}
+            more = own?.letter && isPointOfItsOwn(typeOf(project, last.type)) && {id: 'sit-placing-more', label: t('placing.more', {mark: markOf(own.letter, nextPointNumber(project, own.letter, own.id))}), onClick: () => continueCircuit(last)}
         return again || more ? {text: t('placing.placed', {name: marks.get(last.id) || nodeName(project, last)}), actions: [again, more].filter(Boolean), onStop: stop} : null
     })()
     const selectionBounds = unionBox([
