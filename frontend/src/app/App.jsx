@@ -5,13 +5,14 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import OneWireDiagram, {BESIDE_WIDTH} from '../features/oneWire/OneWireDiagram.jsx'
 import SituationSchema from '../features/situation/SituationSchema.jsx'
-import {WHOLE_PLAN} from '../model/planView.js'
+import {nodePlaces} from '../model/circuitPoints.js'
+import {planPoints, WHOLE_PLAN} from '../model/planView.js'
 import AuthGate from '../features/auth/AuthGate.jsx'
 import {fetchRuleSettings, fetchUsers, fetchTheme} from '../api/authApi.js'
 import {ExportDialog, IMPORT_ACCEPT, importKind} from '../features/project/ExportDialog.jsx'
 import ProjectMenu from '../features/project/ProjectMenu.jsx'
 import {FooterDialog} from '../features/footer/FooterDialog.jsx'
-import Icon, {CountBadge} from '../components/Icon.jsx'
+import Icon from '../components/Icon.jsx'
 import {applyTheme} from './theme.js'
 import VerifyPanel from '../features/verify/VerifyPanel.jsx'
 import {AllSheets, makePdf} from '../features/project/pdfExport.jsx'
@@ -26,23 +27,30 @@ import {
     fetchProject,
     fetchProjectSummaries,
     fetchStored,
+    fitsKeepalive,
     inTurn,
-    KEEPALIVE_LIMIT,
     knownVersion,
     restoreVersion,
-    saveProject,
+    saveUnderWay,
+    sendProject,
+    versionNumber,
 } from '../api/projectApi.js'
 import {useOffline} from '../hooks/useOffline.js'
 import {useDraft} from '../hooks/useDraft.js'
 import {dropDraftKey, leftDrafts} from '../offline/drafts.js'
 import {newProjectTurn} from '../offline/sync.js'
-import {clearOfflineCopies, isOffline, newLocalId, pendingSaves} from '../offline/offlineStore.js'
+import {clearOfflineCopies, isOffline, newLocalId, pendingKey, pendingSaves} from '../offline/offlineStore.js'
 import {usePresence} from '../hooks/usePresence.js'
 import {schemaRequestFromSearch} from '../features/project/schemaLink.js'
 import {signTokenFromSearch} from '../api/businessApi.js'
 import Toast, {useToast} from '../components/Toast.jsx'
 import {useHistory} from '../hooks/useHistory.js'
 import {useAutoSave} from '../hooks/useAutoSave.js'
+import {isSound, mergeProjects, same} from '../model/merge.js'
+import {circuitRows} from '../model/circuitRows.js'
+import {findNode} from '../model/tree.js'
+import {readiness} from '../model/workList.js'
+import MergeDialog from '../features/merge/MergeDialog.jsx'
 import {readSetting, writeSetting} from '../hooks/settings.js'
 import {setSimpleView, useSimpleView} from '../hooks/useSimpleView.js'
 import {useFillHeight, useNarrowScreen, useWindowWidth} from '../hooks/useFillHeight.js'
@@ -52,6 +60,7 @@ import {embedSymbols, OWN_CATEGORY, setLibrary, symbolName} from '../symbols/sym
 import {I18nProvider, useTranslation} from '../i18n/I18nProvider.jsx'
 import LanguageSelect from '../i18n/LanguageSelect.jsx'
 import PageBar from './PageBar.jsx'
+import TopBar from './TopBar.jsx'
 import {lazyComponent, preloadAll} from '../components/lazy.jsx'
 import {loadAllLanguages} from '../i18n/translate.js'
 
@@ -64,6 +73,9 @@ const SymbolEditor = lazyComponent(() => import('../features/symbolEditor/Symbol
     MaterialsDialog = lazyComponent(() => import('../features/project/MaterialsDialog.jsx').then((module) => module.default)),
     QuoteDialog = lazyComponent(() => import('../features/quote/QuoteDialog.jsx').then((module) => module.default)),
     InvoiceDialog = lazyComponent(() => import('../features/invoice/InvoiceDialog.jsx').then((module) => module.default)),
+    OverviewPage = lazyComponent(() => import('../features/overview/OverviewPage.jsx').then((module) => module.default)),
+    CircuitsPage = lazyComponent(() => import('../features/circuits/CircuitsPage.jsx').then((module) => module.default)),
+    InspectionPage = lazyComponent(() => import('../features/inspection/InspectionPage.jsx').then((module) => module.default)),
     SignPage = lazyComponent(() => import('../features/quote/SignPage.jsx').then((module) => module.default)),
     QrDialog = lazyComponent(() => import('../features/project/QrDialog.jsx').then((module) => module.QrDialog)),
     SchemaPdfPage = lazyComponent(() => import('../features/project/SchemaPdfPage.jsx').then((module) => module.default))
@@ -71,26 +83,36 @@ import {isProjectEmpty, newProject, normalizeProject, withFirstCircuit} from './
 import StartCard from '../features/start/StartCard.jsx'
 import {exportStamp, isNewerVersion, PLUGGED_VERSION} from './version.js'
 
-const TABS = [
-    {id: 'een', label: 'tabs.oneWire', short: 'tabs.oneWireShort'},
-    {id: 'sit', label: 'tabs.situation', short: 'tabs.situationShort'},
-    {id: 'wire', label: 'tabs.wiring', short: 'tabs.wiringShort'},
-    {id: 'comp', label: 'tabs.components'},
-]
 const ONE_WIRE_TAB = 0,
     SITUATION_TAB = 1,
     WIRING_TAB = 2,
     COMPONENTS_TAB = 3,
     INFO_TAB = 4,
     ACCOUNT_TAB = 5,
-    TEACHER_TAB = 6
+    TEACHER_TAB = 6,
+    HOME_TAB = 7,
+    CIRCUITS_TAB = 8,
+    INSPECT_TAB = 9
+// the places of the navigation, in the order of the work; the others are in the menu at the right (TopBar)
+const PLACES = [
+    {id: 'home', tab: HOME_TAB, icon: 'home', label: 'nav.home', short: 'nav.home'},
+    {id: 'circuits', tab: CIRCUITS_TAB, icon: 'list', label: 'nav.circuits', short: 'nav.circuits'},
+    {id: 'een', tab: ONE_WIRE_TAB, icon: 'schema', label: 'tabs.oneWire', short: 'tabs.oneWireShort'},
+    {id: 'sit', tab: SITUATION_TAB, icon: 'plan', label: 'tabs.situation', short: 'tabs.situationShort'},
+    {id: 'inspect', tab: INSPECT_TAB, icon: 'clipboard', label: 'nav.inspect', short: 'nav.inspectShort'},
+]
 
 // Side by side: the eendraadschema and a plan on one screen. Whether it is on is kept in this browser; the divider (percent of the width for
 // the eendraadschema) starts half and half every time.
+// the work left behind on this device that was drawn on top of a save that waits there
+const drawnOnTop = (waiting, left) =>
+    left.find((work) => work.savedAt > waiting.savedAt && work.localId === waiting.localId && (waiting.id == null || work.id === waiting.id))
+// a project with large pictures behind its pages is not kept twice on the device
+const MAX_BASE = 4_000_000
 const DUO_KEY = 'plugged.duo',
     DUO_LIMITS = [20, 80],
     // side by side, a half narrower than this (px) opens its panels one at a time (SituationSchema, OneWireDiagram: compact)
-    HALF_WITH_PANELS = 900,
+    HALF_WITH_PANELS = 1060,
     DUO_HALF = 50
 const clampSplit = (value) => Math.min(DUO_LIMITS[1], Math.max(DUO_LIMITS[0], Math.round(value * 10) / 10))
 // /?project=<number>: the project the link points at, when the user may open it (else null)
@@ -206,6 +228,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         [duoPlanTab, setDuoPlanTab] = useState(SITUATION_TAB),
         [duoActive, setDuoActive] = useState('een'),
         duoRef = useRef(null),
+        // phone / narrow screen: schemas open in view mode until the user taps Bewerken
+        [mobileEdit, setMobileEdit] = useState(false),
         [toast, setStatusMessage] = useToast(),
         [materialsOpen, setMaterialsOpen] = useState(false),
         [quoteOpen, setQuoteOpen] = useState(false),
@@ -223,6 +247,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         [opened, setOpened] = useState(0),
         // what the plans show on the screen (model/planView.js): the same on every floor, all of it again for another project
         [planView, setPlanView] = useState(WHOLE_PLAN),
+        // where a step of the work list leads (navigate): the page that opens shows it
+        [target, setTarget] = useState(null),
         [ownProject, setOwnProject] = useState(true), // false: a project of somebody else (shared with a group, or seen by the admin)
         [projectListKey, setProjectListKey] = useState(0), // bumped after a save or delete so an open project list reloads
         [loadMenuRequest, setLoadMenuRequest] = useState(0), // bumped by Alt+L: the Project menu opens with its list of projects
@@ -294,6 +320,19 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         setProject((current) => ({...current, custom: []}))
     }, [project.custom])
     const markSaved = (savedProject) => (savedSnapshot.current = JSON.stringify(savedProject))
+    // What the editor shows is based on this version of the server: {id, etag, document (JSON, null when only the version is known)}. A save always
+    // says this version, not the newest one this window heard of: the server then refuses it when it knows more than what is on the screen. What
+    // the user changed and what somebody else changed since then are put together with it (model/merge.js). A save kept on this device does not
+    // count: that is not on the server yet.
+    const basis = useRef(null),
+        basedOn = (id, etag, document) => (basis.current = {id, etag, document: document ? JSON.stringify(document) : null}),
+        basisOf = (id) => (id != null && basis.current?.id === id ? basis.current : null),
+        versionOf = (id) => basisOf(id)?.etag ?? (id != null ? knownVersion(id) : undefined),
+        // that version of the project, to keep next to work on this device
+        keptBase = (id) => {
+            const document = basisOf(id)?.document
+            return document && document.length < MAX_BASE ? JSON.parse(document) : undefined
+        }
     // Without a connection a save is kept on this device and sent later (useOffline, offline/sync.js). localId names a project that was
     // never on the server; current: the open project for the reports of the sync, which come in later.
     // localId changes whenever another project is opened, so an answer of the server that comes in later can tell whether the project it is
@@ -313,34 +352,59 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     }
     // with the project as it is now, also after waiting for the server
     const hasUnsavedChanges = () => JSON.stringify(latestProject.current) !== savedSnapshot.current
+    // Does the screen show something the server does not have? Also what was kept on this device without a connection: that counts as saved
+    // (hasUnsavedChanges), but a newer version must never replace it.
+    const hasOwnWork = () => {
+        const document = basisOf(current.current.projectId)?.document
+        return document ? JSON.stringify(latestProject.current) !== document : hasUnsavedChanges()
+    }
     // true when the user did not change anything since `before`, or agrees to lose it
     const mayReplace = (before) => latestProject.current === before || !hasUnsavedChanges() || window.confirm(t('app.confirmUnsaved'))
+    // What became of a save that waited on this device. The open project goes on from there: when it was drawn on top of that save (the same
+    // session, localId) the server now has what was on the screen then; else it is news, as from somebody else.
+    const reports = useRef(new Map())
+    const applyReport = ({entry, outcome, id, name, version, project: stored}) => {
+        const open = entry.id != null ? entry.id === current.current.projectId : (current.current.projectId ?? id) === id && entry.localId === localId.current,
+            onTop = entry.localId === localId.current
+        if (!open) return
+        if (outcome === 'copied') {
+            if (!onTop) return
+            // the user goes on in the copy: another project than the one a save may still be on its way for
+            const unchanged = !hasUnsavedChanges(),
+                copy = {...normalizeProject(entry.document), name}
+            localId.current = newLocalId()
+            openAs(id, true)
+            basedOn(id, version, copy)
+            setProject((now) => ({...now, name}))
+            if (unchanged) markSaved(latestProject.current)
+            draft.refresh()
+        } else if (!onTop) onNewerVersion({})
+        else if (outcome === 'merged') {
+            const question = {base: normalizeProject(entry.document), theirs: normalizeProject(stored), etag: version, id, opened: localId.current, name: '', saveAfter: false}
+            if (!combine(question)) setNewerVersion({})
+        } else {
+            openAs(id)
+            basedOn(id, version, normalizeProject(entry.document))
+        }
+    }
     const offline = useOffline({
         userId: user.id,
-        onReport: ({entry, outcome, id, name}) => {
-            const open = entry.id != null ? entry.id === current.current.projectId : current.current.projectId == null && entry.localId === localId.current
+        restricted,
+        onReport: (report) => {
+            const {entry, outcome, id, name} = report
             if (outcome === 'refused') return setStatusMessage(t('offline.refused'))
-            if (outcome === 'copied') {
-                setStatusMessage(t('offline.copied', {name, number: id}))
-                if (open) {
-                    // the user goes on in the copy: another project than the one a save may still be on its way for
-                    localId.current = newLocalId()
-                    openAs(id, true)
-                    draft.refresh()
-                }
-            } else {
-                if (outcome === 'created') numbers.current.set(entry.localId, id)
-                // the server has what waited here: what was newer there was our own work
-                if (open) openAs(id)
-                setStatusMessage(t('offline.synced'))
-            }
+            if (outcome === 'created') numbers.current.set(entry.localId, id)
+            // (the project it is about may still be opening: openWaiting)
+            reports.current.set(entry.key, report)
+            applyReport(report)
+            setStatusMessage(outcome === 'copied' ? t('offline.copied', {name, number: id}) : t(outcome === 'merged' ? 'offline.merged' : 'offline.synced'))
             setProjectListKey((key) => key + 1)
         },
     })
-    // {id, localId, own}: the project the document is of, which may not be the open one any more
-    const keepOffline = ({id, localId: opened, own}, document) =>
+    // {id, localId, own, version, base}: the project the document is of, which may not be the open one any more, and what it is based on
+    const keepOffline = ({id, localId: opened, own, version, base}, document) =>
         offline
-            .keep({id, localId: opened, version: id != null ? knownVersion(id) : undefined, own: id == null || own, name: document.name, document: embedSymbols(document)})
+            .keep({id, localId: opened, version, base, own: id == null || own, name: document.name, document: embedSymbols(document)})
             .then(() => {
                 if (isOpen(opened)) wasSaved(document)
                 setStatusMessage(t('offline.savedLocally'))
@@ -353,7 +417,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         describe: () => {
             const {projectId: id, ownProject: own} = current.current,
                 document = latestProject.current
-            return {userId: user.id, id, localId: localId.current, version: id != null ? knownVersion(id) : undefined, own, name: document.name, document: embedSymbols(document)}
+            return {userId: user.id, id, localId: localId.current, version: versionOf(id), base: keptBase(id), own, name: document.name, document: embedSymbols(document)}
         },
     })
     // the open project was stored as `document`: its draft goes, or goes on from there when the user changed something meanwhile
@@ -362,11 +426,14 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         draft.refresh()
     }
     // a loaded or new project replaces the open one: the undo history and the page selection start over
-    // keepTab: the first project at the start (a link to the Info page stays there)
+    // keepTab: the first project at the start (a link to the Info page stays there, and so does a place clicked while it was loading)
+    const placeChosen = useRef(false)
     const openProject = (loaded, id, own = true, {keepTab = false} = {}) => {
         // the user had no unsaved changes, or agreed to lose them
         draft.drop()
         localId.current = newLocalId()
+        ask(null)
+        dismissed.current = null
         reset(loaded)
         // (not for the project the page starts with: what was unfolded or typed meanwhile stays)
         if (firstLoaded) setOpened((count) => count + 1)
@@ -378,8 +445,11 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         setWiringPage(0)
         // drawn by an AI assistant: the situatieschema opens and offers to make the eendraadschema (SituationSchema, project.pending)
         if (loaded.pending?.generateOneWire) setTab(SITUATION_TAB)
-        else if (!keepTab) setTab(ONE_WIRE_TAB)
+        // work that is under way opens with what comes next; an empty project with how to begin (StartCard)
+        else setTab((shown) => (keepTab && (shown !== ONE_WIRE_TAB || placeChosen.current) ? shown : isProjectEmpty(loaded) ? ONE_WIRE_TAB : HOME_TAB))
     }
+    // set when that work turns out to be based on an older version: put together with the newer one once the project is open (below)
+    const newerAfterOpening = useRef(false)
     // opens unsaved work that was left behind on this device (offline/drafts.js), as unsaved changes of its project. `stored`: the project as the
     // server has it (null: not known, or it has none)
     const openLeftWork = (left, id, stored, options) => {
@@ -389,14 +459,24 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         if (id != null) {
             // a save is based on the version this work was drawn on: when there is a newer one, nothing is overwritten
             if (stored?.etag || !knownVersion(id)) acceptVersion(id, left.version)
-            if (stored?.etag && left.version && stored.etag !== left.version) setNewerVersion({})
+            if (stored?.etag && left.version && stored.etag !== left.version) {
+                // with what it was based on, both are put together; else the newer version is offered
+                newerAfterOpening.current = !!left.base
+                if (!left.base) setNewerVersion({})
+            }
+            if (stored?.etag && stored.etag === left.version) basedOn(id, stored.etag, normalizeProject(stored.document))
+            else basedOn(id, left.version, left.base && normalizeProject(left.base))
         }
         draft.refresh().then(() => dropDraftKey(left.key))
         setStatusMessage(t('drafts.restored', {time: new Date(left.savedAt).toLocaleString(language, {dateStyle: 'short', timeStyle: 'short'})}))
     }
     // opens a project of the server ({document, etag}), with the unsaved work of it that was left behind on this device, if any
-    const openStored = (stored, id, own, left, options) => {
-        const loaded = normalizeProject(stored.document),
+    const openStored = (stored, id, own, leftWork, options) => {
+        // The save it was drawn on top of reached the server since: that is what both have in common. (Only when that is known: a save that did not
+        // arrive would look like something the other one took away.)
+        const report = leftWork && reports.current.get(pendingKey(user.id, id, leftWork.localId)),
+            left = report && ['saved', 'merged'].includes(report.outcome) ? {...leftWork, base: report.entry.document} : leftWork,
+            loaded = normalizeProject(stored.document),
             same = (a, b) => JSON.stringify(a) === JSON.stringify(b),
             // the last save on closing the page may have arrived after all
             arrived = left && (same(left.document, stored.document) || same(normalizeProject(left.document), loaded))
@@ -404,6 +484,24 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         if (left) dropDraftKey(left.key)
         openProject(loaded, id, own, options)
         acceptVersion(id, stored.etag)
+        basedOn(id, stored.etag, loaded)
+    }
+    // opens a save that still waits on this device for a connection (offline/offlineStore.js); newer: work that was drawn on top of it
+    const openWaiting = (waiting, newer) => {
+        // it may have reached the server in the meantime
+        const id = waiting.id ?? numbers.current.get(waiting.localId) ?? null
+        if (newer) openLeftWork(newer, id, {document: waiting.document})
+        else {
+            openProject(normalizeProject(waiting.document), id, waiting.own !== false)
+            if (id != null) {
+                if (!knownVersion(id)) acceptVersion(id, waiting.version)
+                basedOn(id, waiting.version, waiting.base && normalizeProject(waiting.base))
+            }
+            setStatusMessage(t('offline.restored'))
+        }
+        localId.current = waiting.localId || newLocalId()
+        const report = reports.current.get(waiting.key)
+        if (report) applyReport(report)
     }
     useEffect(() => {
         ;(async () => {
@@ -421,15 +519,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 left = await leftDrafts(user.id)
                 if (waiting) {
                     if (startedDrawing()) return
-                    const newer = left.find((work) => work.savedAt > waiting.savedAt && (waiting.id != null ? work.id === waiting.id : work.localId === waiting.localId)),
-                        // it may have reached the server while this was read
-                        id = waiting.id ?? numbers.current.get(waiting.localId) ?? null
-                    if (newer) openLeftWork(newer, id, {document: waiting.document})
-                    else {
-                        openProject(normalizeProject(waiting.document), id, waiting.own !== false)
-                        setStatusMessage(t('offline.restored'))
-                    }
-                    localId.current = waiting.localId
+                    openWaiting(waiting, drawnOnTop(waiting, left))
                     return
                 }
                 // a link to a project (/?project=12, as an AI assistant gives it) opens that one; else the work that was left behind on this device;
@@ -465,7 +555,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     // first. The work is kept on this device too, but on another one it would be missing.
     const losesWork = useRef(null)
     losesWork.current = () =>
-        hasUnsavedChanges() && !(projectId != null && ownProject && !newerVersion && JSON.stringify(embedSymbols(latestProject.current)).length < KEEPALIVE_LIMIT)
+        hasUnsavedChanges() && !(projectId != null && ownProject && offline.online && !newerVersion && !mergeQuestion && !saveUnderWay(projectId) && fitsKeepalive(embedSymbols(latestProject.current)))
     useEffect(() => {
         const onBeforeUnload = (event) => {
             if (!losesWork.current()) return
@@ -532,6 +622,95 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         setNewerVersion(null)
         draft.refresh()
     }
+    // Somebody else (or the user on another device) saved this project while there are unsaved changes here: both are put together, change by
+    // change. Asks which one to keep where both changed the same thing (MergeDialog). Resolves to false when that is not possible: then the newer
+    // version is offered as before. saveAfter: the save that found this out goes on after it.
+    const [mergeQuestion, setMergeQuestion] = useState(null),
+        [saveAgain, setSaveAgain] = useState(null),
+        // the question that is open, also for an answer of the server that comes in before the next render
+        question = useRef(null),
+        // the version (number) of the last question that was closed without an answer
+        dismissed = useRef(null),
+        ask = (next) => {
+            question.current = next
+            setMergeQuestion(next)
+        }
+    const putTogether = async (answer, {saveAfter = false, refused = false} = {}) => {
+        const id = current.current.projectId,
+            opened = localId.current,
+            before = basisOf(id)
+        if (!hasOwnWork()) return loadNewerVersion(answer).then(() => true)
+        // asked already: the save goes on once there is an answer
+        if (question.current) {
+            question.current.saveAfter ||= saveAfter
+            return true
+        }
+        if (!before?.document) return false
+        let stored
+        try {
+            stored = await fetchStored(id)
+        } catch {
+            return false
+        }
+        if (!stored?.etag || !isOpen(opened)) return false
+        // while this was on its way another answer put them together, or asks
+        if (question.current) {
+            question.current.saveAfter ||= saveAfter
+            return true
+        }
+        if (basis.current !== before) {
+            if (saveAfter) setSaveAgain({})
+            return true
+        }
+        // no newer version than what is on the screen (an old copy of the answer): nothing to put together. A save that was refused did not get
+        // anywhere: then the newer version is offered
+        if (before.etag != null && versionNumber(stored.etag) <= versionNumber(before.etag)) return !refused
+        return combine({base: JSON.parse(before.document), theirs: normalizeProject(stored.document), etag: stored.etag, id, opened, name: answer?.savedByMe ? '' : answer?.savedBy || '', saveAfter})
+    }
+    // {base, theirs, etag, ...}: what both started from and what the server has now; false when they cannot be put together
+    const combine = (work) => {
+        const mine = latestProject.current,
+            {project: merged, conflicts} = mergeProjects(work.base, mine, work.theirs)
+        if (!isSound(merged, mine, work.theirs)) return false
+        if (conflicts.length) ask({...work, conflicts})
+        else finishMerge(work, merged)
+        return true
+    }
+    const finishMerge = ({theirs, etag, id, opened, name, saveAfter}, merged) => {
+        ask(null)
+        if (!isOpen(opened)) return
+        const page = (pages) => (shown) => Math.min(shown, Math.max(0, pages.length - 1)),
+            // nothing of here that the server does not have: there is nothing to save
+            result = same(merged, theirs) ? theirs : merged
+        // the undo history starts over: undoing past this point would take the work of the other one away without saying so
+        reset(result)
+        markSaved(theirs)
+        acceptVersion(id, etag)
+        basedOn(id, etag, theirs)
+        setOneWirePage(page(result.een))
+        setSituationPage(page(result.sit))
+        setWiringPage(page(result.wire || []))
+        setNewerVersion(null)
+        draft.refresh()
+        setStatusMessage(name ? t('merge.done', {name}) : t('merge.doneAnonymous'))
+        if (saveAfter) setSaveAgain({})
+    }
+    useEffect(() => {
+        if (saveAgain && hasUnsavedChanges()) save()
+    }, [saveAgain])
+    const onNewerVersion = async (answer) => {
+        // (while a question is open its answer comes first; the next save finds out about anything newer)
+        if (question.current) return
+        // the user closed the question about this version without an answer: it is offered in the top bar, and asked again with the next save
+        if (answer?.version != null && answer.version === dismissed.current) return
+        if (!hasOwnWork()) return loadNewerVersion(answer)
+        if (!(await putTogether(answer))) setNewerVersion(answer)
+    }
+    useEffect(() => {
+        if (!firstLoaded || !newerAfterOpening.current) return
+        newerAfterOpening.current = false
+        onNewerVersion({})
+    }, [firstLoaded, projectId, project])
     const confirmDiscard = () => !hasUnsavedChanges() || window.confirm(t('app.confirmUnsaved'))
     // the copies of the answers of the server go (somebody else may use this browser next); work that did not reach the server yet stays on
     // this device, for this user only, and is sent after he signs in again
@@ -549,53 +728,100 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     }, [user.admin, countWaiting])
     // the project was saved somewhere else in the meantime: the server refused to overwrite that work. Loading that version is offered. When an
     // older save still waits on this device, that newer version may be ours (its answer got lost): sending it again finds out.
-    const onConflict = (opened) => () => {
-        setStatusMessage(t('app.saveConflict'))
-        if (isOpen(opened)) setNewerVersion((known) => known || {})
-        if (offline.pending > 0) offline.sync()
+    const onConflict = (opened, manual = false) => () => {
+        const offer = () => {
+            setStatusMessage(t('app.saveConflict'))
+            if (isOpen(opened)) setNewerVersion((known) => known || {})
+            if (offline.pending > 0) offline.sync()
+        }
+        conflictSolving.current = isOpen(opened) ? putTogether(newerVersion || {}, {saveAfter: manual, refused: true}).then((done) => (done ? true : (offer(), false))) : (offer(), Promise.resolve(false))
     }
+    const conflictSolving = useRef(Promise.resolve(false))
     const onRefused = (status) => status === 413 && setStatusMessage(t('app.saveTooLarge'))
     // a message that says why it was not saved stays; else the general one
     const saySaveFailed = (message) => setStatusMessage((shown) => ([t('app.saveConflict'), t('app.saveTooLarge')].includes(shown) ? shown : message))
-    // stores the document under `id`, or as a new project when `id` is null (the server gives the number); resolves to the number or null.
-    // `opened`: the localId of the project it is of. While the server answers the user may have opened another project: then nothing of the open
-    // one changes.
-    // The stored document carries a copy of the own symbols it uses (embedSymbols), so it draws for everybody it is shared with.
+    // the last version each session (localId) saved: for a save whose project is no longer the open one when its turn comes
+    const sessions = useRef(new Map())
+    // Saves the project of session `opened`, when its turn comes and as it is then: a save that waited for another one has the changes made in
+    // the meantime, also those of somebody else that were put together with it. `clicked`: {document, version} for when another project was opened
+    // since. `sent.work` tells the caller what was sent. The stored document carries a copy of the own symbols it uses (embedSymbols), so it draws
+    // for everybody it is shared with. Resolves to true when it was stored.
+    const sendWork = (opened, id, clicked, sent, {keepalive, manual = false} = {}) =>
+        inTurn(id, async () => {
+            const open = isOpen(opened),
+                work = open ? {document: latestProject.current, version: versionOf(id), base: keptBase(id)} : {...clicked, version: sessions.current.get(opened) ?? clicked.version}
+            let etag
+            sent.work = work
+            const stored = await sendProject(id, embedSymbols(work.document), {
+                version: work.version,
+                keepalive,
+                onConflict: onConflict(opened, manual),
+                onRefused,
+                onStored: () => offline.settle({id, localId: opened}),
+                onVersion: (version) => (etag = version),
+            })
+            if (!stored) return false
+            sessions.current.set(opened, etag)
+            acceptVersion(id, etag)
+            if (isOpen(opened)) {
+                wasSaved(work.document)
+                basedOn(id, etag, work.document)
+            }
+            return true
+        })
+    // Stores the work ({id, document, version, base}) of session `opened`, as a new project when it has no number yet (the server gives it);
+    // resolves to the number or null. While the server answers the user may have opened another project: then nothing of the open one changes.
     // A student in educational mode cannot create a project with content (that would be an import): his new project is created empty first,
     // then his work is saved in it.
-    const store = async (id, document, opened) => {
-        let storedId = id
-        if (storedId == null) {
-            storedId = await createProject(embedSymbols(restricted ? {...newProject(), name: document.name, footer: document.footer} : document), {offlineError: true, onRefused})
-            if (storedId == null) return null
-            numbers.current.set(opened, storedId)
+    const store = async (work, opened, sent) => {
+        if (work.id != null) {
+            if (!(await sendWork(opened, work.id, work, sent, {manual: true}))) return null
+        } else {
+            const {document} = work,
+                created = restricted ? {...newProject(), name: document.name, footer: document.footer} : document,
+                id = await createProject(embedSymbols(created), {offlineError: true, onRefused})
+            if (id == null) return null
+            work.id = id
+            numbers.current.set(opened, id)
+            sessions.current.set(opened, knownVersion(id))
             await offline.settle({id: null, localId: opened})
-            if (isOpen(opened)) openAs(storedId)
+            if (isOpen(opened)) {
+                openAs(id)
+                basedOn(id, knownVersion(id), created)
+                if (!restricted) wasSaved(document)
+            }
+            if (restricted && !(await sendWork(opened, id, work, sent, {manual: true}))) return null
         }
-        if (id != null || restricted) {
-            const onStored = () => offline.settle({id: storedId, localId: opened})
-            if (!(await saveProject(storedId, embedSymbols(document), {onConflict: onConflict(opened), onRefused, onStored}))) return null
-        }
-        if (isOpen(opened)) wasSaved(document)
         setProjectListKey((key) => key + 1)
-        return storedId
+        return work.id
+    }
+    // a save that was refused because of a newer version: was that put together with the work here?
+    const solved = () => {
+        const solving = conflictSolving.current
+        conflictSolving.current = Promise.resolve(false)
+        return solving
+    }
+    // the open project as it is now, with what it is based on
+    const workNow = () => {
+        const {projectId: id, ownProject: own} = current.current
+        return {id, own, document: latestProject.current, version: versionOf(id), base: keptBase(id)}
     }
     const save = () => {
         const opened = localId.current,
-            document = project,
-            number = projectId,
-            own = ownProject
+            clicked = workNow()
         // one at a time: saved twice in a row, a new project is not created twice
         return inTurn(newProjectTurn(opened), async () => {
-            const id = number ?? numbers.current.get(opened) ?? null,
+            const work = isOpen(opened) ? workNow() : clicked,
+                sent = {work},
                 // a slow connection: say that it is not saved yet
                 slow = setTimeout(() => isOpen(opened) && setStatusMessage(t('app.saving')), 1000)
+            work.id ??= numbers.current.get(opened) ?? null
             try {
-                const stored = await store(id, document, opened)
+                const stored = await store(work, opened, sent)
                 if (stored != null) setStatusMessage(t('app.saved'))
-                else saySaveFailed(t('app.saveFailed'))
+                else if (!(await solved())) saySaveFailed(t('app.saveFailed'))
             } catch (error) {
-                if (isOffline(error)) await keepOffline({id: numbers.current.get(opened) ?? id, localId: opened, own}, document)
+                if (isOffline(error)) await keepOffline({...sent.work, id: work.id, localId: opened, own: work.own}, sent.work.document)
                 else setStatusMessage(t('app.saveFailed'))
             } finally {
                 clearTimeout(slow)
@@ -605,7 +831,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     const saveAs = async () => {
         const name = window.prompt(t('app.saveAsPrompt'), (project.name || project.footer?.titel || '').trim())
         if (name === null) return
-        const document = {...project, name: name.trim()},
+        const document = {...latestProject.current, name: name.trim()},
             opened = localId.current,
             // the new project, which is the open one once it is stored
             copy = newLocalId()
@@ -615,10 +841,11 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
             setProject((now) => ({...now, name: document.name}))
             localId.current = copy
             openAs(id, true)
+            if (id != null) basedOn(id, knownVersion(id), document)
             wasSaved(document)
         }
         try {
-            const id = await store(null, document, copy)
+            const id = await store({id: null, document}, copy, {})
             if (id == null) return saySaveFailed(t('app.saveFailed'))
             goOnInCopy(id)
             setStatusMessage(t('app.savedAs', {number: id}))
@@ -633,23 +860,21 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     // what changed (see useAutoSave for how seldom); a project of somebody else is only saved by hand, so two people with the same project
     // open do not overwrite each other's work without noticing. Not while there is a newer version to load: the server would refuse it.
     const autoSave = async ({keepalive} = {}) => {
-        const document = project,
-            opened = localId.current,
-            onStored = () => offline.settle({id: projectId, localId: opened})
+        const opened = localId.current,
+            work = workNow(),
+            sent = {work}
         let stored
         try {
-            stored = await saveProject(projectId, embedSymbols(document), {keepalive, onConflict: onConflict(opened), onRefused, onStored})
+            stored = await sendWork(opened, work.id, work, sent, {keepalive})
         } catch (error) {
-            if (isOffline(error)) return keepOffline({id: projectId, localId: opened, own: ownProject}, document)
+            if (isOffline(error)) return keepOffline({...sent.work, id: work.id, localId: opened, own: work.own}, sent.work.document)
             throw error
         }
-        if (stored) {
-            if (isOpen(opened)) wasSaved(document)
-            setStatusMessage(t('app.autoSaved', {time: new Date().toLocaleTimeString(language, {hour: '2-digit', minute: '2-digit'})}))
-        } else saySaveFailed(t('app.autoSaveFailed'))
+        if (stored) setStatusMessage(t('app.autoSaved', {time: new Date().toLocaleTimeString(language, {hour: '2-digit', minute: '2-digit'})}))
+        else if (!(await solved())) saySaveFailed(t('app.autoSaveFailed'))
         return stored
     }
-    useAutoSave({enabled: projectId != null && ownProject && !newerVersion, changed: project, isDirty: hasUnsavedChanges, save: autoSave})
+    useAutoSave({enabled: projectId != null && ownProject && !newerVersion && !mergeQuestion, changed: project, isDirty: hasUnsavedChanges, save: autoSave})
     const startNewProject = async () => {
         if (!confirmDiscard()) return
         // a project that is still being loaded does not come after this one
@@ -664,6 +889,14 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
             request = {}
         loading.current = request
         try {
+            // a save of it that still waits on this device is newer than what the server has
+            const waiting = (await pendingSaves(user.id)).filter((entry) => entry.id === id).at(-1)
+            if (waiting) {
+                const newer = drawnOnTop(waiting, await leftDrafts(user.id))
+                if (loading.current !== request || !mayReplace(before)) return
+                openWaiting(waiting, newer)
+                return void offline.sync()
+            }
             const stored = await fetchStored(id),
                 left = stored && (await leftDrafts(user.id)).find((work) => work.id === id)
             // another project was opened, or asked for, in the meantime
@@ -677,19 +910,22 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         }
     }
     // working together: who else has the open project, and their saves. Nothing unsaved here: their version is loaded right away (you
-    // follow their work); with unsaved changes it is offered (newerVersion), as loading it would throw those changes away
+    // follow their work); with unsaved changes both are put together (onNewerVersion), or it is offered when that is not possible
     // asked: the user chose to load it and agreed to lose his changes
     const loadNewerVersion = async (answer, asked = false) => {
-        const id = projectId,
+        const id = current.current.projectId,
             opened = localId.current,
             before = latestProject.current
         try {
             const stored = await fetchStored(id)
-            if (!stored || !isOpen(opened)) return
-            // drawn while it was loading: that stays, and the newer version is offered
-            if (asked ? !mayReplace(before) : hasUnsavedChanges()) return setNewerVersion(answer)
+            // (or what is on the screen became newer than this answer)
+            if (!stored || !isOpen(opened) || (stored.etag && versionNumber(stored.etag) < versionNumber(versionOf(id)))) return
+            // drawn while it was loading: that stays, and both are put together
+            if (asked ? !mayReplace(before) : hasOwnWork()) return asked ? setNewerVersion(answer) : onNewerVersion(answer)
             acceptVersion(id, stored.etag)
-            followProject(normalizeProject(stored.document))
+            const loaded = normalizeProject(stored.document)
+            followProject(loaded)
+            basedOn(id, stored.etag, loaded)
             setStatusMessage(answer?.savedBy ? t('presence.followed', {name: answer.savedBy}) : t('presence.followedAnonymous'))
         } catch {
             setStatusMessage(t('app.loadFailed'))
@@ -698,7 +934,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     const others = usePresence({
         projectId,
         isDirty: hasUnsavedChanges,
-        onNewerVersion: (answer) => (hasUnsavedChanges() ? setNewerVersion(answer) : loadNewerVersion(answer)),
+        onNewerVersion,
     })
     const removeProject = async (summary) => {
         if (!window.confirm(t('app.confirmTrash', {name: summary.name || t('projects.defaultName', {number: summary.id})}))) return
@@ -721,16 +957,21 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     }
     // an older version saved again as the newest: when it is the open project, it is loaded (unsaved changes here are asked about first)
     const restoreProjectVersion = async (summary, version) => {
-        const current = summary.id === projectId
-        if (current && !confirmDiscard()) return false
+        const isCurrent = summary.id === projectId,
+            opened = localId.current
+        if (isCurrent && !confirmDiscard()) return false
         const result = await restoreVersion(summary.id, version)
         if (!result.ok) {
             setStatusMessage(result.error || t('app.restoreFailed'))
             return false
         }
-        if (current) {
+        if (isCurrent) {
             const document = await fetchProject(summary.id)
-            if (document) followProject(normalizeProject(document))
+            if (document && isOpen(opened)) {
+                const loaded = normalizeProject(document)
+                followProject(loaded)
+                basedOn(summary.id, knownVersion(summary.id), loaded)
+            }
         }
         setStatusMessage(t('app.versionRestored', {version, number: summary.id}))
         setProjectListKey((key) => key + 1)
@@ -877,6 +1118,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         if (tab === ONE_WIRE_TAB) setDuoActive('een')
         else if (tab === SITUATION_TAB || tab === WIRING_TAB) setDuoActive('plan')
     }, [tab])
+    useEffect(() => setMobileEdit(false), [tab, opened])
     // the two halves reach to the bottom of the window and scroll on their own
     useFillHeight(duoRef, 0)
     const startDuoDrag = (event) => {
@@ -895,35 +1137,98 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         divider.addEventListener('pointerup', stop)
         divider.addEventListener('pointercancel', stop)
     }
-    // The button at the right end of the sheet bar of each schema: shows the other schema next to it (the eendraadschema shows the
-    // situatieschema, a plan the eendraadschema), and side by side hides it again. Not on a phone: no room for two.
-    const duoButton = (side) => {
-        if (narrowScreen) return null
-        const shown = duoShown,
-            planName = (shown ? duoPlanTab : tab) === WIRING_TAB ? 'Wiring' : 'Situation',
-            key = side === 'een' ? (shown ? 'app.hide' + planName : 'app.showSituation') : shown ? 'app.hideOneWire' : 'app.showOneWire'
+    // the switch in the top bar: from a page that is no schema it opens both
+    const toggleDuo = () => {
+        if (duoShown) return setDuo(false)
+        if (![ONE_WIRE_TAB, SITUATION_TAB, WIRING_TAB].includes(tab)) setTab(ONE_WIRE_TAB)
+        else if (tab === ONE_WIRE_TAB) setDuoPlanTab(SITUATION_TAB)
+        setDuo(true)
+    }
+    const goToTab = (next) => {
+        setTab(next)
+        scrollTo?.(0, 0)
+    }
+    // Side by side the two schemas follow each other: a circuit (or something on it) chosen in the eendraadschema stands out on the plan, on the
+    // floor it is on; a symbol chosen on the plan is shown in the eendraadschema.
+    const linkedCircuit = useRef(''),
+        chosenOnPlan = useRef(null)
+    // the circuit that stood out because of the schema no longer does; one the user chose above the plan himself stays
+    const showWholePlan = () => {
+        const before = linkedCircuit.current
+        linkedCircuit.current = ''
+        if (before) setPlanView((view) => (view.circuit === before ? {...view, circuit: ''} : view))
+    }
+    const followSchema = (id) => {
+        if (!duoShown || duoPlanTab !== SITUATION_TAB || (id && id === chosenOnPlan.current)) return
+        if (id) chosenOnPlan.current = null
+        const circuit = (id && nodePlaces(project).get(id)?.circuit?.id) || '',
+            sheets = circuit ? [...new Set(planPoints(project).filter((point) => point.circuit === circuit).map((point) => point.page))] : []
+        if (!sheets.length) return showWholePlan()
+        linkedCircuit.current = circuit
+        setPlanView((view) => ({...view, circuit}))
+        if (!sheets.includes(shownSituationPage)) setSituationPage(Math.min(...sheets))
+    }
+    const followPlan = (id) => {
+        if (!duoShown || !id) return
+        const page = project.een.findIndex((candidate) => findNode(candidate.tree, id))
+        if (page < 0) return
+        // (the plan does not fade around a symbol somebody is about to move)
+        showWholePlan()
+        chosenOnPlan.current = id
+        setOneWirePage(page)
+        setFocus({id, requestedAt: Date.now()})
+    }
+    // A step of the work list or a circuit leads somewhere: {to: 'circuits' | 'schema' | 'plan' | 'inspect' | 'footer' | 'verify', circuit, filter,
+    // view, node, page, field, section}. The pages read what is for them from `target`.
+    const navigate = (next) => {
+        setTarget({...next, at: Date.now()})
+        if (next.to === 'footer') return openFooter(next.field)
+        if (next.to === 'verify') {
+            setTab(ONE_WIRE_TAB)
+            return setVerifyOpen(true)
+        }
+        if (next.to === 'plan') {
+            if (next.page != null) setSituationPage(next.page)
+            if (next.circuit !== undefined) setPlanView({...WHOLE_PLAN, circuit: next.circuit || ''})
+        }
+        if (next.to === 'schema') {
+            if (next.page != null) setOneWirePage(next.page)
+            if (next.node) setFocus({id: next.node, requestedAt: Date.now()})
+        }
+        goToTab({circuits: CIRCUITS_TAB, schema: ONE_WIRE_TAB, plan: SITUATION_TAB, inspect: INSPECT_TAB, home: HOME_TAB}[next.to])
+    }
+    // a place of the bar: it opens as it was left; the one that is open already starts again (from a test round back to the list of the circuits)
+    const openPlace = (next) => {
+        placeChosen.current = true
+        if (next === tab && next === CIRCUITS_TAB) return navigate({to: 'circuits'})
+        setTarget(null)
+        goToTab(next)
+    }
+    const placeBadges = {
+        een: errorCount > 0 ? {id: 'tab-een-errors', kind: 'error', count: errorCount, title: t('tabs.errorsTitle')} : null,
+        sit: restricted ? null : {id: 'tab-sit-unplaced', kind: 'warning', count: unplacedCount, title: t('tabs.unplacedTitle')},
+    }
+    // side by side each half has a cross at the right end of its sheet bar: it goes, the other one takes the whole screen
+    const closeHalf = (side) => {
+        if (!duoShown) return null
+        const label = t(side === 'een' ? 'app.hideOneWire' : duoPlanTab === WIRING_TAB ? 'app.hideWiring' : 'app.hideSituation')
         return (
             <button
-                id={side === 'een' ? 'btn-duo-plan' : 'btn-duo-een'}
-                className={'duo-toggle' + (side === 'plan' ? ' duo-toggle-plan' : '') + (shown ? ' on' : '')}
-                aria-pressed={shown}
-                title={t('app.duoTitle')}
+                id={'btn-duo-' + side}
+                type="button"
+                className={'pageact duo-close' + (side === 'plan' ? ' duo-close-plan' : '')}
+                title={label}
+                aria-label={label}
                 onClick={() => {
-                    if (!shown) {
-                        // the eendraadschema shows the situatieschema; a plan the eendraadschema next to itself
-                        if (side === 'een') setDuoPlanTab(SITUATION_TAB)
-                        setDuo(true)
-                        return
-                    }
-                    // hidden again: this half takes the whole screen
                     setDuo(false)
-                    setTab(side === 'een' ? ONE_WIRE_TAB : duoPlanTab)
+                    setTab(side === 'een' ? duoPlanTab : ONE_WIRE_TAB)
                 }}
             >
-                <Icon name="split" size={16} /> {t(key)}
+                <Icon name="close" />
             </button>
         )
     }
+    const mobileEditFor = (prefix) => (narrowScreen ? {id: prefix + '-edit-toggle', on: mobileEdit, onToggle: () => setMobileEdit((on) => !on)} : null)
     // The views of the schemas; keyboard = whether its keys act (side by side only the half last clicked has the keyboard)
     const oneWireView = (keyboard = true) => (
         <>
@@ -935,7 +1240,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 setPageIndex={setOneWirePage}
                 onStatus={setStatusMessage}
                 verify={restricted ? null : {errorCount, warningCount, onToggle: () => setVerifyOpen((open) => !open)}}
-                extra={duoButton('een')}
+                edit={mobileEditFor('eds')}
+                extra={closeHalf('een')}
             />
             {projectEmpty && firstLoaded && !startHidden && !duoShown && (
                 <StartCard
@@ -968,6 +1274,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 }}
                 keyboard={keyboard}
                 compact={duoShown && (windowWidth * duoSplit) / 100 < BESIDE_WIDTH}
+                onSelect={followSchema}
+                mobileEdit={mobileEdit}
             />
         </>
     )
@@ -980,7 +1288,8 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 pageIndex={shownSituationPage}
                 setPageIndex={setSituationPage}
                 onStatus={setStatusMessage}
-                extra={duoButton('plan')}
+                edit={mobileEditFor('sit')}
+                extra={closeHalf('plan')}
             />
             <SituationSchema
                 key={opened + ':' + project.sit[shownSituationPage].id}
@@ -993,16 +1302,27 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 onStarted={() => setPlanStart(null)}
                 view={planView}
                 onView={setPlanView}
+                onSelect={followPlan}
                 onPageIndex={setSituationPage}
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
                 compact={duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS}
+                mobileEdit={mobileEdit}
             />
         </>
     )
     const wiringView = (keyboard = true) => (
         <>
-            <PageBar project={project} setProject={setProject} listKey="wire" pageIndex={shownWiringPage} setPageIndex={setWiringPage} onStatus={setStatusMessage} extra={duoButton('plan')} />
+            <PageBar
+                project={project}
+                setProject={setProject}
+                listKey="wire"
+                pageIndex={shownWiringPage}
+                setPageIndex={setWiringPage}
+                onStatus={setStatusMessage}
+                edit={mobileEditFor('wire')}
+                extra={closeHalf('plan')}
+            />
             <SituationSchema
                 key={'wire:' + opened + ':' + project.wire[shownWiringPage].id}
                 listKey="wire"
@@ -1014,150 +1334,127 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
                 compact={duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS}
+                mobileEdit={mobileEdit}
             />
         </>
     )
 
+    // what the pages of the work (Overzicht, Kringen, Naar keuring) get
+    const pageProps = {project, setProject, issues, narrow: narrowScreen, restricted, target, onNavigate: navigate, onStatus: setStatusMessage, onSave: save, userName: user.name}
+
     return (
         <>
-            <div className="bar ui" id="top-bar">
-                <ProjectMenu
-                    name={project.name}
-                    onNameChange={(name) => setProject((current) => ({...current, name}))}
-                    projectId={projectId}
-                    refreshKey={projectListKey}
-                    loadMenuRequest={loadMenuRequest}
-                    onSave={save}
-                    onSaveAs={saveAs}
-                    onNew={startNewProject}
-                    onLoad={loadProject}
-                    onDelete={removeProject}
-                    onCopy={duplicateProject}
-                    onRestoreVersion={restoreProjectVersion}
-                    onTrashChanged={onTrashChanged}
-                    restricted={restricted}
-                    onMaterials={() => setMaterialsOpen(true)}
-                    onQuote={professional ? () => setQuoteOpen(true) : undefined}
-                    onInvoice={professional ? () => setInvoiceOpen(true) : undefined}
-                    onPdf={() => setPrintJob('pdf')}
-                    onPrint={() => setPrintJob('print')}
-                    onQr={desktop ? undefined : openQr}
-                    locked={restricted}
-                    onImport={openImport}
-                    onExport={openExport}
-                />
-                <span className="sep" />
-                {TABS.map((entry, index) => tabShown(index) && (
-                    <button
-                        key={entry.id}
-                        id={'tab-' + entry.id}
-                        // side by side both schemas shown are lit
-                        className={'tab' + (tab === index || (duoShown && (index === ONE_WIRE_TAB || index === duoPlanTab)) ? ' on' : '')}
-                        title={narrowScreen && entry.short ? t(entry.label) : undefined}
-                        onClick={() => setTab(index)}
-                    >
-                        {/* on a narrow screen the schemas have a short name (the full one is the hover text): the bar keeps to three lines */}
-                        {narrowScreen && entry.short ? t(entry.short) : t(entry.label)}
-                        {index === SITUATION_TAB && unplacedCount > 0 && !restricted && (
-                            <CountBadge id="tab-sit-unplaced" kind="warning" count={unplacedCount} title={t('tabs.unplacedTitle')} />
-                        )}
-                        {index === ONE_WIRE_TAB && errorCount > 0 && <CountBadge id="tab-een-errors" kind="error" count={errorCount} title={t('tabs.errorsTitle')} />}
-                        {index === ONE_WIRE_TAB && warningCount > 0 && (
-                            <CountBadge id="tab-een-warnings" kind="warning" count={warningCount} title={t('tabs.warningsTitle')} />
-                        )}
-                    </button>
-                ))}
-                <span className="sep" />
-                <button id="btn-undo" title={t('app.undoTitle')} disabled={!canUndo} onClick={undo}>
-                    <Icon name="undo" size={18} /> <span className="bar-text minor">{t('app.undo')}</span>
-                </button>
-                <button id="btn-redo" title={t('app.redoTitle')} disabled={!canRedo} onClick={redo}>
-                    <Icon name="redo" size={18} /> <span className="bar-text minor">{t('app.redo')}</span>
-                </button>
-                <button id="btn-footer" title={t('app.footer')} onClick={() => openFooter()}>
-                    <Icon name="footer" size={18} /> <span className="bar-text">{t('app.footer')}</span>
-                </button>
-                {/* what everybody needs, without opening the Project menu (on a phone there is no room: they are in the menu) */}
-                {!narrowScreen && (
+            <TopBar
+                narrow={narrowScreen}
+                projectMenu={
+                    <ProjectMenu
+                        name={project.name}
+                        onNameChange={(name) => setProject((current) => ({...current, name}))}
+                        projectId={projectId}
+                        refreshKey={projectListKey}
+                        loadMenuRequest={loadMenuRequest}
+                        onSave={save}
+                        onSaveAs={saveAs}
+                        onNew={startNewProject}
+                        onLoad={loadProject}
+                        onDelete={removeProject}
+                        onCopy={duplicateProject}
+                        onRestoreVersion={restoreProjectVersion}
+                        onTrashChanged={onTrashChanged}
+                        restricted={restricted}
+                        onMaterials={() => setMaterialsOpen(true)}
+                        onQuote={professional ? () => setQuoteOpen(true) : undefined}
+                        onInvoice={professional ? () => setInvoiceOpen(true) : undefined}
+                        onPdf={() => setPrintJob('pdf')}
+                        onPrint={() => setPrintJob('print')}
+                        onQr={desktop ? undefined : openQr}
+                        locked={restricted}
+                        onImport={openImport}
+                        onExport={openExport}
+                    />
+                }
+                places={PLACES.map((place) => ({
+                    ...place,
+                    label: t(place.label),
+                    short: t(place.short),
+                    // side by side both schemas shown are lit
+                    on: tab === place.tab || (duoShown && (place.tab === ONE_WIRE_TAB || place.tab === duoPlanTab)),
+                    badge: placeBadges[place.id],
+                }))}
+                onTab={openPlace}
+                duo={narrowScreen ? null : {on: duoShown, onToggle: toggleDuo}}
+                undo={{disabled: !canUndo, onClick: undo}}
+                redo={{disabled: !canRedo, onClick: redo}}
+                saved={{dirty: hasUnsavedChanges(), onSave: save}}
+                onPdf={() => setPrintJob('pdf')}
+                status={
                     <>
-                        <button id="bar-save" className="bar-direct" title={t('app.saveTitle')} onClick={save}>
-                            <Icon name="save" size={18} /> <span className="bar-text">{t('common.save')}</span>
-                        </button>
-                        <button id="bar-pdf" className="bar-direct" title={t('app.pdfTitle')} onClick={() => setPrintJob('pdf')}>
-                            <Icon name="pdf" size={18} /> <span className="bar-text">PDF</span>
-                        </button>
+                        {(!offline.online || offline.pending > 0) && (
+                            <button
+                                id="offline-status"
+                                className={'presence offline' + (offline.online ? '' : ' editing')}
+                                title={offline.pending ? t('offline.pendingTitle', {count: offline.pending}) : t('offline.offlineTitle')}
+                                onClick={() => offline.sync()}
+                            >
+                                <Icon name={offline.online ? 'cloudUp' : 'cloudOff'} size={16} />{' '}
+                                {offline.pending ? t('offline.pending', {count: offline.pending}) : t('offline.offline')}
+                            </button>
+                        )}
+                        {others.length > 0 && (
+                            <span
+                                id="presence"
+                                className={'presence' + (others.some((other) => other.editing) ? ' editing' : '')}
+                                title={others
+                                    .map((other) => (other.me ? t('presence.youElsewhere') : other.name) + (other.editing ? ' (' + t('presence.unsaved') + ')' : ''))
+                                    .join('\n')}
+                            >
+                                <Icon name="users" size={16} /> {others.length === 1 ? (others[0].me ? t('presence.youElsewhere') : others[0].name) : t('presence.count', {count: others.length})}
+                            </span>
+                        )}
+                        {newerVersion && (
+                            <span id="newer-version" className="presence editing">
+                                {newerVersion.savedByMe ? t('presence.newerMine') : newerVersion.savedBy ? t('presence.newer', {name: newerVersion.savedBy}) : t('presence.newerAnonymous')}{' '}
+                                <button id="newer-version-load" title={t('presence.loadTitle')} onClick={() => confirmDiscard() && loadNewerVersion(newerVersion, true)}>
+                                    {t('presence.load')}
+                                </button>
+                            </span>
+                        )}
+                        {restricted && (
+                            <span id="educational-badge" className="edubadge" role="img" title={t('educational.badge')} aria-label={t('educational.badge')}>
+                                <Icon name="educational" size={18} />
+                            </span>
+                        )}
                     </>
-                )}
-                <span className="bar-spacer" />
-                {(!offline.online || offline.pending > 0) && (
-                    <button
-                        id="offline-status"
-                        className={'presence offline' + (offline.online ? '' : ' editing')}
-                        title={offline.pending ? t('offline.pendingTitle', {count: offline.pending}) : t('offline.offlineTitle')}
-                        onClick={() => offline.sync()}
-                    >
-                        <Icon name={offline.online ? 'cloudUp' : 'cloudOff'} size={16} />{' '}
-                        {offline.pending ? t('offline.pending', {count: offline.pending}) : t('offline.offline')}
-                    </button>
-                )}
-                {others.length > 0 && (
-                    <span
-                        id="presence"
-                        className={'presence' + (others.some((other) => other.editing) ? ' editing' : '')}
-                        title={others
-                            .map((other) => (other.me ? t('presence.youElsewhere') : other.name) + (other.editing ? ' (' + t('presence.unsaved') + ')' : ''))
-                            .join('\n')}
-                    >
-                        <Icon name="users" size={16} /> {others.length === 1 ? (others[0].me ? t('presence.youElsewhere') : others[0].name) : t('presence.count', {count: others.length})}
-                    </span>
-                )}
-                {newerVersion && (
-                    <span id="newer-version" className="presence editing">
-                        {newerVersion.savedByMe ? t('presence.newerMine') : newerVersion.savedBy ? t('presence.newer', {name: newerVersion.savedBy}) : t('presence.newerAnonymous')}{' '}
-                        <button id="newer-version-load" title={t('presence.loadTitle')} onClick={() => confirmDiscard() && loadNewerVersion(newerVersion, true)}>
-                            {t('presence.load')}
-                        </button>
-                    </span>
-                )}
-                <input id="import-input" type="file" accept={IMPORT_ACCEPT} hidden onChange={importFile} />
-                <span className="sep" />
-                <LanguageSelect />
-                <button id="tab-info" className={tab === INFO_TAB ? 'on' : ''} title={t('tabs.infoTitle')} onClick={() => setTab(INFO_TAB)}>
-                    <Icon name="info" size={18} /> <span className="bar-text minor">{t('tabs.info')}</span>
-                </button>
-                {restricted && (
-                    <span id="educational-badge" className="edubadge" role="img" title={t('educational.badge')} aria-label={t('educational.badge')}>
-                        <Icon name="educational" size={18} />
-                    </span>
-                )}
-                {!user.admin && user.ownedGroups?.length > 0 && (
-                    <button id="tab-teacher" className={tab === TEACHER_TAB ? 'on' : ''} title={t('teacher.tabTitle')} onClick={() => setTab(TEACHER_TAB)}>
-                        <Icon name="educational" size={18} /> <span className="bar-text minor">{t('teacher.tab')}</span>
-                    </button>
-                )}
-                {/* Account: a page for every user (his own account); an administrator also manages the users, groups and symbols there */}
-                <button
-                    id="tab-account"
-                    className={tab === ACCOUNT_TAB ? 'on' : ''}
-                    title={t(user.admin ? 'account.buttonTitleAdmin' : 'account.buttonTitle')}
-                    onClick={() => (setAccountSection(null), setTab(ACCOUNT_TAB))}
-                >
-                    <Icon name="user" size={18} />
-                    <span className="bar-text minor">{t('account.button')}</span>
-                    {user.admin && waitingUsers > 0 && (
-                        <span id="tab-account-waiting" className="badge" title={t('users.pending', {count: waitingUsers})}>
-                            {waitingUsers}
-                        </span>
-                    )}
-                </button>
-                {/* as a program on this computer there is nobody else to sign in: no signing out */}
-                {!desktop && (
-                    <button id="btn-logout" title={t('auth.logoutTitle', {name: `${user.name} ${user.surname}`})} onClick={signOut}>
-                        <Icon name="power" size={18} />
-                        <span className="bar-text minor">{t('auth.logout')}</span>
-                    </button>
-                )}
-            </div>
+                }
+                language={<LanguageSelect />}
+                more={[
+                    {id: 'btn-footer', icon: 'footer', label: t('app.footer'), onClick: () => openFooter()},
+                    ...(tabShown(WIRING_TAB) ? [{id: 'tab-wire', icon: 'cable', label: t('tabs.wiring'), on: tab === WIRING_TAB, onClick: () => setTab(WIRING_TAB)}] : []),
+                    ...(tabShown(COMPONENTS_TAB) ? [{id: 'tab-comp', icon: 'palette', label: t('tabs.components'), on: tab === COMPONENTS_TAB, onClick: () => setTab(COMPONENTS_TAB)}] : []),
+                    null,
+                    {id: 'tab-info', icon: 'info', label: t('tabs.info'), title: t('tabs.infoTitle'), on: tab === INFO_TAB, onClick: () => setTab(INFO_TAB)},
+                    ...(!user.admin && user.ownedGroups?.length > 0
+                        ? [{id: 'tab-teacher', icon: 'educational', label: t('teacher.tab'), title: t('teacher.tabTitle'), on: tab === TEACHER_TAB, onClick: () => setTab(TEACHER_TAB)}]
+                        : []),
+                    // Account: a page for every user (his own account); an administrator also manages the users, groups and symbols there
+                    {
+                        id: 'tab-account',
+                        icon: 'user',
+                        label: t('account.button'),
+                        title: t(user.admin ? 'account.buttonTitleAdmin' : 'account.buttonTitle'),
+                        on: tab === ACCOUNT_TAB,
+                        onClick: () => (setAccountSection(null), setTab(ACCOUNT_TAB)),
+                        badge: user.admin && waitingUsers > 0 && (
+                            <span id="tab-account-waiting" className="badge" title={t('users.pending', {count: waitingUsers})}>
+                                {waitingUsers}
+                            </span>
+                        ),
+                    },
+                    // as a program on this computer there is nobody else to sign in: no signing out
+                    ...(desktop ? [] : [{id: 'btn-logout', icon: 'power', label: t('auth.logout'), title: t('auth.logoutTitle', {name: `${user.name} ${user.surname}`}), onClick: signOut}]),
+                ]}
+            />
+            <input id="import-input" type="file" accept={IMPORT_ACCEPT} hidden onChange={importFile} />
             <Toast toast={toast} />
             {materialsOpen && <MaterialsDialog project={project} projectId={projectId} onClose={() => setMaterialsOpen(false)} />}
             {quoteOpen && (
@@ -1187,6 +1484,26 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                         setPriceListToOpen(id ?? null)
                         setAccountSection('prices')
                         setTab(ACCOUNT_TAB)
+                    }}
+                />
+            )}
+            {mergeQuestion && (
+                <MergeDialog
+                    question={mergeQuestion}
+                    mine={project}
+                    onDone={(choices) => {
+                        const work = question.current || mergeQuestion,
+                            merged = mergeProjects(work.base, latestProject.current, work.theirs, choices).project
+                        // (both took away what the other one kept: nothing would be left to work on)
+                        if (isSound(merged, latestProject.current, work.theirs)) return finishMerge(work, merged)
+                        ask(null)
+                        setNewerVersion({savedBy: work.name})
+                        setStatusMessage(t('merge.notPossible'))
+                    }}
+                    onClose={() => {
+                        ask(null)
+                        dismissed.current = versionNumber(mergeQuestion.etag)
+                        if (isOpen(mergeQuestion.opened)) setNewerVersion({savedBy: mergeQuestion.name})
                     }}
                 />
             )}
@@ -1263,6 +1580,9 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                         {tab === WIRING_TAB && wiringView()}
                     </>
                 )}
+                {tab === HOME_TAB && <OverviewPage {...pageProps} />}
+                {tab === CIRCUITS_TAB && <CircuitsPage {...pageProps} />}
+                {tab === INSPECT_TAB && <InspectionPage {...pageProps} readiness={restricted ? undefined : readiness(circuitRows(project), issues)} onFooter={openFooter} onPdf={() => setPrintJob('pdf')} onPrint={() => setPrintJob('print')} onQr={desktop || projectId == null ? undefined : () => openQr()} />}
                 {tab === INFO_TAB && <InfoPage onTour={startTour} />}
                 {tab === ACCOUNT_TAB && (
                     <AccountPage

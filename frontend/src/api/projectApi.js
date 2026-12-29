@@ -4,9 +4,24 @@
 // (/api/info). The server decides which projects the user sees: his own, those shared with one of his groups, and every one for an admin.
 import {apiFetch, JSON_HEADERS} from './http.js'
 
+// A question that gets no answer and no error (a phone that walks out of reach of the wifi) is given up after this long; else whoever waits for
+// it waits forever. What is asked while nothing else depends on it (the heartbeat) gets less.
+const ANSWER_TIMEOUT = 30_000,
+    HEARTBEAT_TIMEOUT = 8_000
+const withTimeout = async (time, ask) => {
+    const controller = new AbortController(),
+        timer = setTimeout(() => controller.abort(), time)
+    try {
+        return await ask(controller.signal)
+    } finally {
+        clearTimeout(timer)
+    }
+}
 const projectUrl = (id) => '/api/projects/' + id
 // browsers refuse a keepalive request with more than 64 KiB of body
 export const KEEPALIVE_LIMIT = 60_000
+/** Can this document still be sent while the page closes? */
+export const fitsKeepalive = (document) => new TextEncoder().encode(JSON.stringify(document)).length < KEEPALIVE_LIMIT
 
 // The version of every project this browser loaded or saved (the ETag of the server). A save sends it back (If-Match): when somebody else
 // saved the project in between, the server refuses the save (409) instead of overwriting that work.
@@ -27,11 +42,12 @@ export const acceptVersion = (id, etag) => {
  * the caller, once he shows the document (acceptVersion). Otherwise the next save would overwrite a version nobody has seen here. Throws when
  * the backend cannot be reached.
  */
-export const fetchStored = async (id) => {
-    const response = await apiFetch(projectUrl(id))
-    if (!response.ok) return null
-    return {document: await response.json(), etag: response.headers?.get?.('ETag') || undefined}
-}
+export const fetchStored = (id) =>
+    withTimeout(ANSWER_TIMEOUT, async (signal) => {
+        const response = await apiFetch(projectUrl(id), {signal})
+        if (!response.ok) return null
+        return {document: await response.json(), etag: response.headers?.get?.('ETag') || undefined}
+    })
 
 /** The stored project document, or null when it does not exist; its version is known from now on. Throws when the backend cannot be reached. */
 export const fetchProject = async (id) => {
@@ -108,12 +124,13 @@ export const createProject = async (project, {offlineError = false, onRefused} =
  * keepalive: the request goes on when the page is closed (an automatic save on leaving); browsers allow that only for small bodies.
  * version: the version it is based on, when not the one this browser knows (a save kept on the device without a connection, offline/sync.js).
  * onRefused(status): the server did not store it for another reason. onStored(): it was stored; awaited before the next save of this project.
+ * onVersion(etag): gets the new version instead of this browser knowing it from now on, for a document that is not the one in the editor.
  * Without a connection the failed fetch() is thrown.
  */
 export const saveProject = (id, project, options = {}) => inTurn(id, () => sendProject(id, project, options))
 
 /** saveProject without waiting for its turn, for a caller that has it already (offline/sync.js). */
-export const sendProject = async (id, project, {keepalive = false, onConflict, onRefused, onStored, version} = {}) => {
+export const sendProject = async (id, project, {keepalive = false, onConflict, onRefused, onStored, onVersion, version} = {}) => {
     const key = String(id)
     underWay.set(key, (underWay.get(key) || 0) + 1)
     try {
@@ -128,7 +145,8 @@ export const sendProject = async (id, project, {keepalive = false, onConflict, o
             body,
         )
         if (response.ok) {
-            rememberVersion(id, response)
+            if (onVersion) onVersion(response.headers?.get?.('ETag') || undefined)
+            else rememberVersion(id, response)
             await onStored?.()
         } else if (response.status === 409) onConflict?.()
         else onRefused?.(response.status)
@@ -228,8 +246,10 @@ let presenceSeq = 0
  */
 export const reportPresence = async (id, editing) => {
     try {
-        const response = await apiFetch(projectUrl(id) + '/presence', {method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({window: WINDOW_ID, editing: !!editing, seq: ++presenceSeq})})
-        return response.ok ? await response.json() : null
+        return await withTimeout(HEARTBEAT_TIMEOUT, async (signal) => {
+            const response = await apiFetch(projectUrl(id) + '/presence', {method: 'POST', headers: JSON_HEADERS, signal, body: JSON.stringify({window: WINDOW_ID, editing: !!editing, seq: ++presenceSeq})})
+            return response.ok ? await response.json() : null
+        })
     } catch {
         return null
     }

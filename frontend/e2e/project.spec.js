@@ -28,6 +28,9 @@ test('a saved project is still there after reloading the page', async ({page, ap
     await page.locator('#eds-delete').click()
     await app.save(backend)
     await page.reload()
+    // work that is under way opens with the overview
+    await expect(page.locator('#page-overview')).toBeVisible()
+    await app.tab('een')
     await expect(page.locator('#eds-tree')).toContainText('Keuken stopcontact')
     await expect(page.locator('#eds-tree')).not.toContainText('Gang licht')
 })
@@ -124,10 +127,10 @@ test.describe('the backend has no symbols', () => {
         backend.symbolsDown = true
         await page.goto('/')
         await expect(page.locator('#library-error')).toBeVisible()
-        await expect(page.locator('#tab-comp')).toHaveCount(0)
+        await expect(page.locator('#top-bar')).toHaveCount(0)
         backend.symbolsDown = false
         await page.locator('#library-retry').click()
-        await expect(page.locator('#tab-comp')).toBeVisible()
+        await expect(page.locator('#top-bar')).toBeVisible()
     })
     test('shows that the symbols are loading', async ({page, backend}) => {
         let open
@@ -135,7 +138,7 @@ test.describe('the backend has no symbols', () => {
         await page.goto('/')
         await expect(page.locator('#library-loading')).toBeVisible()
         open()
-        await expect(page.locator('#tab-comp')).toBeVisible()
+        await expect(page.locator('#top-bar')).toBeVisible()
     })
 })
 

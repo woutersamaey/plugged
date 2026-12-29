@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The layout on screens of different sizes: the side panels reach to the bottom of the window, the situatieschema fits in the window,
 // and on a phone the panels stand above and below the drawing, the top bar stays short and the Eigenschappen sit along the bottom.
-import {test, expect, t, FAKE_USER} from './fixtures.js'
+import {test, expect, t, FAKE_USER, openMenu} from './fixtures.js'
 import {withCircuit} from './data.js'
 import {REAL} from './mode.js'
 
@@ -74,41 +74,61 @@ test.describe('a desktop screen', () => {
 test.describe('a phone', () => {
     test.use({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true})
 
-    test('the top bar keeps to a few lines, the panels stand above and below the drawing, the Eigenschappen along the bottom', async ({page, app, backend}) => {
+    test('schemas open in calm view mode; Bewerken reveals tools and bottom drawers sit above the bottom bar', async ({page, app, backend}) => {
         await app.open(backend, plan())
-        // the less used buttons show only their icon; their text is the hover text
-        expect((await page.locator('#top-bar').boundingBox()).height).toBeLessThan(140)
-        // the schemas have a short name, the full one is the hover text
-        await expect(page.locator('#tab-wire')).toHaveText(t('tabs.wiringShort'))
-        await expect(page.locator('#tab-wire')).toHaveAttribute('title', t('tabs.wiring'))
-        await expect(page.locator('#tab-account .bar-text')).toBeHidden()
-        expect([t('account.buttonTitle'), t('account.buttonTitleAdmin')]).toContain(await page.locator('#tab-account').getAttribute('title'))
+        // one line at the top; the places to work are at the bottom, within reach of a thumb, the rest in the menu
+        expect((await page.locator('#top-bar').boundingBox()).height).toBeLessThan(64)
+        const places = await page.locator('.bottomnav').boundingBox()
+        expect(places.y + places.height).toBeCloseTo(844, -1)
+        for (const id of ['home', 'circuits', 'een', 'sit', 'inspect']) await expect(page.locator('#tab-' + id)).toBeInViewport()
+        await expect(page.locator('#tab-account')).toBeHidden()
         // nothing is wider than the screen
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-        // eendraadschema: the palette and Opbouw above the drawing, as wide as the screen
-        const palette = await page.locator('#eds-palette').boundingBox(),
+        // eendraadschema opens in view mode: sheet picker chip, Bewerken button (>= 44px), drawing near the top without panels crowding it
+        const picker = await page.locator('#eds-page-picker').boundingBox(),
+            editBtn = await page.locator('#eds-edit-toggle').boundingBox(),
             drawing = await page.locator('#eds-sheet-1').boundingBox()
-        expect(palette.width).toBeGreaterThan(350)
-        expect(drawing.y).toBeGreaterThan(palette.y + palette.height - 1)
-        // a tap on an element opens its Eigenschappen at the bottom of the screen
+        expect(picker.height).toBeGreaterThanOrEqual(44)
+        expect(editBtn.height).toBeGreaterThanOrEqual(44)
+        expect(drawing.y).toBeLessThan(140)
+        await expect(page.locator('#eds-palette')).toHaveCount(0)
+        // tap Bewerken to show bottom dock, open Opbouw drawer, tap an element -> Eigenschappen slide up above .bottomnav
+        await page.locator('#eds-edit-toggle').tap()
+        await expect(page.locator('#eds-mobile-dock')).toBeVisible()
+        const dock = await page.locator('#eds-mobile-dock').boundingBox()
+        expect(dock.y + dock.height).toBeLessThanOrEqual(places.y + 1)
+        await page.locator('#eds-mobile-tree').tap()
+        await expect.poll(() => bottomOf(page.locator('#eds-tree-drawer'))).toBeLessThanOrEqual(dock.y + 1)
         await page.locator('#eds-tree').getByText('Gang licht').tap()
-        const props = await page.locator('#eds-props').boundingBox()
-        expect(props.y + props.height).toBeCloseTo(844, -1)
+        await expect.poll(() => bottomOf(page.locator('#eds-props-drawer'))).toBeLessThanOrEqual(dock.y + 1)
         await expect(page.locator('#eds-delete')).toBeInViewport()
         await page.locator('#eds-close').tap()
-        // situatieschema: the drawing as wide as the screen, the list of what is not placed under it, with words on its toggle
+        await expect(page.locator('#eds-props')).toHaveCount(0)
+        // situatieschema opens in view mode: full-width plan, circuit filter + Weergave on one line, no tool rail until Bewerken
         await app.tab('sit')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+        await expect(page.locator('#sit-tools')).toHaveCount(0)
+        await expect(page.locator('#sit-view-circuit')).toBeVisible()
+        await expect(page.locator('#sit-view-more')).toBeVisible()
         const sheet = await page.locator('.row .main svg.sheet').boundingBox()
         expect(sheet.width).toBeGreaterThan(340)
-        const right = await page.locator('#sit-unplaced-panel').boundingBox()
-        expect(right.y).toBeGreaterThan(sheet.y + sheet.height - 1)
-        await expect(page.locator('#sit-unplaced-toggle .paneltoggle-text')).toBeVisible()
-        // a tap on the socket brings the drawing back on the screen, to tap where it goes
+        expect(sheet.y).toBeLessThan(200)
+        // tap Bewerken -> tool rail and bottom dock appear; open Nergens geplaatst drawer and place the socket
+        await page.locator('#sit-edit-toggle').tap()
+        await expect(page.locator('#sit-tools')).toBeVisible()
+        const sitDock = await page.locator('#sit-mobile-dock').boundingBox()
+        expect(sitDock.y + sitDock.height).toBeLessThanOrEqual(places.y + 1)
+        await page.locator('#sit-mobile-unplaced').tap()
+        await expect.poll(() => bottomOf(page.locator('#sit-unplaced-drawer'))).toBeLessThanOrEqual(sitDock.y + 1)
+        // first tap arms it and closes the drawer so the plan and placing bar are ready above .mobile-dock and .bottomnav
         await page.locator('#sit-unplaced .unprow button').first().tap()
         await expect(page.locator('#sit-placing')).toBeInViewport()
-        // a second tap places it in the middle and selects it: its Eigenschappen are in reach at the bottom
-        await page.locator('#sit-unplaced .unprow button').first().tap()
+        await expect.poll(() => bottomOf(page.locator('#sit-placing'))).toBeLessThanOrEqual(sitDock.y + 1)
+        // tap on the plan places it and selects it: Eigenschappen slide up above .mobile-dock and .bottomnav
+        const spot = await app.sheetPoint(80, 120)
+        await page.touchscreen.tap(spot.x, spot.y)
         await expect(page.locator('#sit-props')).toBeInViewport()
+        await expect.poll(() => bottomOf(page.locator('#sit-props-drawer'))).toBeLessThanOrEqual(sitDock.y + 1)
         await page.locator('#sit-rotate-90').tap()
         await page.locator('#sit-delete').tap()
         await expect(page.locator('#sit-props')).toHaveCount(0)
@@ -125,6 +145,7 @@ test.describe('a phone', () => {
         }
         await app.open(backend)
         for (const language of ['nl', 'fr', 'en']) {
+            await openMenu(page)
             await page.locator('#language-select').selectOption(language)
             await app.tab('account')
             await expect(page.locator('#admin-tab-symbols')).toBeVisible()
