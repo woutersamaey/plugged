@@ -34,7 +34,7 @@ export const createToolRunner = ({accounts, projects, log, now, ...parts}) => (u
         if (error instanceof Refused) return {...answer(error.message), isError: true}
         if (error instanceof Problem) return {...answer(message('en', error.key, error.values)), isError: true}
         log.error('Tool ' + name + ' failed for user ' + user.id + ': ' + (error.stack || error))
-        return {...answer('Something went wrong in Plugged: nothing was changed.'), isError: true}
+        return {...answer('Something went wrong in Plugged. Read the project again before you go on: see what it says now.'), isError: true}
     }
 }
 

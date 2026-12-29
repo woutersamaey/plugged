@@ -76,10 +76,14 @@ export const createApp = (settings, {now = Date.now, log = createLog(settings.lo
     app.notFound((c) => c.text('Not found', 404))
 
     // what has to happen at the start and every day
+    // (on a full disk nothing can be cleaned: the projects can still be read)
     const housekeeping = () => {
-        projects.purgeExpired()
-        accounts.removeExpiredSessions()
-        assistants.removeExpired()
+        for (const [what, clean] of Object.entries({trash: projects.purgeExpired, sessions: accounts.removeExpiredSessions, assistants: assistants.removeExpired}))
+            try {
+                clean()
+            } catch (error) {
+                log.error('Cleaning up the ' + what + ' failed: ' + error.message)
+            }
     }
     let timer
     return {

@@ -46,8 +46,8 @@ export const readSettings = (env = process.env) => {
         setupKey: text('PLUGGED_SETUP_KEY').trim(),
         sessionTimeout: duration(text('PLUGGED_SESSION_TIMEOUT', '8h')),
         secureCookies: text('PLUGGED_SECURE_COOKIES', 'false') === 'true',
-        /** Trust the X-Forwarded-* headers of a proxy on an internal address. */
-        forwardHeaders: choice('PLUGGED_FORWARD_HEADERS', 'native', ['native', 'none']) === 'native',
+        /** Trust the X-Forwarded-* headers of a proxy on an internal address. Only with a proxy in front: without one every device on the network can say it is somebody else. */
+        forwardHeaders: choice('PLUGGED_FORWARD_HEADERS', 'none', ['native', 'none']) === 'native',
         contentSecurityPolicy: text('PLUGGED_CSP', DEFAULT_CSP).trim(),
         maxFailedLogins: number('PLUGGED_MAX_FAILED_LOGINS', 5),
         lockout: duration(text('PLUGGED_LOCKOUT', '15m')),

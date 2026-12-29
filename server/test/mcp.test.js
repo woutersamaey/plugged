@@ -181,3 +181,51 @@ test('a used refresh key that comes back later ends the connection: somebody has
     assert.equal(plugged.assistants.userOf(second.access_token), null)
     assert.throws(() => plugged.assistants.refresh(second.refresh_token, client), /not a refresh token/)
 })
+test('what Plugged could not read again is never stored: a wrong kind of value, or half a document', async () => {
+    const {value, call} = await assistant(),
+        {version} = await value('get_overview')
+    for (const kabel of [{}, true, ['x']]) {
+        const refused = await call('edit_schema', {steps: [{op: 'update', id: 'k1', properties: {kabel}}]})
+        assert.equal(refused.isError, true)
+        assert.match(refused.content[0].text, /cannot read the project.*Nothing was changed/)
+    }
+    assert.equal((await value('get_overview')).version, version)
+    // a number where a text belongs is what it looks like
+    await value('edit_schema', {steps: [{op: 'update', id: 'k1', properties: {kabel: 5, tekst: 12}}]})
+    assert.equal((await value('get_circuit', {circuit: 'k1'})).circuit, '12')
+    const read = await value('get_project')
+    assert.match((await call('save_project', {version: read.version, document: {name: 'leeg'}})).content[0].text, /misses een, sit/)
+    assert.match((await call('save_project', {version: read.version, document: {...read.document, een: [{id: 'e1', name: 'x', tree: [{id: 'k', type: 'kring', label: '', info: '', p: {kabel: {}}, children: []}]}]}})).content[0].text, /cannot read the project/)
+})
+test('the quote stays with the user, a test has a day that exists, and what does not exist is not deleted', async () => {
+    const {value, call, user, id, plugged, visitor} = await assistant()
+    await value('record_test', {circuit: 'k1', off: ['s1'], confirmed_by: 'Jan'})
+    const {body, headers} = await user.get('/api/projects/' + id)
+    assert.equal((await user.put('/api/projects/' + id, {...body, quote: {margin: 35, client: 'Peeters'}}, {'If-Match': headers.get('etag')})).status, 204)
+    const {version, document} = await value('get_project')
+    assert.equal(document.quote, undefined)
+    await value('save_project', {version, document: {...document, quote: {margin: 5}, footer: {gemeente: 'Gent'}}})
+    const stored = () => JSON.parse(plugged.projects.read(plugged.accounts.findByEmail('admin@example.be'), id).document)
+    assert.deepEqual([stored().quote.margin, stored().footer.gemeente], [35, 'Gent'])
+    // nor does who scans the QR code see it, or what was noted about the circuits
+    const {key} = (await user.get(`/api/projects/${id}/qr-key`)).body,
+        page = (await visitor().get('/api/public/schemas/' + id, {'X-Schema-Key': key})).body
+    assert.ok(page.een.length && !('quote' in page) && !('checks' in page))
+    for (const date of ['2031-02-30', '2026-02-30', '2999-01-01']) assert.match((await call('confirm_circuit', {circuit: 'k1', confirmed_by: 'Jan', date})).content[0].text, /no day until today/)
+    assert.equal((await call('manage_project', {project_id: 999999, action: 'delete'})).isError, true)
+})
+test('programs that register and are never used do not pile up; a new password also ends a connection that is being made', async () => {
+    let moment = Date.parse('2026-12-29T10:00:00Z')
+    const {plugged, signedIn} = start({}, {now: () => moment}),
+        admin = await signedIn(),
+        redirect = 'http://127.0.0.1/callback',
+        verifier = 'v'.repeat(50),
+        challenge = createHash('sha256').update(verifier).digest('base64url'),
+        {id: client} = plugged.assistants.register('Proef', [redirect], '10.0.0.1')
+    const code = await plugged.assistants.approve(admin.id, client, redirect, challenge, 'S256')
+    assert.equal((await admin.put('/api/auth/password', {currentPassword: 'geheim123', newPassword: 'nieuw-geheim'})).status, 200)
+    assert.throws(() => plugged.assistants.exchange(code, verifier, client, redirect), /password was changed/)
+    moment += 2 * 86_400_000
+    plugged.assistants.removeExpired()
+    await assert.rejects(plugged.assistants.checkRequest(client, redirect), /unknown client_id/)
+})

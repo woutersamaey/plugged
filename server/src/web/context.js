@@ -3,6 +3,7 @@
 import {isIP} from 'node:net'
 import {getCookie, setCookie} from 'hono/cookie'
 import {SESSION_COOKIE} from '../accounts/accounts.js'
+import {forLog} from '../log.js'
 import {languageOf, Problem, problemBody} from '../problems.js'
 import {randomText, sameSecret} from '../secrets.js'
 
@@ -101,7 +102,7 @@ export const administrator = async (c, next) => {
 
 export const answerProblem = (log) => (error, c) => {
     const known = error instanceof Problem ? error : new Problem(500, 'request.failed')
-    if (!(error instanceof Problem)) log.error(c.req.method + ' ' + c.req.path + ' failed: ' + (error.stack || error))
+    if (!(error instanceof Problem)) log.error(c.req.method + ' ' + forLog(c.req.path) + ' failed: ' + (error.stack || error))
     return c.body(JSON.stringify(problemBody(known, c.get('language') || 'en')), known.status, {'Content-Type': 'application/problem+json'})
 }
 /** A number in the address; anything else does not exist (404). */

@@ -83,7 +83,8 @@ export const projectTools = [
                 if (!limited(name, 200)) throw new Refused('name: the new name')
                 return {version: work.change(id, (document) => ({...document, name: limited(name, 200)})).version, name: limited(name, 200)}
             }
-            if (action === 'delete') return projects.remove(user, id), {in_trash: true}
+            // (a number that does not exist is refused by its summary)
+            if (action === 'delete') return projects.summary(user, id), projects.remove(user, id), {in_trash: true}
             return summaryView(projects.untrash(user, id), link)
         },
     },

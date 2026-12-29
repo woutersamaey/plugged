@@ -12,6 +12,13 @@ const TYPES = {
 }
 const listed = (folder) => readdirSync(folder, {recursive: true, withFileTypes: true}).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name))
 
+const decoded = (path) => {
+    try {
+        return decodeURIComponent(path)
+    } catch {
+        return path
+    }
+}
 /** Answers the files of `folder` (read once at the start: a path that is not one of them does not exist). `pages`: addresses that show the editor. */
 export const staticFiles = (folder, pages = ['/', '/oauth/authorize']) => {
     let files
@@ -27,7 +34,7 @@ export const staticFiles = (folder, pages = ['/', '/oauth/authorize']) => {
     }
     return async (c, next) => {
         if (!['GET', 'HEAD'].includes(c.req.method)) return next()
-        const path = pages.includes(c.req.path) ? '/index.html' : decodeURIComponent(c.req.path),
+        const path = pages.includes(c.req.path) ? '/index.html' : decoded(c.req.path),
             found = files.get(path)
         if (!found) return next()
         const headers = {'Content-Type': TYPES[extname(path)] || 'application/octet-stream', ETag: found.etag, 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'}

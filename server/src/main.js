@@ -7,7 +7,10 @@ const settings = readSettings(),
     plugged = createApp(settings)
 plugged.start()
 const server = serve({fetch: plugged.app.fetch, port: settings.port, hostname: settings.host}, ({port}) => plugged.log.info('Plugged listens on port ' + port))
-// (a request that is being answered is finished first)
-const stop = () => server.close(() => (plugged.close(), process.exit(0)))
+// (a request that is being answered is finished first, but one that never ends does not hold up the stop)
+const stop = () => {
+    server.close(() => (plugged.close(), process.exit(0)))
+    setTimeout(() => server.closeAllConnections(), 5000).unref()
+}
 process.on('SIGTERM', stop)
 process.on('SIGINT', stop)

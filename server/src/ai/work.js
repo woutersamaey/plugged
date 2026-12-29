@@ -34,6 +34,8 @@ const withPictures = (document, stored) => {
             : {}),
     }
 }
+// the quote stays with the user: an assistant does not get it, and cannot change it
+const withQuote = ({quote: _quote, ...document}, {quote}) => (quote === undefined ? document : {...document, quote})
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 /** The circuits that became tested, or whose test changed, between two documents: ids. */
@@ -63,6 +65,13 @@ export const createWork = ({user, projects, symbolsOf, disabledRules = user.disa
             const {document, version} = projects.read(user, id)
             return {version, document: normalizeProject(JSON.parse(document))}
         },
+        readable = (read) => {
+            try {
+                return read()
+            } catch (error) {
+                throw new Refused(`Plugged cannot read the project with these values (${error.message}): a value has the wrong kind, such as a number or an object where a text belongs. Nothing was changed.`)
+            }
+        },
         store = (id, version, document) => projects.save(user, id, version, JSON.stringify(embedSymbols(document)), document.name ?? projects.summary(user, id).name)
     return {
         user,
@@ -84,13 +93,15 @@ export const createWork = ({user, projects, symbolsOf, disabledRules = user.disa
             // the symbol of an element that is gone stays on the plan, as a loose one
             const after = keepOrphanSymbols(document, made)
             checkedDocument(JSON.stringify(after))
-            const saved = store(id, version, after)
-            return {...result, document: undefined, version: saved, changed: true, before, after: view(id, saved, after)}
+            // read as the editor reads it before it is stored: what cannot be read again is refused
+            const read = readable(() => view(id, version + 1, after))
+            return {...result, document: undefined, version: store(id, version, after), changed: true, before, after: read}
         },
         /** The whole document for an assistant, or that of an older version. */
         raw(id, older) {
             const {document, version} = older == null ? projects.read(user, id) : {document: projects.versionDocument(user, id, older), version: older}
-            return {version, document: withoutPictures(JSON.parse(document))}
+            const {quote: _quote, ...read} = JSON.parse(document)
+            return {version, document: withoutPictures(read)}
         },
         /**
          * Saves a whole document that was based on `base`. Somebody saved in between: both are put together, unless both changed the same thing in
@@ -100,7 +111,10 @@ export const createWork = ({user, projects, symbolsOf, disabledRules = user.disa
             prepare()
             const newest = projects.read(user, id),
                 current = JSON.parse(newest.document)
-            let document = withPictures(given, current)
+            // half a document would throw the rest away
+            const lost = ['een', 'sit', 'wire', 'footer', 'checks'].filter((part) => current[part] && given[part] == null)
+            if (lost.length) throw new Refused(`the document misses ${lost.join(', ')}, which the project has: give the whole document, as get_project gives it`)
+            let document = withQuote(withPictures(given, current), current)
             if (base !== newest.version) {
                 let from
                 try {
@@ -117,6 +131,7 @@ export const createWork = ({user, projects, symbolsOf, disabledRules = user.disa
             const untold = newlyTested(current, document).filter((circuit) => !confirmed.includes(circuit))
             if (untold.length) throw new Refused(`these circuits would count as tested: ${untold.join(', ')}. Only the user can say that. Use record_test with what he told you, or name them in confirmed_tested when he said so himself.`)
             checkedDocument(JSON.stringify(document))
+            readable(() => view(id, newest.version + 1, normalizeProject(document)))
             return projects.save(user, id, newest.version, JSON.stringify(embedSymbols(document)), document.name ?? projects.summary(user, id).name)
         },
     }

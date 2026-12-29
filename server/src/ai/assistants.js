@@ -17,7 +17,8 @@ export const PERSONAL_DAYS = [30, 90, 365]
 const CODE_LIFETIME = 2 * MINUTE,
     ACCESS_LIFETIME = HOUR,
     REFRESH_LIFETIME = 60 * DAY,
-    MAX_REGISTRATIONS_PER_HOUR = 30
+    MAX_REGISTRATIONS_PER_HOUR = 30,
+    MAX_CLIENTS = 1000
 
 /** A refused request: an OAuth error code (RFC 6749, section 5.2) and why. */
 export class OAuthError extends Error {
@@ -91,6 +92,8 @@ export const createAssistants = ({db, settings, log, accounts, now = Date.now, f
     return {
         checkRequest,
         register(name, uris, address) {
+            for (const [other, moments] of registrations) if (moments.at(-1) <= now() - HOUR) registrations.delete(other)
+            if (db.get('select count(*) as count from ai_clients').count >= MAX_CLIENTS) throw new OAuthError('invalid_client_metadata', 'too many registered programs, try again tomorrow')
             const recent = (registrations.get(address) || []).filter((moment) => moment > now() - HOUR)
             if (recent.length >= MAX_REGISTRATIONS_PER_HOUR) throw new OAuthError('invalid_client_metadata', 'too many registrations, try again later')
             registrations.set(address, [...recent, now()])
@@ -104,7 +107,7 @@ export const createAssistants = ({db, settings, log, accounts, now = Date.now, f
             if (method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge || '')) throw new OAuthError('invalid_request', 'PKCE with code_challenge_method S256 is required')
             for (const [code, granted] of codes) if (granted.expires < now()) codes.delete(code)
             const code = randomText()
-            codes.set(code, {userId, clientId: id, redirectUri, challenge, expires: now() + CODE_LIFETIME})
+            codes.set(code, {userId, credentials: accounts.findOrNull(userId)?.credentialsVersion, clientId: id, redirectUri, challenge, expires: now() + CODE_LIFETIME})
             return code
         },
         /** Code and verifier become keys. The code works once. */
@@ -119,6 +122,8 @@ export const createAssistants = ({db, settings, log, accounts, now = Date.now, f
             if (redirectUri && granted.redirectUri !== redirectUri) refuse('redirect_uri differs')
             if (!verifier || createHash('sha256').update(verifier).digest('base64url') !== granted.challenge) refuse('code_verifier does not match')
             if (!isActive(granted.userId)) refuse('the account is no longer active')
+            // a new password ends every connection, also one that is only being made
+            if (accounts.findOrNull(granted.userId).credentialsVersion !== granted.credentials) refuse('the password was changed')
             const assistant = client(id)
             log.info('User ' + granted.userId + ' connected an AI assistant')
             return db.transaction(() => issue(granted.userId, randomText(16), assistant))
@@ -171,6 +176,10 @@ export const createAssistants = ({db, settings, log, accounts, now = Date.now, f
             if (token.last_used !== minute) db.run('update ai_tokens set last_used = ? where grant_id = ?', minute, token.grant_id)
             return user
         },
-        removeExpired: () => db.run('delete from ai_tokens where expires < ?', iso()),
+        /** Keys that have ended, and programs that registered a day ago or more and that nobody uses. */
+        removeExpired() {
+            db.run('delete from ai_tokens where expires < ?', iso())
+            db.run('delete from ai_clients where created < ? and client_id not in (select client_id from ai_tokens where client_id is not null)', iso(now() - DAY))
+        },
     }
 }

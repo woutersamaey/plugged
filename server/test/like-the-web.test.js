@@ -18,10 +18,11 @@ const checked = (said, what) => {
 
 const SIGNING_IN = '- signing in, his password and his account: only the user himself',
     MANAGING = '- managing users and groups: only an administrator himself',
+    TEACHING = '- the educational mode of a group: only its owner (the teacher) or an administrator himself',
     CONNECTING = '- how an assistant connects: the user decides that himself',
     // decided by the owner of the project: these parts stay with the user
     SYMBOLS = '- own symbols are drawn by the user himself',
-    MONEY = '- quotes, prices, clients, invoices and signing stay with the user',
+    MONEY = '- quotes, prices, clients, invoices and signing stay with the user (get_project leaves the quote out, save_project keeps it)',
     PUBLIC = '- a page for who is not signed in'
 const ROUTES = {
     'GET /api/info': '- about this installation',
@@ -44,8 +45,8 @@ const ROUTES = {
     'DELETE /api/projects/:id/presence': '- who has the project open: an assistant works on the newest version and is done',
     'PUT /api/projects/:id/groups': 'share_project',
     'GET /api/groups': 'share_project',
-    'GET /api/groups/owned': MANAGING,
-    'PUT /api/groups/:id/educational': MANAGING,
+    'GET /api/groups/owned': TEACHING,
+    'PUT /api/groups/:id/educational': TEACHING,
     'GET /api/account/rules': 'inspection_rules',
     'PUT /api/account/rules': 'inspection_rules',
     'GET /api/account/theme': '- how the pages look',

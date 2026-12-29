@@ -190,7 +190,11 @@ export const openDatabase = (file) => {
             database.exec('commit')
             return result
         } catch (error) {
-            database.exec('rollback')
+            try {
+                database.exec('rollback')
+            } catch {
+                // SQLite did it already (a full disk): the cause is the error above
+            }
             throw error
         } finally {
             depth--

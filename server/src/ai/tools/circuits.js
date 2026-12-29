@@ -91,6 +91,13 @@ const after = (project, id) => {
     return row ? circuitView(project, row) : null
 }
 
+/** The day of a test: one that exists and is not still to come; today when none is given. */
+const testDay = (date, work) => {
+    if (!date) return work.today()
+    const moment = new Date(date + 'T12:00:00Z')
+    if (Number.isNaN(moment.getTime()) || moment.toISOString().slice(0, 10) !== date || date > work.today()) throw new Refused(`date: ${date} is no day until today`)
+    return date
+}
 const calculationView = (made) =>
     made
         ? filled({
@@ -234,7 +241,7 @@ export const circuitTools = [
                 const told = text(by)
                 return {
                     document: told
-                        ? withTest(noted, row.id, {pointIds: ids, off: wentOff, on: stayedOn, empty: !!empty, date: date || work.today(), by: told})
+                        ? withTest(noted, row.id, {pointIds: ids, off: wentOff, on: stayedOn, empty: !!empty, date: testDay(date, work), by: told})
                         : withCheck(noted, row.id, {status: ASSUMED, off: wentOff, on: stayedOn, known: [], empty: false}),
                     circuitId: row.id,
                 }
@@ -262,7 +269,7 @@ export const circuitTools = [
             const result = work.change(id, (document, project) => {
                 const row = findCircuit(project, circuit)
                 if (row.feeder) throw new Refused(`${row.title || row.id} only feeds a board: test the circuits behind it`)
-                return {document: certain ? withCertainty(document, row.id, {pointIds: row.points.map((point) => point.id), date: date || work.today(), by: text(by)}) : withCheck(document, row.id, {status: ASSUMED, date: '', by: '', known: []}), circuitId: row.id}
+                return {document: certain ? withCertainty(document, row.id, {pointIds: row.points.map((point) => point.id), date: testDay(date, work), by: text(by)}) : withCheck(document, row.id, {status: ASSUMED, date: '', by: '', known: []}), circuitId: row.id}
             })
             return {version: result.version, circuit: after(result.after, result.circuitId), tested: progressView(result.after), next_to_test: nextView(result.after, result.circuitId)}
         },

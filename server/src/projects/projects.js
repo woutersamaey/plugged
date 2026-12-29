@@ -158,6 +158,7 @@ export const createProjects = ({db, settings, log, accounts, now = Date.now}) =>
             return db.transaction(() => {
                 const project = openable(user, id)
                 if (!canManage(user, project)) throw new Problem(403, 'project.notOwner')
+                if (groupIds != null && !Array.isArray(groupIds)) throw new Problem(400, 'request.invalid')
                 const wanted = new Set(groupIds || []),
                     present = new Set(groupsOfProject(id).map((group) => group.id)),
                     allowed = user.admin ? null : groupsOfUser(user.id)
@@ -187,7 +188,9 @@ export const createProjects = ({db, settings, log, accounts, now = Date.now}) =>
         publicDocument(id, key) {
             const project = row(id)
             if (!project || project.deleted_at || !project.public_key || !sameSecret(project.public_key, key)) throw notFound(id)
-            return db.get('select document from projects where id = ?', id).document
+            // the sheets, not the quote or what somebody noted about the circuits
+            const {quote: _quote, checks: _checks, ...document} = JSON.parse(db.get('select document from projects where id = ?', id).document)
+            return JSON.stringify(document)
         },
         ownedBy: (userId) => db.all('select id, name, updated, document from projects where owner_id = ? and deleted_at is null order by id', userId),
         /** All projects of a user (including those in the trash), with their shared group names, for account export. */

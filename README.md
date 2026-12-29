@@ -55,7 +55,7 @@ Durations take `ms`, `s`, `m`, `h`, `d`; sizes take `B`, `KB`, `MB`, `GB`.
 | `PLUGGED_SETUP_KEY` | *(empty)* | Fixed first-start key; empty logs a random key until setup is done. |
 | `PLUGGED_SESSION_TIMEOUT` | `8h` | Idle session lifetime. |
 | `PLUGGED_SECURE_COOKIES` | `false` | `true` always sets `Secure` on session and CSRF cookies. |
-| `PLUGGED_FORWARD_HEADERS` | `native` | Trust `X-Forwarded-*` headers from internal proxies (`none` disables). |
+| `PLUGGED_FORWARD_HEADERS` | `none` | `native` behind a reverse proxy: trust its `X-Forwarded-*` headers. |
 | `PLUGGED_CSP` | Strict self-only policy | `Content-Security-Policy` header (`DEFAULT_CSP` in `settings.js`); empty omits it. |
 | `PLUGGED_MAX_FAILED_LOGINS` | `5` | Consecutive wrong passwords before account lockout. |
 | `PLUGGED_LOCKOUT` | `15m` | Account lockout duration. |
@@ -93,11 +93,12 @@ Migrations run automatically on start (`user_version`).
 Run Plugged behind an HTTPS reverse proxy (nginx, Traefik, Caddy) on a local or private network address.
 HTTPS is required for PWA installation and hosted AI assistants.
 
-With `PLUGGED_FORWARD_HEADERS=native` (default), the server trusts `X-Forwarded-Proto`, `X-Forwarded-Host`
+Set `PLUGGED_FORWARD_HEADERS=native` there. The server then trusts `X-Forwarded-Proto`, `X-Forwarded-Host`
 and `X-Forwarded-For` from internal proxies (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
 `169.254.0.0/16`, `::1`, `fc00::/7`). Requests then count as HTTPS (`Secure` cookies, HSTS), throttling sees
-the real visitor IP, and OAuth/MCP derive the public URL. Set `PLUGGED_PUBLIC_URL` explicitly when needed,
-and `PLUGGED_FORWARD_HEADERS=none` if exposed without a trusted proxy.
+the real visitor IP, and OAuth/MCP derive the public URL. Set `PLUGGED_PUBLIC_URL` explicitly when needed.
+Without a proxy keep the default `none`: otherwise any device on the network can claim another address and get around
+the limits on signing in.
 
 ## Accounts and access
 

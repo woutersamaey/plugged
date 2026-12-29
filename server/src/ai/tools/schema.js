@@ -31,9 +31,12 @@ const compact = (document, marks) => {
     const view = (node) => filled({id: node.id, type: node.type, label: node.label, mark: marks.get(node.id), specs: node.info, properties: node.p && Object.keys(node.p).length ? filled(node.p) : undefined, rotation: node.r || undefined, children: node.children.map(view)})
     return view
 }
+const TEXTS = new Set(['tekst', 'kabel', 'kortsl', 'curve', 'plaatsing', 'diffType'])
 const properties = (node, patch) => {
     const known = node.type === 'kring' ? circuitProperties(node) : node.type === 'diff' ? differentialProperties(node) : node.p || {},
-        p = Object.fromEntries(Object.entries({...known, ...patch}).filter(([, value]) => value !== null))
+        // a text that looks like a number stays a text (a cable '5', a name '12')
+        given = Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, typeof value === 'number' && (TEXTS.has(key) || typeof known[key] === 'string') ? String(value) : value])),
+        p = Object.fromEntries(Object.entries({...known, ...given}).filter(([, value]) => value !== null))
     return {...node, p, ...(node.type === 'kring' ? {info: circuitInfo(p)} : node.type === 'diff' ? {info: differentialText(p, differentialNote(node))} : {})}
 }
 const ID = {type: 'string', description: 'The id of an element (get_schema, get_circuit)'}

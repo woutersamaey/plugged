@@ -102,3 +102,17 @@ test('a setting with a typing error stops the server at the start, and a request
         {status, body} = await user.post('/api/projects', {name: 'x'.repeat(1_100_000)}, {'Accept-Language': 'nl'})
     assert.deepEqual([status, body.messageKey, body.detail, body.maxBytes], [413, 'request.tooLarge', 'Dit is te groot om te bewaren (hoogstens 1 MB)', 1024 * 1024])
 })
+
+test('a strange address is no error, groups have to be a list, and the headers of a proxy only count when there is one', async () => {
+    const lines = [],
+        world = start({}, {log: Object.fromEntries(['debug', 'info', 'warn', 'error'].map((level) => [level, (line) => lines.push(line)]))}),
+        user = await world.signedIn()
+    assert.equal((await user.get('/%')).status, 404)
+    assert.equal((await user.get('/x%0Avalse regel%')).status, 404)
+    assert.ok(!lines.some((line) => /valse regel/.test(line)))
+    const {id} = (await user.post('/api/projects', {name: 'x'})).body
+    assert.equal((await user.put(`/api/projects/${id}/groups`, {groupIds: 'alles'})).status, 400)
+    const base = async (env) => (await (await start({...env}).plugged.app.request('http://plugged.test/.well-known/oauth-protected-resource', {headers: {'X-Forwarded-Host': 'elders.example', 'X-Forwarded-Proto': 'https'}})).json()).resource
+    assert.equal(await base({}), 'http://plugged.test/mcp')
+    assert.equal(await base({PLUGGED_FORWARD_HEADERS: 'native'}), 'https://elders.example/mcp')
+})
