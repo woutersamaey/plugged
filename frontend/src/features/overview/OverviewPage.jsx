@@ -7,27 +7,11 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {circuitRows, perBoard, ROW_FILTERS, testProgress} from '../../model/circuitRows.js'
 import {placeableNodes, unplacedNodes} from '../../model/project.js'
 import {jobsOf, nextJobs, WORK_GROUPS, workList} from '../../model/workList.js'
-import {Bar, counted} from '../circuits/parts.jsx'
+import {counted, jobText} from '../../model/workText.js'
+import {Bar} from '../circuits/parts.jsx'
 
 const GROUP_ICONS = {look: 'phone', fix: 'tools', fill: 'edit', last: 'clipboard', tips: 'info'}
 const LEVEL_ICONS = {error: 'error', warn: 'warning', info: 'info'}
-// as many names as fit on a line or two
-const NAMES = 4
-
-/** What a job is called, and in a few words what to do about it: {title, text}. */
-export const jobText = (t, job, rowOf) => {
-    const names = (job.circuits || []).map((id) => rowOf.get(id)?.title).filter(Boolean),
-        listed = names.slice(0, NAMES).join(', ') + (names.length > NAMES ? ' …' : ''),
-        params = {board: job.board || '', name: names[0] || ''}
-    if (job.kind === 'rule') {
-        if (!job.told) return {title: job.issues[0].msg, text: job.count > 1 ? counted(t, 'work.andMore', job.count - 1) : ''}
-        const key = 'work.rules.' + job.rule.replace('.', '_') + (job.rule === 'kring.dedicated' && job.level !== 'error' ? '_warn' : '')
-        return {title: counted(t, key + '.title', job.count, params), text: [t(key + '.text', params), listed].filter(Boolean).join(' ')}
-    }
-    const fields = job.fields?.map((field) => t('footer.fields.' + field)).join(', '),
-        notes = job.notes?.slice(0, 2).map(({id, text}) => (rowOf.get(id)?.title || '') + ': ' + text)
-    return {title: counted(t, 'work.' + job.kind + '.title', job.count, params), text: notes ? notes.join(' · ') + (job.notes.length > 2 ? ' …' : '') : t('work.' + job.kind + '.text', {...params, fields: fields || ''})}
-}
 
 function Job({job, rowOf, onNavigate}) {
     const {t} = useTranslation(),

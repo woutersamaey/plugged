@@ -5,6 +5,7 @@ import {useMemo} from 'react'
 import Icon from '../../components/Icon.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {placeableNodes} from '../../model/project.js'
+import {counted} from '../../model/workText.js'
 import {planForPaper, SHEET_SIZES} from '../../model/planPaper.js'
 import {SituationSheet} from '../situation/SituationSheet.jsx'
 
@@ -19,9 +20,6 @@ export const shortDate = (date, locale) => {
     if (!date || Number.isNaN(day.getTime())) return ''
     return day.toLocaleDateString(locale, {day: 'numeric', month: 'short', ...(day.getFullYear() === new Date().getFullYear() ? {} : {year: 'numeric'})})
 }
-/** A text with a number in it: `key`.one or `key`.many. */
-export const counted = (t, key, count, params = {}) => t(key + (count === 1 ? '.one' : '.many'), {count, ...params})
-
 /** What something is in plain words: "Stopcontact" (not which kind of the AREI it is), "Oven". `kind`: see pointsOf (model/circuitRows.js). */
 export const plainType = (t, {kind, typeName}) => (kind === 'socket' ? t('testing.else.kinds.socket') : typeName)
 
@@ -143,3 +141,4 @@ export function MiniPlan({id, project, page, row, numbers, stateOf = () => '', o
         </figure>
     )
 }
+export {counted}

@@ -4,6 +4,8 @@
 import {Hono} from 'hono'
 import {createAccounts} from './accounts/accounts.js'
 import {createThrottle} from './accounts/throttle.js'
+import {createAssistants} from './ai/assistants.js'
+import {createMcp} from './ai/mcp.js'
 import {openDatabase} from './database.js'
 import {createGroups} from './groups/groups.js'
 import {createLog} from './log.js'
@@ -11,6 +13,7 @@ import {Problem} from './problems.js'
 import {createPresence} from './projects/presence.js'
 import {createProjects} from './projects/projects.js'
 import {accountRoutes, adminRoutes, authRoutes, groupRoutes} from './web/account-routes.js'
+import {aiRoutes} from './web/ai-routes.js'
 import {answerProblem, bodyLimit, idOf, securityHeaders, session} from './web/context.js'
 import {projectRoutes} from './web/project-routes.js'
 import {staticFiles} from './web/static.js'
@@ -25,7 +28,9 @@ export const createApp = (settings, {now = Date.now, log = createLog(settings.lo
         groups = createGroups({...base, accounts}),
         projects = createProjects({...base, accounts}),
         presence = createPresence(settings.presenceTimeout, now),
-        parts = {...base, throttle, accounts, groups, projects, presence}
+        assistants = createAssistants({...base, accounts}),
+        parts = {...base, throttle, accounts, groups, projects, presence, assistants}
+    parts.mcp = createMcp({...parts, version: settings.version, symbolsOf: (user) => plugged.symbols.list(user)})
     const app = new Hono()
     app.onError(answerProblem(log))
     app.use(securityHeaders(settings), bodyLimit(settings), session(parts))
@@ -39,6 +44,7 @@ export const createApp = (settings, {now = Date.now, log = createLog(settings.lo
     app.route('/api/groups', groupRoutes(parts))
     app.route('/api/admin', adminRoutes(parts))
     app.route('/api/projects', projectRoutes(parts))
+    app.route('/', aiRoutes(parts))
     // the page of a QR code, for everybody with its secret; never cached, so every scan shows the newest version
     app.get('/api/public/schemas/:id', (c) => c.body(projects.publicDocument(idOf(c), c.req.header('x-schema-key')), 200, {'Content-Type': 'application/json'}))
     app.all('/api/*', (c) => {
@@ -52,9 +58,10 @@ export const createApp = (settings, {now = Date.now, log = createLog(settings.lo
     const housekeeping = () => {
         projects.purgeExpired()
         accounts.removeExpiredSessions()
+        assistants.removeExpired()
     }
     let timer
-    return {
+    const plugged = {
         app,
         ...parts,
         start() {
@@ -66,8 +73,10 @@ export const createApp = (settings, {now = Date.now, log = createLog(settings.lo
         },
         close() {
             clearInterval(timer)
+            parts.mcp.close()
             db.close()
         },
     }
+    return plugged
 }
 export {accountRoutes}

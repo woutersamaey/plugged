@@ -51,6 +51,9 @@ export const readSettings = (env = process.env) => {
         trashDays: number('PLUGGED_TRASH_DAYS', 30),
         presenceTimeout: duration(text('PLUGGED_PRESENCE_TIMEOUT', '90s')),
         publicUrl: text('PLUGGED_PUBLIC_URL').trim().replace(/\/+$/, ''),
+        /** Whether an assistant may say who it is with a document on the internet (OAuth Client ID Metadata Documents): the server has to reach it. */
+        clientDocuments: text('PLUGGED_CLIENT_DOCUMENTS', String(text('PLUGGED_PUBLIC_URL').startsWith('https:'))) === 'true',
+        version: text('PLUGGED_VERSION', 'dev'),
         logLevel: text('PLUGGED_LOG_LEVEL', 'INFO').toUpperCase(),
     }
 }
