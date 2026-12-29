@@ -7,11 +7,10 @@ import Icon from '../../components/Icon.jsx'
 import Overlay from '../../components/Overlay.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {ASSUMED, TESTED, withCheck, withTest} from '../../model/checks.js'
-import {nextToTest, perBoard, ROW_FILTERS, testProgress} from '../../model/circuitRows.js'
-import {controlsOf, otherCandidates, typeOfNew, withLoosePoint, withMovedPoint, withNewPoint} from '../../model/testRound.js'
+import {nextToTest, perBoard, testProgress, testReason} from '../../model/circuitRows.js'
+import {controlsOf, otherCandidates, typeOfNew, withLoosePoint, withMovedPoint, withNewPoint, withSplitPoint, withUnplugged} from '../../model/testRound.js'
 import {allTypes, symbolName} from '../../symbols/symbolLibrary.js'
-import {TextField} from './CircuitDetail.jsx'
-import {Bar, breakerOf, contentsOf, counted, KIND_ICONS, MiniPlan, plainType, StatusChip, today} from './parts.jsx'
+import {Bar, breakerOf, contentsOf, counted, KIND_ICONS, MiniPlan, NoteList, plainType, positionOf, StatusChip, today} from './parts.jsx'
 
 const APPLIANCES = ['Toestellen', 'Energie'],
     SHOWN_AT_ONCE = 40
@@ -77,11 +76,8 @@ function SomethingElse({project, setProject, rows, row, onFound, onClose}) {
                 setProject(next)
                 return onFound(id, t('testing.else.added', {name: entry.name}))
             }
-            if (entry.movable) {
-                setProject(withMovedPoint(project, row.id, entry.id))
-                return onFound(entry.id, t('testing.else.moved', {name: entry.name, circuit: entry.circuit}))
-            }
-            onFound(null, t('testing.else.noted', {name: entry.name, circuit: entry.circuit}), t('testing.else.note', {name: entry.name, circuit: entry.circuit}))
+            setProject(withMovedPoint(project, row.id, entry.id))
+            onFound(entry.id, t('testing.else.moved', {name: entry.name, circuit: entry.circuit}))
         }
     return (
         <Overlay id="test-else" side title={t('testing.else.title')} onClose={onClose}>
@@ -99,7 +95,7 @@ function SomethingElse({project, setProject, rows, row, onFound, onClose}) {
                                     <b>{entry.name}</b>
                                     <small className="soft">{[entry.room || entry.sheet, entry.circuit ? t('testing.else.nowOn', {circuit: entry.circuit}) : t('testing.else.noCircuit')].filter(Boolean).join(' · ')}</small>
                                 </span>
-                                <span className="chip">{t(entry.kind === 'loose' ? 'testing.else.connect' : entry.movable ? 'testing.else.move' : 'testing.else.write')}</span>
+                                <span className="chip">{t(entry.kind === 'loose' ? 'testing.else.connect' : 'testing.else.move')}</span>
                             </button>
                         ))}
                         {found.length > SHOWN_AT_ONCE && <p className="soft">{t('testing.else.more', {count: found.length - SHOWN_AT_ONCE})}</p>}
@@ -167,6 +163,7 @@ function SomethingElse({project, setProject, rows, row, onFound, onClose}) {
 function Circuit({project, setProject, rows, row, userName, onStatus, onRound, onNavigate}) {
     const {t, locale} = useTranslation(),
         [other, setOther] = useState(false),
+        [splitting, setSplitting] = useState(null),
         numbers = useMemo(() => new Map(row.points.map((point, index) => [point.id, index + 1])), [row]),
         // a circuit that was tested before is only started again when the user asks for it
         finished = row.status === TESTED,
@@ -195,6 +192,18 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                 })
             })
         },
+        // what kept its power becomes a point of its own, so it can go to the circuit it does hang on
+        seen = (current, off, on) => {
+            const check = current.checks?.[row.id] || {},
+                others = (list) => (list || []).filter((id) => !off.includes(id) && !on.includes(id))
+            return withCheck(current, row.id, {status: ASSUMED, empty: false, off: [...others(check.off), ...off], on: [...others(check.on), ...on], known: others(check.known)})
+        },
+        split = (id, count) => {
+            const made = withSplitPoint(project, id, count)
+            if (made) setProject(seen(made.project, [id], [made.id]))
+            setSplitting(null)
+        },
+        unplug = (id) => setProject((current) => seen(withUnplugged(current, row.id, id), [], [id])),
         everythingOff = () => setProject((current) => withCheck(current, row.id, {status: ASSUMED, empty: false, off: row.points.filter((point) => !on.has(point.id)).map((point) => point.id)})),
         finish = (empty = false) => {
             setProject((current) => withTest(current, row.id, {pointIds: row.points.map((point) => point.id), off: [...off], on: [...on], empty, date: today(), by: userName}))
@@ -223,6 +232,11 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                     <h1>{row.title || t('circuits.noName')}</h1>
                     <span className="breakertag num">{breakerOf(row)}</span>
                 </div>
+                {positionOf(t, row) && (
+                    <p id="test-position" className="soft">
+                        {t('testing.whereInBoard', {board: row.board, place: positionOf(t, row)})}
+                    </p>
+                )}
                 {finished ? <StatusChip row={row} withDate /> : <Safety />}
             </header>
             {!finished && (
@@ -231,12 +245,14 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                     <li>{t(row.points.length ? 'testing.step2' : 'testing.step2Empty')}</li>
                 </ol>
             )}
-            {(row.check?.ask || row.check?.sure) && (
+            {(row.asks.length > 0 || row.check?.sure) && (
                 <div className="knownnote">
                     <Icon name="note" size={18} />
                     <span>
-                        {row.check.ask && <b>{row.check.ask}</b>}
-                        {row.check.sure && <small>{t('testing.known', {text: row.check.sure})}</small>}
+                        {row.asks.map((note) => (
+                            <b key={note.id}>{note.text}</b>
+                        ))}
+                        {row.check?.sure && <small>{t('testing.known', {text: row.check.sure})}</small>}
                     </span>
                 </div>
             )}
@@ -255,6 +271,30 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                                 </b>
                                 <small className="soft">{[point.name ? plainType(t, point) : '', ...point.plugged, point.places[0]?.room || (point.places.length ? '' : t('circuits.notPlaced')), point.controlledBy].filter(Boolean).join(' · ')}</small>
                             </span>
+                            {!finished && (point.count > 1 || point.pluggedIds.length > 0) && (
+                                <span className="partly">
+                                    {point.count > 1 && splitting !== point.id && (
+                                        <button type="button" className="btn quiet small" data-split={point.id} onClick={() => setSplitting(point.id)}>
+                                            {t('testing.notAll')}
+                                        </button>
+                                    )}
+                                    {splitting === point.id && (
+                                        <>
+                                            <span className="soft">{t('testing.howMany', {total: point.count})}</span>
+                                            {Array.from({length: point.count - 1}, (_, index) => index + 1).map((count) => (
+                                                <button key={count} type="button" className="btn small num" data-count={count} onClick={() => split(point.id, count)}>
+                                                    {count}
+                                                </button>
+                                            ))}
+                                        </>
+                                    )}
+                                    {point.pluggedIds.map((id, index) => (
+                                        <button key={id} type="button" className="btn quiet small" data-unplug={id} onClick={() => unplug(id)}>
+                                            {t('testing.pluggedStaysOn', {name: point.plugged[index]})}
+                                        </button>
+                                    ))}
+                                </span>
+                            )}
                             {!finished && (
                                 <span className="offon" role="group" aria-label={point.name || point.typeName}>
                                     <button type="button" className={'offbtn' + (off.has(point.id) ? ' on' : '')} aria-pressed={off.has(point.id)} data-mark="off" onClick={() => mark(point.id, 'off')}>
@@ -277,8 +317,8 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                 </button>
             )}
             {on.size > 0 && !finished && <p className="problem">{t(on.size === 1 ? 'testing.staysOnNote.one' : 'testing.staysOnNote.many', {count: on.size})}</p>}
-            <TextField id="test-ask" label={t('circuits.ask')} hint={t('circuits.askHint')} value={row.check?.ask || ''} onDone={(ask) => setProject((current) => withCheck(current, row.id, {ask}))} />
-            <TextField id="test-fix" label={t('circuits.fix')} hint={t('circuits.fixHint')} value={row.check?.fix || ''} onDone={(fix) => setProject((current) => withCheck(current, row.id, {fix}))} />
+            <NoteList id="test-ask" row={row} kind="ask" setProject={setProject} by={userName} />
+            <NoteList id="test-fix" row={row} kind="fix" setProject={setProject} by={userName} />
             <div className="testactions">
                 {finished ? (
                     <>
@@ -318,14 +358,13 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                     rows={rows}
                     row={row}
                     onClose={() => setOther(false)}
-                    onFound={(id, message, note) => {
+                    onFound={(id, message) => {
                         setProject((current) => {
                             const check = current.checks?.[row.id] || {}
                             return withCheck(current, row.id, {
                                 status: ASSUMED,
                                 empty: false,
                                 ...(id ? {off: [...(check.off || []).filter((known) => known !== id), id]} : {}),
-                                ...(note ? {ask: [check.ask, note].filter(Boolean).join('\n')} : {}),
                             })
                         })
                         setOther(false)
@@ -353,7 +392,7 @@ export default function TestRound(props) {
     if (row) return <Circuit key={row.id} {...props} row={row} />
     if (round.board == null || !list.length) return <Boards rows={rows} onRound={onRound} />
     const {tested, total} = testProgress(list),
-        first = list.find(ROW_FILTERS.toTest)
+        first = nextToTest(list, null, round.board)
     return (
         <div className="stack" id="test-board">
             <button id="test-boards" type="button" className="btn quiet start" onClick={() => onRound({board: null, circuit: null})}>
@@ -366,9 +405,14 @@ export default function TestRound(props) {
                 </div>
                 <Bar value={tested} total={total} label={list[0].board} />
                 {first ? (
+                    <>
                     <button id="test-start" type="button" className="btn go big wide" onClick={() => onRound({board: round.board, circuit: first.id})}>
                         <Icon name="play" /> {t(tested ? 'testing.goOn' : 'testing.start', {name: first.title || t('circuits.noName')})}
                     </button>
+                    <small id="test-why" className="soft">
+                        {t('testing.why.' + testReason(first))}
+                    </small>
+                    </>
                 ) : (
                     <p className="lead">{t('testing.boardDone')}</p>
                 )}
