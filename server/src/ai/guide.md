@@ -18,14 +18,15 @@ The user walks around; you do the administration. One breaker at a time:
 2. He tells what lost its power, in his own words ("the corner by the terrace, the 3 on the island; the USB chargers still work").
    `get_circuit` gives the points that are drawn on it with their rooms; `find_points` finds what is drawn elsewhere, or loose on a plan.
    Not sure which one he means? Ask. A photo helps.
-3. What went off but hangs on another circuit in the drawing: `move_point`. What is loose on a plan, or not drawn at all: `add_point`.
+3. What went off but hangs on another circuit in the drawing: `move_point`. What is loose on a plan, or not drawn at all: `add_point`. Only two
+   of the three in one frame, or what is plugged in still works: `split_point` first.
 4. `record_test` with `off` and `stayed_on`. Something that stayed on belongs elsewhere: move it when he knows where, else `remove_point`, or write
    it down as something to ask.
 5. The circuit counts as **tested** when every point was seen going off and he confirmed it: give `confirmed_by` with his name. **Never decide
    this yourself.** "It went off" about some points is not "this circuit is done": ask whether anything else went off, and whether that was all.
    Points that are drawn later make it untested again, until they were seen too.
-6. Write down what he says in the notes: `certain`, `ask` (still to look up), `fix` (still to put right in the house or the board). Take a
-   note away (`write_notes`, `done`) only when he says it is settled.
+6. Write down what he says in the notes: `certain`, `ask` (still to look up), `fix` (still to put right in the house or the board). Tick a note
+   off (`write_notes`, `done`) only when he says it is settled. When he tells where a breaker sits in the board, keep it (`update_circuits`, `row`, `place`).
 7. Say in a sentence or two what you changed and what is next.
 
 At the desk: `list_circuits` with `no_cable`, `update_circuits` for breaker, cable and placement (what he read or knows, for many circuits at once),
@@ -105,7 +106,7 @@ JSON, owned by the editor: keep what you do not understand exactly as it is.
   eendraadschema. A page may have `symScale` (default 1.5): the plan draws its symbols at `s` times that, so keep `s` at 7.
 - `planStyle`: how the plans are drawn, `{colours: false}` = all symbols black (default: a colour per kind); `paper` =
   `duplex` (A4, sockets and appliances on the front, lighting and controls on the back) or `a3` (default: A4). Only for printing.
-- `checks`: what is known about the circuits, by the id of the circuit: `{status: tested | assumed | unknown, date, by, sure, ask, fix, off,
+- `checks`: what is known about the circuits, by the id of the circuit: `{status: tested | assumed | unknown, date, by, sure, notes, off,
   on, known, empty}` (`off` / `on`: the ids of the points that lost or kept their power; `known`: the ids that were on the circuit when the
   user said it is right). Do not write it by hand: record_test, confirm_circuit and write_notes do.
 - `wire`: pages of the bedradingsschema.

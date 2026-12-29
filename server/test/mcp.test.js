@@ -113,6 +113,22 @@ test('the drawing put right: a loose symbol, a new point, and a lamp that goes a
     const {document} = plugged.projects.read(plugged.accounts.findByEmail('admin@example.be'), id)
     assert.equal(JSON.parse(document).sit[0].items[0].node, added.point)
 })
+test('some of a frame, a note that is settled, and where the breaker sits', async () => {
+    const {value, call} = await assistant()
+    const three = await value('add_point', {circuit: 'k1', kind: 'socket', name: 'werkblad', count: 3}),
+        split = await value('split_point', {point: three.point, count: 2})
+    assert.deepEqual(split.circuit.points.filter((point) => point.name === 'werkblad').map((point) => point.count ?? 1), [2, 1])
+    assert.match((await call('split_point', {point: 's1', count: 2})).content[0].text, /stands for 1/)
+    await value('write_notes', {circuit: 'k1', ask: 'ook de trap?', fix: 'losse draad', by: 'Jan'})
+    const settled = await value('write_notes', {circuit: 'k1', done: ['trap']})
+    assert.equal(settled.circuit.ask, undefined)
+    assert.deepEqual(settled.circuit.fix, ['losse draad'])
+    assert.match(settled.circuit.settled_notes[0], /^ook de trap\? \(/)
+    assert.match((await call('write_notes', {circuit: 'k1', done: ['trap']})).content[0].text, /no open note.*losse draad/)
+    const placed = await value('update_circuits', {circuits: ['k1'], row: 2, place: 4})
+    assert.equal(placed.circuits[0].in_board, 'row 2, place 4')
+    assert.match((await value('get_overview')).next_to_test.why, /./)
+})
 test('a whole document: never tested by itself, and put together with what somebody else saved', async () => {
     const {value, call, user, id} = await assistant(),
         {version, document} = await value('get_project')

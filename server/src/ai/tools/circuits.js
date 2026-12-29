@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The tools for an existing house: what hangs on which circuit, what was tested, and what is left before the inspection. They do what the pages
 // Overzicht, Kringen and Testen do (frontend/src/features), with the same model.
-import {circuitInfo} from '../../../../frontend/src/model/boardLayout.js'
 import {CABLE_PLACEMENTS} from '../../../../frontend/src/model/boardLayout.js'
 import {cableProblem, differentialRows, missingSpecs, proposedCable, readBreaker, withCircuitProperties, withDifferential} from '../../../../frontend/src/model/cables.js'
-import {ASSUMED, TESTED, withCertainty, withCheck, withTest} from '../../../../frontend/src/model/checks.js'
-import {matchesRow, nextToTest, perBoard, ROW_FILTERS, testProgress} from '../../../../frontend/src/model/circuitRows.js'
+import {ASSUMED, notesOf, TESTED, withCertainty, withCheck, withNote, withNoteChanged, withTest} from '../../../../frontend/src/model/checks.js'
+import {matchesRow, nextToTest, perBoard, ROW_FILTERS, testProgress, testReason} from '../../../../frontend/src/model/circuitRows.js'
 import {unplacedNodes} from '../../../../frontend/src/model/project.js'
-import {canMove, controlsOf, otherCandidates, typeOfNew, withLoosePoint, withMovedPoint, withNewPoint, withoutPoint} from '../../../../frontend/src/model/testRound.js'
+import {controlsOf, otherCandidates, typeOfNew, withLoosePoint, withMovedPoint, withNewPoint, withoutPoint, withSplitPoint, withUnplugged} from '../../../../frontend/src/model/testRound.js'
 import {findNode, updateNode} from '../../../../frontend/src/model/tree.js'
 import {nextJobs, readiness} from '../../../../frontend/src/model/workList.js'
 import {jobText} from '../../../../frontend/src/model/workText.js'
@@ -17,7 +16,8 @@ import {Refused} from '../work.js'
 const text = (value) => String(value ?? '').trim(),
     filled = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined && value !== null && value !== '' && value !== false && !(Array.isArray(value) && !value.length)))
 const breakerOf = (row) => (row.unprotected ? 'none' : (row.curve || '') + (row.amp || '?') + (row.poles > 2 ? ' ' + row.poles + 'P' : ''))
-const boardOf = (project, row) => row.board || project.document.een[row.page]?.name || ''
+const positionOf = (row) => [row.rail && 'row ' + row.rail, row.slot && 'place ' + row.slot].filter(Boolean).join(', '),
+    noteTexts = (notes) => notes.map((note) => note.text)
 
 /** One circuit by its id, its letter, its name, or letter and name; refuses when it is not clear which one. */
 export const findCircuit = ({rows}, wanted) => {
@@ -32,7 +32,7 @@ export const findCircuit = ({rows}, wanted) => {
 const pointView = (row, point) => {
     const check = row.check || {},
         state = (check.off || []).includes(point.id) ? 'went off' : (check.on || []).includes(point.id) ? 'stayed on' : (check.known || []).includes(point.id) ? 'certain' : row.status === TESTED ? 'certain' : 'not seen'
-    return filled({id: point.id, name: point.name || point.typeName, type: point.typeName, mark: point.mark, count: point.count > 1 ? point.count : undefined, rooms: [...new Set(point.places.map((place) => place.room).filter(Boolean))], controlled_by: point.controlledBy, plugged_in: point.plugged, on_plan: point.places.length ? undefined : 'no', state})
+    return filled({id: point.id, name: point.name || point.typeName, type: point.typeName, mark: point.mark, count: point.count > 1 ? point.count : undefined, rooms: [...new Set(point.places.map((place) => place.room).filter(Boolean))], controlled_by: point.controlledBy, plugged_in: point.pluggedIds.map((id, index) => id + ' = ' + point.plugged[index]), on_plan: point.places.length ? undefined : 'no', state})
 }
 const rowView = (row) =>
     filled({
@@ -40,6 +40,7 @@ const rowView = (row) =>
         circuit: row.title || '(no name)',
         board: row.board,
         breaker: breakerOf(row),
+        in_board: positionOf(row),
         cable: row.cable,
         placement: row.placement,
         status: row.feeder ? 'feeds a board' : row.status,
@@ -49,14 +50,15 @@ const rowView = (row) =>
         not_seen_yet: row.added || undefined,
         stayed_on: row.stayedOn || undefined,
         missing: missingSpecs(row),
-        ask: row.check?.ask,
-        fix: row.check?.fix,
+        ask: noteTexts(row.asks),
+        fix: noteTexts(row.fixes),
     })
 const circuitView = (project, row) => ({
     ...rowView(row),
     points: row.points.map((point) => pointView(row, point)),
     ...filled({
         certain: row.check?.sure,
+        settled_notes: notesOf(row.check, null, true).filter((note) => note.done).map((note) => note.text + ' (' + note.done + ')'),
         behind_differential: row.group ? text(row.group.label) || row.group.info || symbolName(typeOf(project.document, 'diff')) : 'none on this page',
         cable_problem: cableProblem(row),
         usual_cable: row.cable ? undefined : proposedCable(row),
@@ -69,18 +71,18 @@ const progressView = (project) => {
     return {tested, not_tested: assumed, unknown, total}
 }
 const jobView = (work, project, job) => job && filled({...jobText(work.t, job, new Map(project.rows.map((row) => [row.id, row]))), level: job.level, group: job.group, count: job.count, circuits: job.circuits?.slice(0, 40), article: job.article})
+const REASONS = {partly: 'begun already, or something was added since: little is left', ask: 'the user wrote down a question about it', unknown: 'nobody knows yet what it feeds', points: 'it says something about the most points at once'}
 const nextView = (project, afterId) => {
     const next = nextToTest(project.rows, afterId)
-    return next ? filled({id: next.id, circuit: next.title, board: next.board, breaker: breakerOf(next), ask: next.check?.ask}) : null
+    return next ? filled({id: next.id, circuit: next.title, board: next.board, breaker: breakerOf(next), in_board: positionOf(next), why: REASONS[testReason(next)], ask: noteTexts(next.asks)}) : null
 }
-// notes are added to, never replaced without saying so: they are the words of the user
-const added = (was, more) => {
-    const line = text(more)
-    return !line || text(was).split('\n').includes(line) ? text(was) : [text(was), line].filter(Boolean).join('\n')
-}
-const withNotes = (document, row, {certain, ask, fix}) => {
-    const check = document.checks?.[row.id] || {}
-    return withCheck(document, row.id, {...(certain ? {sure: added(check.sure, certain)} : {}), ...(ask ? {ask: added(check.ask, ask)} : {}), ...(fix ? {fix: added(check.fix, fix)} : {})})
+// a line is added to what is certain; a question or something to put right is a note of its own
+const withNotes = (work, document, row, {certain, ask, fix}, by) => {
+    const sure = text(document.checks?.[row.id]?.sure),
+        line = text(certain)
+    let next = line && !sure.split('\n').includes(line) ? withCheck(document, row.id, {sure: [sure, line].filter(Boolean).join('\n')}) : document
+    for (const [kind, note] of [['ask', ask], ['fix', fix]]) if (text(note)) next = withNote(next, row.id, {kind, text: note, by: text(by) || undefined, date: work.today()})
+    return next
 }
 const after = (project, id) => {
     const row = project.rows.find((candidate) => candidate.id === id)
@@ -89,7 +91,7 @@ const after = (project, id) => {
 
 const PROJECT = {project_id: {type: 'integer', description: 'The id from list_projects'}},
     CIRCUIT = {circuit: {type: 'string', description: 'The circuit: its id, letter or name (list_circuits)'}},
-    NOTES = {certain: {type: 'string', description: 'What is certain now, in the words of the user; added to what is there'}, ask: {type: 'string', description: 'What is still to look up; added'}, fix: {type: 'string', description: 'What is still to put right in the house or the board; added'}}
+    NOTES = {certain: {type: 'string', description: 'What is certain now, in the words of the user; added to what is there'}, ask: {type: 'string', description: 'Something that is still to look up: a note of its own'}, fix: {type: 'string', description: 'Something that is still to put right in the house or the board: a note of its own'}}
 const READ = {readOnlyHint: true, openWorldHint: false},
     WRITE = {readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false}
 
@@ -168,7 +170,7 @@ export const circuitTools = [
         run({project_id: id, search}, work) {
             const project = work.project(id),
                 words = search.toLowerCase().split(/\s+/).filter(Boolean),
-                all = otherCandidates(project.document, project.rows, null).map((entry) => filled({id: entry.id, kind: entry.kind, name: entry.name || entry.typeName, type: entry.typeName, room: entry.room || entry.sheet, circuit: entry.circuit, circuit_id: entry.circuitId, can_move: entry.movable ? undefined : 'no: it hangs behind a switch, relay or socket (edit_schema moves it)'})),
+                all = otherCandidates(project.document, project.rows, null).map((entry) => filled({id: entry.id, kind: entry.kind, name: entry.name || entry.typeName, type: entry.typeName, room: entry.room || entry.sheet, circuit: entry.circuit, circuit_id: entry.circuitId})),
                 found = all.filter((entry) => words.every((word) => Object.values(entry).join(' ').toLowerCase().includes(word)))
             return {version: project.version, count: found.length, points: found.slice(0, 80)}
         },
@@ -211,7 +213,7 @@ export const circuitTools = [
                     seen = new Set([...off, ...on]),
                     wentOff = all ? ids.filter((point) => !on.includes(point)) : [...[...(check.off || []), ...(check.known || [])].filter((point) => known.has(point) && !seen.has(point)), ...off],
                     stayedOn = [...(all ? [] : (check.on || []).filter((point) => known.has(point) && !seen.has(point))), ...on]
-                const noted = withNotes(document, row, notes)
+                const noted = withNotes(work, document, row, notes, by)
                 if (!all && !empty && !off.length && !on.length) return {document: noted, circuitId: row.id}
                 const told = text(by)
                 return {
@@ -252,19 +254,19 @@ export const circuitTools = [
     {
         name: 'write_notes',
         title: 'Change the notes of a circuit',
-        description: 'The three notes of a circuit: certain, ask (still to look up) and fix (still to put right). Text is added as a new line; done takes away the lines that contain these words, when the user says that it is settled. Notes that are there are the words of the user: do not rewrite them.',
-        input: {properties: {...PROJECT, ...CIRCUIT, ...NOTES, done: {type: 'array', items: {type: 'string'}, description: 'Lines of ask or fix that are settled: enough words to recognise each'}}, required: ['project_id', 'circuit']},
+        description: 'The notes of a circuit: certain (what is known), ask (still to look up) and fix (still to put right). Each ask or fix is a note of its own. done ticks off the notes with these words, when the user says that it is settled; it stays there for a look back. Notes that are there are the words of the user: do not rewrite them.',
+        input: {properties: {...PROJECT, ...CIRCUIT, ...NOTES, by: {type: 'string', description: 'Whose note it is'}, done: {type: 'array', items: {type: 'string'}, description: 'Notes that are settled: enough words to recognise each'}}, required: ['project_id', 'circuit']},
         annotations: WRITE,
-        run({project_id: id, circuit, done = [], ...notes}, work) {
+        run({project_id: id, circuit, done = [], by, ...notes}, work) {
             const result = work.change(id, (document, project) => {
                 const row = findCircuit(project, circuit),
-                    check = row.check || {},
-                    settled = (line) => done.some((words) => text(words) && line.toLowerCase().includes(text(words).toLowerCase())),
-                    lines = (value) => text(value).split('\n').filter(Boolean),
-                    missing = done.filter((words) => ![...lines(check.ask), ...lines(check.fix)].some((line) => line.toLowerCase().includes(text(words).toLowerCase())))
-                if (missing.length) throw new Refused(`no such note on ${row.title || row.id}: ${missing.join('; ')}`)
-                const left = done.length ? withCheck(document, row.id, {ask: lines(check.ask).filter((line) => !settled(line)).join('\n'), fix: lines(check.fix).filter((line) => !settled(line)).join('\n')}) : document
-                return {document: withNotes(left, row, notes), circuitId: row.id}
+                    open = notesOf(row.check)
+                const settled = done.map((words) => {
+                    const found = open.filter((note) => text(words) && note.text.toLowerCase().includes(text(words).toLowerCase()))
+                    if (found.length !== 1) throw new Refused(`${found.length ? 'more than one' : 'no'} open note on ${row.title || row.id} with "${words}". Open: ${noteTexts(open).join('; ') || 'none'}`)
+                    return found[0].id
+                })
+                return {document: withNotes(work, settled.reduce((current, note) => withNoteChanged(current, row.id, note, {done: work.today()}), document), row, notes, by), circuitId: row.id}
             })
             return {version: result.version, circuit: after(result.after, result.circuitId)}
         },
@@ -272,7 +274,7 @@ export const circuitTools = [
     {
         name: 'move_point',
         title: 'Move a point to another circuit',
-        description: 'Moves a socket, lamp or appliance to the circuit it really hangs on, with everything behind it. Its place on the plan stays. A lamp goes together with the switch or relay it hangs behind when that one only serves this lamp; else use edit_schema.',
+        description: 'Moves a socket, lamp or appliance to the circuit it really hangs on, with everything behind it. Its place on the plan stays. The relay, switch or dimmer it hangs behind goes along when it serves nothing else; when others hang behind it too, only this point moves, and a lamp then comes behind a switch with a question mark.',
         input: {properties: {...PROJECT, point: {type: 'string', description: 'The id of the point (get_circuit, find_points)'}, to_circuit: {type: 'string', description: 'The circuit it hangs on: id, letter or name'}}, required: ['project_id', 'point', 'to_circuit']},
         annotations: WRITE,
         run({project_id: id, point, to_circuit: to}, work) {
@@ -282,17 +284,32 @@ export const circuitTools = [
                 if (!from) throw new Refused(`no point ${point}: a loose symbol of a plan is added with add_point (loose_symbol)`)
                 if (from.id === row.id) throw new Refused('it is on that circuit already')
                 if (row.feeder) throw new Refused(`${row.title || row.id} only feeds a board: choose a circuit behind it`)
-                // a lamp behind a switch or relay of its own goes along with it
-                let moved = point
-                for (;;) {
-                    if (canMove(document, moved)) break
-                    const above = from.node && parentOf([from.node], moved)
-                    if (!above || above.type === 'kring' || above.children.length > 1) throw new Refused(`${point} hangs behind ${above ? above.label || symbolName(typeOf(document, above.type)) : 'something'} together with others: move that one, or use edit_schema`)
-                    moved = above.id
-                }
-                return {document: withMovedPoint(document, row.id, moved), circuitId: row.id, fromId: from.id}
+                return {document: withMovedPoint(document, row.id, point), circuitId: row.id, fromId: from.id}
             })
             return {version: result.version, to: after(result.after, result.circuitId), from: after(result.after, result.fromId)}
+        },
+    },
+    {
+        name: 'split_point',
+        title: 'Only some of them went off',
+        description: 'A point that stands for several in one frame (count) of which only some went off, or something that is plugged into a socket but still works. count: how many of the point did go off; the others become a point of their own (its id is answered), next to it on the plan. plugged_in: the id of what is plugged in (get_circuit), which becomes a point of its own. Then record_test for each, and move_point for the one that hangs elsewhere.',
+        input: {properties: {...PROJECT, point: {type: 'string'}, count: {type: 'integer', minimum: 1, maximum: 19}, plugged_in: {type: 'string'}}, required: ['project_id']},
+        annotations: WRITE,
+        run({project_id: id, point, count, plugged_in: plugged}, work) {
+            if (!plugged === !(point && count)) throw new Refused('give either point with count, or plugged_in')
+            const result = work.change(id, (document, project) => {
+                const row = project.rows.find((candidate) => candidate.points.some((entry) => (plugged ? entry.pluggedIds.includes(plugged) : entry.id === point)))
+                if (!row) throw new Refused(`no such point: ${plugged || point} (get_circuit)`)
+                if (plugged) {
+                    const next = withUnplugged(document, row.id, plugged)
+                    if (next === document) throw new Refused('this cannot hang on a circuit by itself: use edit_schema')
+                    return {document: next, circuitId: row.id, made: plugged}
+                }
+                const split = withSplitPoint(document, point, count)
+                if (!split) throw new Refused(`${point} stands for ${row.points.find((entry) => entry.id === point).count}: count has to be less than that`)
+                return {document: split.project, circuitId: row.id, made: split.id}
+            })
+            return {version: result.version, others: result.made, circuit: after(result.after, result.circuitId)}
         },
     },
     {
@@ -347,7 +364,7 @@ export const circuitTools = [
     {
         name: 'update_circuits',
         title: 'Fill in breaker, cable or name',
-        description: "The name, letter, breaker ('C20'), poles, cable ('XVB Cca 3G2,5'), placement, conduit or length of one or many circuits at once. Only what the user knows or read: the cable that usually goes with a breaker (usual_cable of get_circuit) is a proposal, never fill it in without asking. A name and a letter go to one circuit at a time.",
+        description: "The name, letter, breaker ('C20'), poles, cable ('XVB Cca 3G2,5'), placement, conduit or length of one or many circuits at once, and where the breaker sits in the board (row from the top, place from the left; one circuit at a time). Only what the user knows or read: the cable that usually goes with a breaker (usual_cable of get_circuit) is a proposal, never fill it in without asking. A name and a letter go to one circuit at a time.",
         input: {
             properties: {
                 ...PROJECT,
@@ -360,18 +377,20 @@ export const circuitTools = [
                 placement: {type: 'string', enum: CABLE_PLACEMENTS},
                 conduit: {type: 'boolean', description: 'In a tube'},
                 length: {type: 'number', exclusiveMinimum: 0, description: 'm'},
+                row: {type: 'integer', minimum: 1, maximum: 99, description: 'The row of its breaker in the board, from the top'},
+                place: {type: 'integer', minimum: 1, maximum: 99, description: 'Its place on that row, from the left'},
             },
             required: ['project_id', 'circuits'],
         },
         annotations: WRITE,
-        run({project_id: id, circuits, name, letter, breaker, poles, cable, placement, conduit, length}, work) {
-            const single = name !== undefined || letter !== undefined
-            if (single && circuits.length > 1) throw new Refused('a name or a letter goes to one circuit at a time')
+        run({project_id: id, circuits, name, letter, breaker, poles, cable, placement, conduit, length, row: rail, place}, work) {
+            const single = [name, letter, rail, place].some((value) => value !== undefined)
+            if (single && circuits.length > 1) throw new Refused('a name, a letter or a place in the board goes to one circuit at a time')
             const rating = breaker === undefined ? {} : text(breaker).toLowerCase() === 'none' ? {bescherming: 'geen'} : readBreaker(breaker) && {bescherming: 'automatisch', ...readBreaker(breaker)}
             if (!rating) throw new Refused(`"${breaker}" is no breaker: give its curve and rating, such as C20`)
             const result = work.change(id, (document, project) => {
                 const rows = circuits.map((circuit) => findCircuit(project, circuit)),
-                    patch = {...rating, ...(name !== undefined ? {tekst: text(name)} : {}), ...(poles ? {polen: poles} : {}), ...(cable !== undefined ? {kabel: text(cable)} : {}), ...(placement !== undefined ? {plaatsing: placement} : {}), ...(conduit !== undefined ? {inbuis: conduit} : {}), ...(length ? {lengte: length} : {})}
+                    patch = {...rating, ...(name !== undefined ? {tekst: text(name)} : {}), ...(poles ? {polen: poles} : {}), ...(cable !== undefined ? {kabel: text(cable)} : {}), ...(placement !== undefined ? {plaatsing: placement} : {}), ...(conduit !== undefined ? {inbuis: conduit} : {}), ...(length ? {lengte: length} : {}), ...(rail ? {rij: rail} : {}), ...(place ? {plaats: place} : {})}
                 if (letter && project.rows.some((row) => row.id !== rows[0].id && row.letter.toUpperCase() === letter.trim().toUpperCase())) throw new Refused(`letter ${letter} is taken already`)
                 // (a circuit that is protected by a differential keeps it: only its rating changes)
                 const changed = withCircuitProperties(document, rows.map((row) => row.id), (circuitId) => {
@@ -410,12 +429,4 @@ export const circuitTools = [
         },
     },
 ]
-const parentOf = (nodes, id) => {
-    for (const node of nodes) {
-        if (node.children.some((child) => child.id === id)) return node
-        const found = parentOf(node.children, id)
-        if (found) return found
-    }
-    return null
-}
-export {boardOf, circuitInfo, circuitView, filled, PROJECT, progressView, READ, text, WRITE}
+export {filled, PROJECT, READ, text, WRITE}
