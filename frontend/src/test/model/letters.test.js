@@ -164,23 +164,23 @@ describe('boardLabels and labelsCsv', () => {
         expect(boards).toHaveLength(1)
         expect(boards[0].kast).toBe('Hoofdkast')
         expect(boards[0].labels).toEqual([
-            {nodeId: 'k1', letter: 'A', naam: 'Stopcontacten', ampère: '20 A', plaats: 'Keuken'},
-            {nodeId: 'k2', letter: 'B', naam: 'Stoomoven', ampère: '16 A · 30 mA', plaats: ''},
-            {nodeId: 'k3', letter: '', naam: 'Reserve', ampère: '', plaats: ''},
+            {nodeId: 'k1', letter: 'A', naam: 'Stopcontacten', ampère: '20 A', plaats: 'Keuken', rij: '', positie: ''},
+            {nodeId: 'k2', letter: 'B', naam: 'Stoomoven', ampère: '16 A · 30 mA', plaats: '', rij: '', positie: ''},
+            {nodeId: 'k3', letter: '', naam: 'Reserve', ampère: '', plaats: '', rij: '', positie: ''},
         ])
 
         const csv = labelsCsv(project)
         expect(csv.startsWith('\uFEFF')).toBe(true)
-        expect(csv).toContain('Kast;Letter;Naam;Ampère;Plaats\r\n')
-        expect(csv).toContain('Hoofdkast;A;Stopcontacten;20 A;Keuken\r\n')
-        expect(csv).toContain('Hoofdkast;B;Stoomoven;16 A · 30 mA;\r\n')
+        expect(csv).toContain('Kast;Letter;Naam;Ampère;Plaats;Rij;Positie\r\n')
+        expect(csv).toContain('Hoofdkast;A;Stopcontacten;20 A;Keuken;;\r\n')
+        expect(csv).toContain('Hoofdkast;B;Stoomoven;16 A · 30 mA;;;\r\n')
     })
 
     test('escapes semicolons, quotes and newlines properly in CSV', () => {
         const csv = labelsCsv(
-            [{kast: 'Kast "A";1', labels: [{letter: 'A', naam: 'Licht; hal', ampère: '16 A', plaats: 'Hal\nTrap'}]}],
-            ['Board', 'Letter', 'Name', 'Amps', 'Room'],
+            [{kast: 'Kast "A";1', labels: [{letter: 'A', naam: 'Licht; hal', ampère: '16 A', plaats: 'Hal\nTrap', rij: 2, positie: 4}]}],
+            ['Board', 'Letter', 'Name', 'Amps', 'Room', 'Row', 'Place'],
         )
-        expect(csv).toBe('\uFEFFBoard;Letter;Name;Amps;Room\r\n"Kast ""A"";1";A;"Licht; hal";16 A;"Hal\nTrap"\r\n')
+        expect(csv).toBe('\uFEFFBoard;Letter;Name;Amps;Room;Row;Place\r\n"Kast ""A"";1";A;"Licht; hal";16 A;"Hal\nTrap";2;4\r\n')
     })
 })

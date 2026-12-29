@@ -8,7 +8,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {circuitRows, matchesRow, perBoard, ROW_FILTERS, testProgress} from '../../model/circuitRows.js'
 import CableTable from './CableTable.jsx'
 import CircuitDetail from './CircuitDetail.jsx'
-import {Bar, breakerOf, contentsOf, counted, StatusChip} from './parts.jsx'
+import {Bar, breakerOf, contentsOf, counted, positionOf, StatusChip} from './parts.jsx'
 import TestRound from './TestRound.jsx'
 
 const VIEWS = [
@@ -25,11 +25,11 @@ function CircuitRow({row, chosen, onChoose}) {
             <span className="circuit-breaker num">{breakerOf(row)}</span>
             <span className="circuit-what">
                 <b>{row.title || t('circuits.noName')}</b>
-                <small>{[contentsOf(t, row), row.cable, row.rooms.slice(0, 3).join(', ') + (row.rooms.length > 3 ? '…' : '')].filter(Boolean).join(' · ')}</small>
+                <small>{[contentsOf(t, row), positionOf(t, row), row.cable, row.rooms.slice(0, 3).join(', ') + (row.rooms.length > 3 ? '…' : '')].filter(Boolean).join(' · ')}</small>
             </span>
             <span className="circuit-marks">
-                {row.check?.fix && <Icon name="tools" size={16} label={t('circuits.toFix')} />}
-                {(row.check?.ask || row.stayedOn > 0 || row.added > 0) && <Icon name="question" size={16} label={t('circuits.toAsk')} />}
+                {row.fixes.length > 0 && <Icon name="tools" size={16} label={t('circuits.toFix')} />}
+                {(row.asks.length > 0 || row.stayedOn > 0 || row.added > 0) && <Icon name="question" size={16} label={t('circuits.toAsk')} />}
             </span>
             <StatusChip row={row} />
             <Icon name="chevronRight" size={16} className="faint" />

@@ -59,7 +59,7 @@ export const workList = (project, rows, issues) => {
     const known = withoutGoneChecks(project),
         asks = openNotes(known, 'ask').filter(({id}) => rowOf.has(id)),
         fixes = openNotes(known, 'fix').filter(({id}) => rowOf.has(id))
-    if (asks.length) jobs.push({key: 'ask', kind: 'ask', group: 'look', level: 'warn', count: asks.length, circuits: asks.map(({id}) => id), notes: asks, action: {to: 'circuits', filter: 'toAsk'}})
+    if (asks.length) jobs.push({key: 'ask', kind: 'ask', group: 'look', level: 'warn', count: asks.length, circuits: [...new Set(asks.map(({id}) => id))], notes: asks, action: {to: 'circuits', filter: 'toAsk'}})
     const questions = openQuestions(project)
     if (questions.length) jobs.push({key: 'questions', kind: 'questions', group: 'look', level: 'warn', count: questions.length, action: {to: 'schema', page: questions[0].page, node: questions[0].id}})
     const points = planPoints(project),
@@ -67,7 +67,7 @@ export const workList = (project, rows, issues) => {
     if (loose.length) jobs.push({key: 'loose', kind: 'loose', group: 'look', level: 'warn', count: loose.length, action: {to: 'plan', page: loose[0].page, circuit: WITHOUT_CIRCUIT}})
 
     // to put right in the board or the house: what the user wrote down, then what Controleer found
-    if (fixes.length) jobs.push({key: 'fixes', kind: 'fixes', group: 'fix', level: 'warn', count: fixes.length, circuits: fixes.map(({id}) => id), notes: fixes, action: {to: 'circuits', filter: 'toFix'}})
+    if (fixes.length) jobs.push({key: 'fixes', kind: 'fixes', group: 'fix', level: 'warn', count: new Set(fixes.map(({id}) => id)).size, circuits: [...new Set(fixes.map(({id}) => id))], notes: fixes, action: {to: 'circuits', filter: 'toFix'}})
     const said = new Set(issues.map((issue) => issue.rule)),
         wanted = (job) => JOB_RULES[job].some((rule) => said.has(rule)),
         noCable = rows.filter(ROW_FILTERS.noCable),

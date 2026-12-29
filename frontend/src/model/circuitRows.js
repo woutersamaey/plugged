@@ -2,7 +2,7 @@
 // The circuits as a list to work through: per board, with what hangs on each, in which rooms, its breaker and cable, and how certain it is. The
 // page Kringen, the test round and the work list all read this. Pure.
 import {circuitProperties, missingSpecs} from './cables.js'
-import {circuitStatus, checkOf} from './checks.js'
+import {circuitStatus, checkOf, notesOf} from './checks.js'
 import {itemRooms} from './rooms.js'
 import {isFixedAppliance} from './rules.js'
 import {circuitMarks} from './project.js'
@@ -21,7 +21,7 @@ export const isFeeder = (circuit, points = []) => !points.length && flatten(circ
 
 /**
  * What loses its power when the breaker goes off, as somebody sees it in the house: every socket (with what is plugged into it), every lamp and
- * every appliance: [{id, type, name, controlledBy, plugged: [names], count, kind: 'socket' | 'light' | 'appliance'}]. Not the relays, the
+ * every appliance: [{id, type, name, controlledBy, plugged: [names], pluggedIds, count, kind: 'socket' | 'light' | 'appliance'}]. Not the relays, the
  * transformers and the switches in between.
  */
 export const pointsOf = (project, circuit) => {
@@ -33,9 +33,9 @@ export const pointsOf = (project, circuit) => {
                 const symbol = typeOf(project, node.type),
                     kind = symbol.sock ? 'socket' : LIGHT_TYPES.has(node.type) ? 'light' : isFixedAppliance(node) ? 'appliance' : null
                 // an appliance on a socket goes off with it: one thing to look at
-                if (kind === 'appliance' && socket) return socket.plugged.push(nameOf(node) || symbolName(symbol)), walk(node.children, control, socket)
+                if (kind === 'appliance' && socket) return socket.plugged.push(nameOf(node) || symbolName(symbol)), socket.pluggedIds.push(node.id), walk(node.children, control, socket)
                 if (!kind) return walk(node.children, nameOf(node) || control, socket)
-                const point = {id: node.id, type: node.type, name: nameOf(node), typeName: symbolName(symbol), controlledBy: control, plugged: [], count: Number(node.p?.aantal) || 1, kind}
+                const point = {id: node.id, type: node.type, name: nameOf(node), typeName: symbolName(symbol), controlledBy: control, plugged: [], pluggedIds: [], count: Number(node.p?.aantal) || 1, kind}
                 points.push(point)
                 walk(node.children, control, kind === 'socket' ? point : null)
             })
@@ -46,7 +46,7 @@ export const pointsOf = (project, circuit) => {
 /**
  * Every circuit: [{id, node, name, letter, title (letter and name), page (index), board (its name), feeder, points, rooms: [names], placed: the
  * number of points on a plan, unprotected (no breaker of its own), behind: the id of the circuit whose cable it goes on in when it has none itself, amp, curve, poles, cable, placement, conduit, group (the differential in front of it, or null), check,
- * status, date, by, added, stayedOn}] in the order of the eendraadschema.
+ * asks, fixes: the open notes of each kind, rail, slot: where its breaker sits in the board (0 = not known), status, date, by, added, stayedOn}] in the order of the eendraadschema.
  */
 export const circuitRows = (project) => {
     const roomOf = itemRooms(project),
@@ -87,6 +87,10 @@ export const circuitRows = (project) => {
                         conduit: !!p.inbuis,
                         group: behind,
                         check: checkOf(project, node.id),
+                        asks: notesOf(checkOf(project, node.id), 'ask'),
+                        fixes: notesOf(checkOf(project, node.id), 'fix'),
+                        rail: Number(p.rij) || 0,
+                        slot: Number(p.plaats) || 0,
                         status,
                         date,
                         by,
@@ -121,24 +125,41 @@ export const ROW_FILTERS = {
     toTest: (row) => !row.feeder && row.status !== 'tested',
     tested: (row) => !row.feeder && row.status === 'tested',
     noCable: (row) => missingSpecs(row).length > 0,
-    toFix: (row) => !!row.check?.fix,
-    toAsk: (row) => !!row.check?.ask || row.stayedOn > 0 || row.added > 0,
+    toFix: (row) => row.fixes.length > 0,
+    toAsk: (row) => row.asks.length > 0 || row.stayedOn > 0 || row.added > 0,
 }
 
 /** Does a circuit match what was typed? Every word occurs in its name, letter, board, rooms, points or notes. */
 export const matchesRow = (row, search) => {
-    const text = [row.title, row.board, ...row.rooms, ...row.points.flatMap((point) => [point.name, point.typeName, point.controlledBy, ...point.plugged]), row.check?.sure, row.check?.ask, row.check?.fix]
+    const text = [row.title, row.board, ...row.rooms, ...row.points.flatMap((point) => [point.name, point.typeName, point.controlledBy, ...point.plugged]), row.check?.sure, ...row.asks.map((note) => note.text), ...row.fixes.map((note) => note.text)]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
     return search.toLowerCase().split(/\s+/).filter(Boolean).every((word) => text.includes(word))
 }
 
-/** The next circuit to test after this one: first on the same board, then the other boards; null when all are done. */
+/**
+ * Why a circuit is worth testing now, the best reason first: 'partly' (begun, or changed since: little is left), 'ask' (you wrote down a question
+ * about it), 'unknown' (nobody knows what it feeds), 'points' (it says something about many points at once).
+ */
+export const testReason = (row) => {
+    const seen = [...(row.check?.off || []), ...(row.check?.on || []), ...(row.check?.known || [])].length
+    if (row.points.length && seen) return 'partly'
+    if (row.asks.length) return 'ask'
+    return row.status === 'unknown' ? 'unknown' : 'points'
+}
+const REASONS = ['partly', 'ask', 'unknown', 'points']
+/**
+ * The most useful circuit to test after this one: first on the same board (you are standing there), then the other boards; by its reason, then
+ * the one with the most points, then the nearest one in the board. Null when all are done.
+ */
 export const nextToTest = (rows, afterId, boardIndex = rows.find((row) => row.id === afterId)?.page) => {
     const open = rows.filter(ROW_FILTERS.toTest).filter((row) => row.id !== afterId),
-        position = rows.findIndex((row) => row.id === afterId),
         onBoard = open.filter((row) => boardIndex == null || row.page === boardIndex),
-        later = onBoard.find((row) => rows.indexOf(row) > position)
-    return later || onBoard[0] || open[0] || null
+        order = new Map(rows.map((row, index) => [row, index])),
+        from = rows.findIndex((row) => row.id === afterId),
+        // from here on along the board, and then from its beginning
+        distance = (row) => (order.get(row) - from + rows.length) % rows.length,
+        rank = (row) => REASONS.indexOf(testReason(row))
+    return (onBoard.length ? onBoard : open).sort((a, b) => rank(a) - rank(b) || b.points.length - a.points.length || distance(a) - distance(b))[0] || null
 }

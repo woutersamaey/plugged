@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Small pieces of the pages about the circuits: how certain a circuit is, what hangs on it in a few words, and a piece of the plan with only
 // that circuit in sight.
-import {useMemo} from 'react'
+import {useMemo, useState} from 'react'
 import Icon from '../../components/Icon.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
+import {notesOf, withNote, withNoteChanged} from '../../model/checks.js'
 import {placeableNodes} from '../../model/project.js'
 import {counted} from '../../model/workText.js'
 import {planForPaper, SHEET_SIZES} from '../../model/planPaper.js'
@@ -47,6 +48,61 @@ export function StatusChip({row, withDate = false}) {
             {row.status !== 'assumed' && <Icon name={row.status === 'tested' ? 'check' : 'question'} size={13} />}
             {text}
         </span>
+    )
+}
+
+/** Where the breaker sits in the board: "rij 2, plaats 4"; '' when nobody wrote it down. */
+export const positionOf = (t, row) => [row.rail && t('circuits.rail', {number: row.rail}), row.slot && t('circuits.slot', {number: row.slot})].filter(Boolean).join(', ')
+
+/**
+ * The notes of one kind ('ask' or 'fix') of a circuit: each on its own line with a box to tick it off, and a line to add one. What is ticked off
+ * stays there for a look back, and can be put back.
+ */
+export function NoteList({id, row, kind, setProject, by}) {
+    const {t} = useTranslation(),
+        [text, setText] = useState(''),
+        [showDone, setShowDone] = useState(false),
+        all = notesOf(row.check, kind, true),
+        open = all.filter((note) => !note.done),
+        done = all.filter((note) => note.done),
+        add = () => {
+            if (text.trim()) setProject((current) => withNote(current, row.id, {kind, text, by, date: today()}))
+            setText('')
+        },
+        line = (note) => (
+            <li key={note.id} className={note.done ? 'done' : ''}>
+                <label>
+                    <input type="checkbox" checked={!!note.done} data-note={note.id} onChange={() => setProject((current) => withNoteChanged(current, row.id, note.id, {done: note.done ? '' : today()}))} />
+                    <span>{note.text}</span>
+                </label>
+                <button type="button" className="iconbtn small" title={t('circuits.noteRemove')} aria-label={t('circuits.noteRemove')} onClick={() => setProject((current) => withNoteChanged(current, row.id, note.id, {text: ''}))}>
+                    <Icon name="close" size={14} />
+                </button>
+            </li>
+        )
+    return (
+        <div className="notelist" id={id}>
+            <b>{t('circuits.' + kind)}</b>
+            {open.length > 0 && <ul>{open.map(line)}</ul>}
+            <form
+                className="noteadd"
+                onSubmit={(event) => {
+                    event.preventDefault()
+                    add()
+                }}
+            >
+                <input id={id + '-new'} type="text" value={text} placeholder={t('circuits.' + kind + 'Hint')} aria-label={t('circuits.' + kind)} onChange={(event) => setText(event.target.value)} onBlur={add} />
+                <button type="submit" className="btn small" disabled={!text.trim()}>
+                    {t('circuits.noteAdd')}
+                </button>
+            </form>
+            {done.length > 0 && (
+                <button id={id + '-done'} type="button" className="btn quiet small" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+                    {t('circuits.noteDone', {count: done.length})}
+                </button>
+            )}
+            {showDone && <ul>{done.map(line)}</ul>}
+        </div>
     )
 }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The circuits of an existing house as a list to work through: what is tested, the cables, and the jobs that are left.
-import {checkOf, withCertainty, withCheck, withoutGoneChecks, withTest} from '../../model/checks.js'
-import {circuitRows, matchesRow, nextToTest, pointsOf, ROW_FILTERS, testProgress} from '../../model/circuitRows.js'
+import {checkOf, withCertainty, withCheck, withNote, withoutGoneChecks, withTest} from '../../model/checks.js'
+import {circuitRows, matchesRow, nextToTest, pointsOf, ROW_FILTERS, testProgress, testReason} from '../../model/circuitRows.js'
 import {cableProblem, differentialRows, missingSpecs, proposedCable, withCircuitProperties, withDifferential} from '../../model/cables.js'
 import {jobsOf, nextJobs, readiness, workList} from '../../model/workList.js'
 import {verify} from '../../model/rules.js'
@@ -88,12 +88,20 @@ test('an emptied note leaves nothing behind, and the checks of a circuit that is
     expect(withoutGoneChecks(project)).toBe(project)
     expect(withoutGoneChecks(withCheck(project, 'weg', {ask: 'x'})).checks).toEqual({k1: {ask: 'wat nog?'}})
 })
-test('the next circuit to test: on on the same board, then the others', () => {
+test('the next circuit to test: the most useful one, first on the same board', () => {
+    const next = (project, after) => nextToTest(circuitRows(project), after)?.id,
+        reason = (project, id) => testReason(row(project, id))
+    // nobody knows what k3 feeds; the other two are drawn, k1 with the most points
+    expect(['k1', 'k2', 'k3'].map((id) => reason(house(), id))).toEqual(['points', 'points', 'unknown'])
+    expect(next(house(), 'k1')).toBe('k2')
+    const asked = withNote(house(), 'k2', {kind: 'ask', text: 'ook de trap?'}),
+        begun = withCheck(asked, 'k1', {status: 'assumed', off: ['s1']})
+    expect(next(asked, null)).toBe('k2')
+    expect(next(begun, null)).toBe('k1')
     let project = withCheck(house(), 'k2', {status: 'tested'})
-    expect(nextToTest(circuitRows(project), 'k1').id).toBe('k3')
-    expect(nextToTest(circuitRows(house()), 'k1').id).toBe('k2')
+    expect(next(project, 'k1')).toBe('k3')
     for (const id of ['k1', 'k3', 'k4']) project = withCheck(project, id, {status: 'tested'})
-    expect(nextToTest(circuitRows(project), 'k1')).toBeNull()
+    expect(next(project, 'k1')).toBeUndefined()
 })
 test('a cable goes with the breaker, the sockets and the poles; nothing without a rating', () => {
     const rows = circuitRows(house())
