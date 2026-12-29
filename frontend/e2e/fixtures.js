@@ -1,7 +1,7 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 // Shared fixtures of the end-to-end tests:
-//  - `backend`  the REST API of the application: an in-memory fake (default) or the real Spring Boot application (E2E_REAL_BACKEND=1).
+//  - `backend`  the REST API of the application: an in-memory fake (default) or the real server (E2E_REAL_BACKEND=1).
 //               Either way the browser is signed in: the fake says so, against the real application the tests sign in as the
 //               administrator (created on the first test of the run, with the address of plugged.admin.email of the test profile).
 //  - `request`  (real application) API calls of the tests themselves, signed in as that administrator and with the CSRF token.
@@ -31,7 +31,7 @@ export const fromMenu = async (page, id) => {
 export {REAL, testInfo}
 // the standard symbols of the backend catalog (generated from StandardSymbols.java), the same ones the unit tests use
 // the catalog that ships with the application (made with Beheer → Symbolen), as the stored copies of a new installation
-const standard = JSON.parse(readFileSync(fileURLToPath(new URL('../../backend/src/main/resources/catalog/standard-symbols.json', import.meta.url)), 'utf8')).map(
+const standard = JSON.parse(readFileSync(fileURLToPath(new URL('../../server/src/symbols/standard-symbols.json', import.meta.url)), 'utf8')).map(
     (symbol) => ({...symbol, v: 13, builtin: true, modified: false}),
 )
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -43,7 +43,7 @@ export const FAKE_USER = {id: 2, name: 'Test', surname: 'Gebruiker', email: 'tes
 export const ADMIN = {email: testInfo.contactEmail, name: 'E2E', surname: 'Beheerder', password: 'e2e-geheim-123'}
 const keyOf = (path) => decodeURIComponent(path.split('/').filter(Boolean)[2] ?? '')
 
-/** In-memory stand-in for the Spring Boot REST API (same URLs, status codes and bodies as the controllers). */
+/** In-memory stand-in for the REST API of the server (same URLs, status codes and bodies). */
 export class FakeBackend {
     fake = true
     projects = new Map()

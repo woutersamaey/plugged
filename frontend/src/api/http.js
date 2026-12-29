@@ -4,7 +4,7 @@ import {getLanguage} from '../i18n/translate.js'
 
 export const JSON_HEADERS = {'Content-Type': 'application/json'}
 
-// The backend hands out its CSRF token in this cookie; every request that changes something sends it back in the header (Spring Security).
+// The server hands out its CSRF token in this cookie; every request that changes something sends it back in the header.
 export const CSRF_COOKIE = 'XSRF-TOKEN'
 export const CSRF_HEADER = 'X-XSRF-TOKEN'
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])

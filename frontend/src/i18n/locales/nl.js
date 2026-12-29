@@ -3070,7 +3070,7 @@ export default {
         step1: 'Download de catalogus zoals deze installatie hem heeft.',
         download: 'standard-symbols.json downloaden',
         step2: 'Vervang er het bestand mee in de broncode:',
-        step3: 'Bouw en lever de nieuwe versie (mvn clean install); de tests controleren de catalogus.',
+        step3: 'Bouw en lever de nieuwe versie (docker compose up --build); de tests controleren de catalogus.',
         note: 'Bij de start neemt elke installatie de nieuwe tekeningen over voor de standaardsymbolen die niemand er aanpaste; aangepaste symbolen blijven zoals ze zijn.',
         downloaded: '{file} gedownload.',
         downloadFailed: 'Downloaden is niet gelukt.',

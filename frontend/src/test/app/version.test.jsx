@@ -1,6 +1,6 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// The version of Plugged: built in from backend/pom.xml, shown on the sign-in and Info pages, written in an exported project file and taken
+// The version of Plugged: built in from server/package.json, shown on the sign-in and Info pages, written in an exported project file and taken
 // out of it again when the file is opened.
 import {readFileSync} from 'node:fs'
 import {exportStamp, isNewerVersion, PLUGGED_VERSION} from '../../app/version.js'
@@ -10,9 +10,8 @@ import {render} from '@testing-library/react'
 import {I18nProvider} from '../../i18n/I18nProvider.jsx'
 import {getById} from '../utils.jsx'
 
-test('the version is the <version> of the project in backend/pom.xml', () => {
-    const pom = readFileSync('../backend/pom.xml', 'utf8') // the tests run in frontend/
-    expect(PLUGGED_VERSION).toBe(pom.match(/<artifactId>plugged<\/artifactId>[\s\S]*?<version>([^<]+)<\/version>/)[1])
+test('the version is the one of server/package.json', () => {
+    expect(PLUGGED_VERSION).toBe(JSON.parse(readFileSync('../server/package.json', 'utf8')).version) // the tests run in frontend/
     expect(PLUGGED_VERSION).toMatch(/^\d+\.\d+\.\d+$/)
 })
 

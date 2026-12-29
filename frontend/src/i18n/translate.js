@@ -27,7 +27,7 @@ const isSupported = (code) => Object.hasOwn(DICTIONARIES, code)
 
 const remember = (code) => {
     try {
-        localStorage.setItem(LANGUAGE_STORAGE_KEY, code)
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, code)
     } catch {
         // storage blocked: the choice lasts until the page is reloaded
     }
@@ -44,10 +44,10 @@ export const loadAllLanguages = () => Promise.all(Object.keys(DICTIONARIES).map(
 /** The language chosen earlier in this browser, else the first supported language of the browser (nl, fr, en), else English. */
 export const detectLanguage = () => {
     try {
-        const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+        const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
         if (isSupported(stored)) return stored
     } catch {
-        // storage blocked (private mode): fall back on the browser languages
+        // storage blocked (private mode), or no browser at all (the server uses the texts too): fall back on the languages below
     }
     const browserLanguages = typeof navigator === 'undefined' ? [] : [...(navigator.languages || []), navigator.language]
     const match = browserLanguages

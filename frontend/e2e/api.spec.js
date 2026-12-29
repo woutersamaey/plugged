@@ -1,11 +1,11 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// Contract of the REST API of the Spring Boot backend. These only make sense against the real application, so they run with
+// Contract of the REST API of the server. These only make sense against the real application, so they run with
 // E2E_REAL_BACKEND=1 or `npm run e2e:all` (the other end-to-end tests then run against the same backend through the browser).
 import {test, expect, REAL} from './fixtures.js'
 import {project} from './data.js'
 
-test.skip(!REAL, 'needs the real Spring Boot backend (E2E_REAL_BACKEND=1)')
+test.skip(!REAL, 'needs the real server (E2E_REAL_BACKEND=1)')
 const json = {'Content-Type': 'application/json'}
 
 test.describe('/api/projects', () => {

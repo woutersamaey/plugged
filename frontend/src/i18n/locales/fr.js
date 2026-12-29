@@ -3066,7 +3066,7 @@ export default {
         step1: 'Téléchargez le catalogue tel que cette installation l’a.',
         download: 'Télécharger standard-symbols.json',
         step2: 'Remplacez-en le fichier dans le code source :',
-        step3: 'Construisez et livrez la nouvelle version (mvn clean install) ; les tests vérifient le catalogue.',
+        step3: 'Construisez et livrez la nouvelle version (docker compose up --build) ; les tests vérifient le catalogue.',
         note: 'Au démarrage, chaque installation reprend les nouveaux dessins pour les symboles standard que personne n’a modifiés ; les symboles modifiés restent tels quels.',
         downloaded: '{file} téléchargé.',
         downloadFailed: 'Le téléchargement n’a pas réussi.',

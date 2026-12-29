@@ -1,7 +1,7 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 // Account → Symbolen (administrators only): the standard symbols for the next release. The catalog that ships with the application is the file
-// backend/src/main/resources/catalog/standard-symbols.json; this panel downloads it as this installation has it (with the drawings
+// server/src/symbols/standard-symbols.json; this panel downloads it as this installation has it (with the drawings
 // chosen with "make standard" in the Componenten tab) and shows what it would change.
 import {useCallback, useEffect, useState} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
@@ -10,7 +10,7 @@ import {symbolName} from '../../symbols/symbolLibrary.js'
 import Icon from '../../components/Icon.jsx'
 
 export const CATALOG_FILE = 'standard-symbols.json'
-export const CATALOG_PATH = 'backend/src/main/resources/catalog/' + CATALOG_FILE
+export const CATALOG_PATH = 'server/src/symbols/' + CATALOG_FILE
 
 /** Starts the download of `content` as the catalog file. */
 const saveFile = (content) => {

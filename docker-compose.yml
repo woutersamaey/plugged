@@ -12,7 +12,7 @@ services:
       # the address AI assistants connect to (Account › AI-assistent), e.g. https://plugged.example.be; empty = the address of the request
       PLUGGED_PUBLIC_URL: ${PLUGGED_PUBLIC_URL:-}
       # behind a reverse proxy that terminates HTTPS on the same Docker network, the X-Forwarded-* headers of the proxy are trusted
-      # (PLUGGED_FORWARD_HEADERS=native, the default), so cookies get the Secure flag. See README for the other settings.
+      # (the default; PLUGGED_FORWARD_HEADERS=none turns it off), so cookies get the Secure flag. See README for the other settings.
     volumes:
       - plugged-data:/data
     restart: unless-stopped

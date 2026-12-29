@@ -1,33 +1,46 @@
 # syntax=docker/dockerfile:1
 
-# ---- Build: Maven builds the React frontend (frontend-maven-plugin) and the Spring Boot jar ----
-FROM maven:3.9-eclipse-temurin-25 AS build
-# the Node that the build downloads (26) needs libatomic, which the Maven image does not have
-RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
+# ---- The pages: Vite builds the editor into server/web ----
+FROM node:26-slim AS pages
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY server/package.json ../server/package.json
+COPY frontend/ ./
+RUN npm run build
+
+# ---- The packages of the server, without those for development ----
+FROM node:26-slim AS packages
 WORKDIR /build
-COPY frontend frontend
-COPY backend backend
-# Set --build-arg RUN_TESTS=true to run the backend and frontend tests during the image build.
-ARG RUN_TESTS=false
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp -f backend/pom.xml clean package -DskipTests=$([ "$RUN_TESTS" = "true" ] && echo false || echo true)
+COPY server/package.json server/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # ---- Runtime ----
-FROM eclipse-temurin:25-jre
-# the version of backend/pom.xml, passed by docker-build.sh (docker inspect shows it)
+FROM node:26-slim
 ARG VERSION=unknown
 LABEL org.opencontainers.image.title="Plugged" \
       org.opencontainers.image.version="$VERSION" \
-      org.opencontainers.image.source="https://github.com/Jerry911/plugged"
+      org.opencontainers.image.source="https://github.com/woutersamaey/plugged"
 RUN useradd --system --uid 10001 --create-home plugged \
     && mkdir /data && chown plugged:plugged /data
-WORKDIR /app
-COPY --from=build /build/backend/target/plugged-*.jar /app/app.jar
-ENV SPRING_DATASOURCE_URL=jdbc:h2:file:/data/plugged \
-    PORT=8080 \
-    JAVA_OPTS=""
+WORKDIR /app/server
+COPY --from=packages /build/node_modules ./node_modules
+COPY server/package.json ./
+COPY server/src ./src
+# the server follows the same rules as the editor: it runs the same model
+COPY frontend/src/app/projectDocument.js /app/frontend/src/app/projectDocument.js
+COPY frontend/src/i18n /app/frontend/src/i18n
+COPY frontend/src/model /app/frontend/src/model
+COPY frontend/src/symbols /app/frontend/src/symbols
+COPY frontend/package.json /app/frontend/package.json
+COPY --from=pages /build/frontend/node_modules/pako /app/frontend/node_modules/pako
+COPY --from=pages /build/server/web ./web
+ENV NODE_ENV=production \
+    PLUGGED_DATABASE=/data/plugged.db \
+    PORT=8080
 USER plugged
 VOLUME /data
-# the app listens on $PORT (default 8080); publish it with -p <host>:<PORT>
+# the server listens on $PORT (default 8080); publish it with -p <host>:<PORT>
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/info').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node", "src/main.js"]

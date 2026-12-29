@@ -849,6 +849,7 @@ test('shows that the symbols are loading', async () => {
     render(<App />)
     // first the session is checked (mocked above), then the symbols load
     await waitFor(() => expect(getById('library-loading')).toHaveTextContent(t('app.loadingSymbols')))
+    await waitFor(() => expect(done).toBeTypeOf('function'))
     await act(async () => done({ok: false}))
 })
 

@@ -1,6 +1,6 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// The version of Plugged: the <version> in backend/pom.xml, built in by vite.config.js. Shown next to the name on the sign-in and Info pages,
+// The version of Plugged: the `version` of server/package.json, built in by vite.config.js. Shown next to the name on the sign-in and Info pages,
 // and written in every exported project file (`plugged.version`), so a file says which Plugged made it.
 /* global __PLUGGED_VERSION__ */
 export const PLUGGED_VERSION = typeof __PLUGGED_VERSION__ === 'string' ? __PLUGGED_VERSION__ : 'dev'

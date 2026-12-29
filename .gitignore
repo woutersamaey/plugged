@@ -1,14 +1,7 @@
 /.idea/
 node_modules/
 dist/
-target/
 data/
 .env
 *.log
-/backend/logs/
-/frontend/node/
-/backend/src/main/resources/static/
 /frontend/.env.local
-/backend/config/
-# personal development settings (e.g. your own admin address); copy application-dev.properties.example to start one
-/backend/src/main/resources/application-dev.properties

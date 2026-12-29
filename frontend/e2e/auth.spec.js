@@ -1,10 +1,10 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 // Accounts against the real application: registering, waiting for approval, the administrator approving, signing in and out.
-// The administrator itself is created by the fixtures (first start) with the address of plugged.admin.email of the test profile.
+// The administrator itself is created by the fixtures (first start) with the address of TEST_SETTINGS in mode.js.
 import {test, expect, REAL, t, ADMIN, tourKey, fromMenu} from './fixtures.js'
 
-test.skip(!REAL, 'needs the real Spring Boot backend (E2E_REAL_BACKEND=1)')
+test.skip(!REAL, 'needs the real server (E2E_REAL_BACKEND=1)')
 
 const uniqueEmail = () => `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.be`
 

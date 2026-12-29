@@ -3065,7 +3065,7 @@ export default {
         step1: 'Download the catalog as this installation has it.',
         download: 'Download standard-symbols.json',
         step2: 'Replace this file in the source code with it:',
-        step3: 'Build and ship the new version (mvn clean install); the tests check the catalog.',
+        step3: 'Build and ship the new version (docker compose up --build); the tests check the catalog.',
         note: 'On start, every installation takes over the new drawings for the standard symbols nobody edited; edited symbols stay as they are.',
         downloaded: '{file} downloaded.',
         downloadFailed: 'The download did not work.',
