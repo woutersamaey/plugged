@@ -13,8 +13,11 @@ import {symbolName, typeOf} from '../symbols/symbolLibrary.js'
 const BOARD_TYPES = new Set(['bord', 'subbord']),
     PLACEHOLDERS = new Set(['vrij', 'leeg'])
 
-/** Does this circuit only feed another board or other circuits? Then nothing can be tested on it: that happens on the circuits behind it. */
-export const isFeeder = (circuit) => flatten(circuit.children).some((node) => node.type === 'kring' || BOARD_TYPES.has(node.type))
+/**
+ * Does this circuit only feed another board or other circuits? Then nothing can be tested on it: that happens on the circuits behind it. One
+ * with sockets or lamps of its own as well is tested like any other. `points`: pointsOf(project, circuit).
+ */
+export const isFeeder = (circuit, points = []) => !points.length && flatten(circuit.children).some((node) => node.type === 'kring' || BOARD_TYPES.has(node.type))
 
 /**
  * What loses its power when the breaker goes off, as somebody sees it in the house: every socket (with what is plugged into it), every lamp and
@@ -70,7 +73,7 @@ export const circuitRows = (project) => {
                         title: [letter, name].filter(Boolean).join(' · '),
                         page: index,
                         board: page.name,
-                        feeder: isFeeder(node),
+                        feeder: isFeeder(node, points),
                         points,
                         rooms: [...new Set(points.flatMap((point) => point.places.map((place) => place.room)).filter(Boolean))],
                         placed: points.filter((point) => point.places.length).length,

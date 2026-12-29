@@ -72,6 +72,8 @@ export const mergeProjects = (base, mine, theirs, choices = {}) => {
             const value = merge(before[key], own[key], other[key], [...path, key])
             if (value !== undefined) result[key] = value
         }
+        // a test (project.checks) in which one saw a point go off and the other saw it stay on: it is not certain, so it stayed on
+        if (path[0] === 'checks' && path.length === 2 && result.off && result.on) result.off = result.off.filter((id) => !result.on.includes(id))
         return result
     }
     const mergeElement = (was, own, other, path) => {

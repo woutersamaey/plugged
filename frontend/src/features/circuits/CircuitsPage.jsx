@@ -29,7 +29,7 @@ function CircuitRow({row, chosen, onChoose}) {
             </span>
             <span className="circuit-marks">
                 {row.check?.fix && <Icon name="tools" size={16} label={t('circuits.toFix')} />}
-                {(row.check?.ask || row.stayedOn > 0) && <Icon name="question" size={16} label={t('circuits.toAsk')} />}
+                {(row.check?.ask || row.stayedOn > 0 || row.added > 0) && <Icon name="question" size={16} label={t('circuits.toAsk')} />}
             </span>
             <StatusChip row={row} />
             <Icon name="chevronRight" size={16} className="faint" />

@@ -3146,8 +3146,10 @@ export default {
             tested: '{tested} van {total} kringen getest',
             errors: 'Fouten: {count}',
             warnings: 'Waarschuwingen: {count}',
-            allClear: 'Alle kringen zijn getest en Controleer vindt geen fouten.',
+            jobs: 'Klussen: {count}',
+            allClear: 'Alle kringen zijn getest en er staan geen klussen meer open.',
             goCircuits: 'Naar Kringen',
+            goHome: 'Naar Overzicht',
             goVerify: 'Open Controleer',
         },
         footer: {

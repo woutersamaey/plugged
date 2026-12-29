@@ -494,7 +494,7 @@ export function verify(project, {disabled} = {}) {
     // A circuit without a cable of its own, directly under another circuit (AC → AC1, Z → ZA: a second breaker in series), runs on the
     // cable of that circuit: the type, the number of conductors and the installation method are taken from the nearest circuit above
     // that states a cable. This stops at a board: a circuit behind a board starts a new cable.
-    const cableOf = (circuit) => circuit.p?.kabel ?? circuit.info ?? '',
+    const cableOf = (circuit) => circuit.p?.kabel || circuit.info || '',
         statesCable = (circuit) => !!cableTypeOf(cableOf(circuit)) || hasConductorCount(cableOf(circuit))
     const cableSource = (node, ancestors) => {
         if (statesCable(node)) return node
@@ -586,7 +586,7 @@ export function verify(project, {disabled} = {}) {
             countOf = (element) => Number(element.p?.aantal) || 1,
             // the cable section of a circuit in series behind another circuit (no cable of its own) is that of the circuit above it
             amp = ratingOf(node),
-            {mm2: ownSection} = parseSpecs(node.info),
+            {mm2: ownSection} = parseSpecs(cableOf(node)),
             mm2 = ownSection ?? parseSpecs(cableOf(cableSource(node, ancestors))).mm2,
             ownElements = ownElementsOf(node.children), // only what this circuit feeds itself, not what hangs behind a nested breaker/differential/sub board
             consumers = ownElements.filter((element) => !passesOn(element)),

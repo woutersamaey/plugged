@@ -48,7 +48,7 @@ const labelsFileName = (project, prefix) =>
 
 /**
  * Props: {project, setProject, issues, narrow, restricted, target, onNavigate, onStatus, onSave, userName, onFooter, onPdf, onPrint, onQr, readiness}.
- * `readiness = {tested, total, errors, warnings}` is optional; the "Nog openstaand" step is shown only when provided.
+ * `readiness = {tested, total, errors, warnings, open}` (model/workList.js) is optional; the "Nog openstaand" step is shown only when provided.
  */
 export default function InspectionPage({
     project,
@@ -120,14 +120,15 @@ export default function InspectionPage({
         hasInvalidLabels = proposal.entries.some((entry) => entry.invalid)
 
     // Step statuses: 'done' | 'todo' | 'attention'
-    const openDone = readiness ? (readiness.total === 0 || readiness.tested >= readiness.total) && (restricted || readiness.errors === 0) : true,
+    // (nothing drawn yet is not ready either)
+    const openDone = readiness ? readiness.total > 0 && readiness.tested >= readiness.total && (restricted || (readiness.errors === 0 && !readiness.open)) : true,
         openAttention = readiness ? !restricted && readiness.errors > 0 : false,
         lettersDone = proposal.total > 0 && proposal.assignedCount === 0 && proposal.duplicates.length === 0 && !hasInvalidLabels,
         lettersAttention = proposal.duplicates.length > 0 || hasInvalidLabels,
         footerDone = missingFooter.length === 0,
         measurementsDone = missingMeasurements.length === 0 && !earthTooHigh && !earthHighNeedsDiffs,
         measurementsAttention = earthTooHigh || earthHighNeedsDiffs,
-        labelsDone = totalCircuits > 0 && unlabeledCircuits === 0
+        labelsDone = totalCircuits > 0 && lettersDone
 
     const steps = [
         ...(readiness
@@ -237,6 +238,11 @@ export default function InspectionPage({
                                         <Icon name="error" size={13} /> {t('inspection.open.errors', {count: readiness.errors})}
                                     </span>
                                 )}
+                                {!restricted && readiness.open > 0 && (
+                                    <span id="inspect-open-jobs" className="chip assumed num">
+                                        {t('inspection.open.jobs', {count: readiness.open})}
+                                    </span>
+                                )}
                                 {!restricted && readiness.warnings > 0 && (
                                     <span id="inspect-open-warnings" className="chip assumed num">
                                         <Icon name="warning" size={13} /> {t('inspection.open.warnings', {count: readiness.warnings})}
@@ -253,6 +259,11 @@ export default function InspectionPage({
                             >
                                 <Icon name="list" size={16} /> {t('inspection.open.goCircuits')}
                             </button>
+                            {!restricted && readiness.open > 0 && (
+                                <button id="inspect-goto-home" type="button" className="btn" onClick={() => onNavigate?.({to: 'home'})}>
+                                    <Icon name="home" size={16} /> {t('inspection.open.goHome')}
+                                </button>
+                            )}
                             {!restricted && (
                                 <button id="inspect-goto-verify" type="button" className="btn" onClick={() => onNavigate?.({to: 'verify'})}>
                                     <Icon name="verify" size={16} /> {t('inspection.open.goVerify')}

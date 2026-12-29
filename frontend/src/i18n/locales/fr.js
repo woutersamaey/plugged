@@ -3536,8 +3536,10 @@ export default {
             tested: '{tested} circuit(s) sur {total} testé(s)',
             errors: 'Erreurs : {count}',
             warnings: 'Avertissements : {count}',
-            allClear: 'Tous les circuits sont testés et Vérifier ne trouve aucune erreur.',
+            jobs: 'Travaux : {count}',
+            allClear: 'Tous les circuits sont testés et il ne reste aucun travail.',
             goCircuits: 'Vers Circuits',
+            goHome: "Vers l'aperçu",
             goVerify: 'Ouvrir Vérifier',
         },
         footer: {

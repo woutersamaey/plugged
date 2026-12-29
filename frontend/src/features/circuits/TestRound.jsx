@@ -172,7 +172,7 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
         finished = row.status === TESTED,
         // (a point that went to another circuit since is no longer looked at here)
         here = (ids) => new Set((ids || []).filter((id) => numbers.has(id))),
-        off = finished && !row.check?.off?.length ? new Set(numbers.keys()) : here(row.check?.off),
+        off = finished && !row.check?.off?.length ? new Set(numbers.keys()) : here([...(row.check?.off || []), ...(row.check?.known || [])]),
         on = here(row.check?.on),
         open = row.points.filter((point) => !off.has(point.id) && !on.has(point.id)),
         next = nextToTest(rows, row.id),
@@ -191,6 +191,7 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                     empty: false,
                     off: [...without(check.off), ...(wanted === 'off' ? [id] : [])],
                     on: [...without(check.on), ...(wanted === 'on' ? [id] : [])],
+                    known: without(check.known),
                 })
             })
         },
@@ -281,7 +282,7 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
             <div className="testactions">
                 {finished ? (
                     <>
-                        <button id="test-again" type="button" className="btn" onClick={() => setProject((current) => withCheck(current, row.id, {status: ASSUMED, off: [], on: [], empty: false, date: '', by: ''}))}>
+                        <button id="test-again" type="button" className="btn" onClick={() => setProject((current) => withCheck(current, row.id, {status: ASSUMED, off: [], on: [], known: [], empty: false, date: '', by: ''}))}>
                             <Icon name="refresh" /> {t('circuits.testAgain')}
                         </button>
                         <button id="test-next" type="button" className="btn go big" onClick={goOn}>

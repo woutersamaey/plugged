@@ -158,3 +158,10 @@ test('whatever two people do, nothing is there twice and nothing gets lost that 
         project.sit[0].items.filter((item) => item.node).forEach((item) => expect(ids.has(item.node)).toBe(true))
     }
 })
+test('one saw a point go off, the other saw it stay on: it stayed on, so the circuit is not certain', () => {
+    const base = start(),
+        mine = {...base, checks: {k1: {status: 'assumed', off: ['s1', 's2'], on: []}}},
+        theirs = {...base, checks: {k1: {status: 'assumed', off: ['s1'], on: ['s2']}}},
+        {project} = mergeProjects(base, mine, theirs)
+    expect(project.checks.k1).toMatchObject({off: ['s1'], on: ['s2']})
+})

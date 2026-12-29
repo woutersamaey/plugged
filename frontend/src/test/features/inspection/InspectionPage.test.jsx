@@ -108,3 +108,15 @@ test('target.section scrolls to the matching step', () => {
     expect(scrollIntoView).toHaveBeenCalled()
     expect(getById('inspect-measurements')).toHaveClass('focused')
 })
+test('the first step is only done when everything is tested and no job is left; nothing drawn is not ready', () => {
+    const page = (readiness) => <InspectionPage project={sampleProject()} setProject={vi.fn()} onNavigate={vi.fn()} readiness={readiness} />,
+        done = {tested: 3, total: 3, errors: 0, warnings: 0, open: 0},
+        {rerender} = render(page(done)),
+        isDone = () => !!getById('inspect-open').querySelector('.inspect-num.done')
+    expect(isDone()).toBe(true)
+    rerender(page({...done, open: 2}))
+    expect(isDone()).toBe(false)
+    expect(getById('inspect-open-jobs')).toHaveTextContent('2')
+    rerender(page({...done, tested: 0, total: 0}))
+    expect(isDone()).toBe(false)
+})

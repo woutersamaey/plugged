@@ -6,7 +6,7 @@ import Icon from '../../components/Icon.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {CABLE_PLACEMENTS, hasPlacement, placementLabel} from '../../model/boardLayout.js'
 import {cableProblem, largestBreaker, proposedCable, readBreaker, withCircuitProperties} from '../../model/cables.js'
-import {ASSUMED, TESTED, withCheck} from '../../model/checks.js'
+import {ASSUMED, TESTED, withCertainty, withCheck} from '../../model/checks.js'
 import {CABLES} from '../../model/generateOneWire.js'
 import {withoutPoint} from '../../model/testRound.js'
 import {breakerOf, KIND_ICONS, plainType, StatusChip, today} from './parts.jsx'
@@ -111,6 +111,7 @@ export default function CircuitDetail({project, setProject, row, issues, onNavig
         remarks = issues.filter((issue) => ids.has(issue.nodeId)),
         change = (patch) => setProject((current) => withCircuitProperties(current, [row.id], patch)),
         note = (patch) => setProject((current) => withCheck(current, row.id, patch)),
+        sureAlready = () => setProject((current) => withCertainty(current, row.id, {pointIds: row.points.map((point) => point.id), date: today(), by: userName})),
         kept = new Set(row.check?.on || []),
         sheet = row.points.flatMap((point) => point.places)[0]?.page,
         rooms = new Map()
@@ -215,11 +216,11 @@ export default function CircuitDetail({project, setProject, row, issues, onNavig
             {!row.feeder && (
                 <section className="stack byhand">
                     {row.status === TESTED ? (
-                        <button id="circuit-not-sure" type="button" className="btn quiet" onClick={() => note({status: ASSUMED, date: '', by: ''})}>
+                        <button id="circuit-not-sure" type="button" className="btn quiet" onClick={() => note({status: ASSUMED, date: '', by: '', known: []})}>
                             {t('circuits.notSure')}
                         </button>
                     ) : (
-                        <button id="circuit-sure-already" type="button" className="btn quiet" title={t('circuits.sureAlreadyTitle')} onClick={() => note({status: TESTED, date: today(), by: userName, off: [], on: []})}>
+                        <button id="circuit-sure-already" type="button" className="btn quiet" title={t('circuits.sureAlreadyTitle')} onClick={sureAlready}>
                             <Icon name="check" /> {t('circuits.sureAlready')}
                         </button>
                     )}

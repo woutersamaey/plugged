@@ -56,10 +56,11 @@ export const cableProblem = (row, cable = row.cable) => {
 
 /** What the schema still has to say about a circuit (AREI 3.1.2.2 a): its breaker, the cable with its type, conductors and section, and how it is placed. */
 export const missingSpecs = (row) => {
-    // a circuit in series behind another one goes on in the cable of that one
-    if (row.behind && !row.cable) return []
+    const breaker = !row.unprotected && !Number(row.amp) ? ['breaker'] : []
+    // a circuit in series behind another one goes on in the cable of that one; its breaker is its own
+    if (row.behind && !row.cable) return breaker
     return [
-        ...(!row.unprotected && !Number(row.amp) ? ['breaker'] : []),
+        ...breaker,
         ...(!row.cable || !cableTypeOf(row.cable) || !hasConductorCount(row.cable) || parseSpecs(row.cable).mm2 == null ? ['cable'] : []),
         ...(row.placement ? [] : ['placement']),
     ]

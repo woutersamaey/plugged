@@ -64,6 +64,11 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ### Fixed
 
+- *Kringen*: a circuit no longer counts as tested when something is drawn on it that nobody saw going off, also after *Ik ben hier al zeker van*. What was tested before stays, so only the new point is left. A circuit with sockets of its own and another circuit behind it can be tested.
+- A project shared with a group you are in is saved by itself too, so what somebody else in the house taps in a test round is not only on his phone. Not for a teacher or an administrator who only looks at it.
+- *Naar keuring*: the first step is only done when no job is left on *Overzicht*, and not while nothing is drawn yet.
+- Controleer reads the cable of a circuit from its properties, also when its text on the schema does not say it.
+- Two devices that disagree whether a point kept its power: the circuit stays untested.
 - Development: `DEV_PORT` and `BACKEND_PORT` (environment or `frontend/.env.local`) work again for `npm run dev`, as the README says.
 - *Eendraadschema maken* links the board symbol on the plan to the board of the eendraadschema. It stayed a loose symbol, so *Controleer* and the list *Nergens geplaatst* said the board was not on the situatieschema (also on a plan an AI assistant drew).
 - PDF of the schema (also through the QR code): *Δ30mA*, *Ω* and the arrows of *vervolg op blad 2 →* came out as other characters, and letters such as *ğ* or *ł* in a name too. The PDF now has a font of its own (Arimo), in the title block as well, and centred texts stand where they stand on the screen.

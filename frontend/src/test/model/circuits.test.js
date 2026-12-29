@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The circuits of an existing house as a list to work through: what is tested, the cables, and the jobs that are left.
-import {checkOf, withCheck, withoutGoneChecks, withTest} from '../../model/checks.js'
+import {checkOf, withCertainty, withCheck, withoutGoneChecks, withTest} from '../../model/checks.js'
 import {circuitRows, matchesRow, nextToTest, pointsOf, ROW_FILTERS, testProgress} from '../../model/circuitRows.js'
-import {cableProblem, differentialRows, proposedCable, withCircuitProperties, withDifferential} from '../../model/cables.js'
+import {cableProblem, differentialRows, missingSpecs, proposedCable, withCircuitProperties, withDifferential} from '../../model/cables.js'
 import {jobsOf, nextJobs, readiness, workList} from '../../model/workList.js'
 import {verify} from '../../model/rules.js'
-import {findNode} from '../../model/tree.js'
+import {withNewPoint} from '../../model/testRound.js'
+import {findNode, updateNode} from '../../model/tree.js'
 import {baseProject, node} from '../utils.jsx'
 
 const sym = (id, x, extra) => ({id, kind: 'sym', x, y: 50, r: 0, s: 7, ...extra})
@@ -70,11 +71,13 @@ test('a test: everything went off is tested, with the date; something that staye
     // told by the user, without a list
     expect(row(withCheck(project, 'k1', {status: 'tested', date: '2026-12-28'}), 'k1')).toMatchObject({status: 'tested', added: 0})
 })
-test('a socket drawn after the test is counted; more new than seen is no longer tested', () => {
+test('a socket drawn after the test: no longer tested, until that one is seen too', () => {
     let project = withTest(house(), 'k1', {pointIds: ['s1', 's2'], off: ['s1', 's2'], date: '2026-12-28'})
     const add = (id) => (project = {...project, een: [{...project.een[0], tree: JSON.parse(JSON.stringify(project.een[0].tree).replace('{"id":"s2"', '{"id":"' + id + '","type":"stopcontact","label":"","info":"","children":[]},{"id":"s2"'))}, project.een[1]]})
     add('n1')
-    expect(row(project, 'k1')).toMatchObject({status: 'tested', added: 1})
+    expect(row(project, 'k1')).toMatchObject({status: 'assumed', added: 1})
+    // what was seen before stays: only the new one is left to test
+    expect(row(withTest(project, 'k1', {pointIds: ['s1', 'n1', 's2'], off: [...checkOf(project, 'k1').off, 'n1'], date: '2026-12-29'}), 'k1')).toMatchObject({status: 'tested', added: 0})
     add('n2')
     add('n3')
     expect(row(project, 'k1')).toMatchObject({status: 'assumed', added: 3})
@@ -140,4 +143,23 @@ test('what to go on with: the board that was begun, and the cables at the desk',
     expect(nextJobs(jobs, rows).desk).toBeTruthy()
     expect(readiness(rows, issues)).toMatchObject({tested: 1, total: 4})
     expect(nextJobs([], [])).toEqual({house: null, desk: null})
+})
+test('sure without a test: what is drawn then is certain, what is drawn later is not', () => {
+    const sure = withCertainty(house(), 'k1', {pointIds: ['s1', 's2'], date: '2026-12-29', by: 'Jan'})
+    expect(row(sure, 'k1')).toMatchObject({status: 'tested', added: 0, by: 'Jan'})
+    const later = withNewPoint(sure, 'k1', 'stopcontact_pekid', 'nieuw').project
+    expect(row(later, 'k1')).toMatchObject({status: 'assumed', added: 1})
+})
+test('a circuit with sockets of its own and another circuit behind it is tested like any other', () => {
+    const project = house(),
+        behind = {id: 'k9', type: 'kring', label: '', info: '', p: {tekst: 'erachter', amp: '', kabel: ''}, children: [{id: 's9', type: 'stopcontact', label: '', info: '', children: []}]},
+        both = {...project, een: project.een.map((page) => ({...page, tree: updateNode(page.tree, 'k1', (node) => ({...node, children: [...node.children, behind]}))}))}
+    expect(row(both, 'k1')).toMatchObject({feeder: false})
+    expect(row(both, 'k1').points.map((point) => point.id)).toEqual(['s1', 's2'])
+    // the one behind it goes on in its cable, but its breaker is its own
+    expect(missingSpecs({...row(both, 'k9'), behind: 'k1'})).toEqual(['breaker'])
+})
+test('ready for the inspection: not while there are jobs left', () => {
+    const jobs = [{group: 'look'}, {group: 'fix'}, {group: 'last'}, {group: 'tips'}]
+    expect(readiness([], [], jobs).open).toBe(2)
 })

@@ -3141,8 +3141,10 @@ export default {
             tested: '{tested} of {total} circuits tested',
             errors: 'Errors: {count}',
             warnings: 'Warnings: {count}',
-            allClear: 'All circuits are tested and Check finds no errors.',
+            jobs: 'Jobs: {count}',
+            allClear: 'All circuits are tested and no jobs are left.',
             goCircuits: 'Go to Circuits',
+            goHome: 'Go to Overview',
             goVerify: 'Open Check',
         },
         footer: {
