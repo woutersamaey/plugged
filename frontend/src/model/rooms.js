@@ -141,10 +141,15 @@ const SAME_SIZE = 0.9
 export const formatArea = (squareMetres, locale = 'nl') =>
     squareMetres.toLocaleString(locale === 'en' ? 'en-GB' : locale + '-BE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' m²'
 
+// on which side of the line a-b lies c, and do a-b and c-d cross?
+const side = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+const cross = (a, b, c, d) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
+
 /**
  * The room each symbol of the situatieschema stands in, by its name: Map(item id → name). A room is named by a text inside it (one that
  * shows the area first, otherwise the biggest). An open space (kitchen, dining and living room without a wall between them) has several names
- * of about the same size: there it is the nearest one. A symbol outside every room, or in a room without a name, is not in the map.
+ * of about the same size: there it is the nearest one. A room that is open to the next one (no door drawn in the opening) has its own name whatever its
+ * size: a wall stands between the names, and a symbol belongs to a name on its own side of the walls. A symbol outside every room, or in a room without a name, is not in the map.
  */
 export const itemRooms = (project) => {
     const rooms = new Map()
@@ -152,7 +157,10 @@ export const itemRooms = (project) => {
         const texts = (page.items || []).filter((item) => item.kind === 'text' && String(item.txt || '').trim())
         if (!texts.length) return
         const faces = roomFaces(page.walls || []),
-            names = new Map()
+            names = new Map(),
+            pieces = (page.walls || []).flatMap(straightPieces),
+            // is there a wall on the straight line between two places?
+            walled = (from, to) => pieces.some(({x1, y1, x2, y2}) => cross(from, to, {x: x1, y: y1}, {x: x2, y: y2}))
         texts
             .slice()
             .sort((a, b) => (b.area ? 1 : 0) - (a.area ? 1 : 0) || (b.s || 0) - (a.s || 0))
@@ -160,10 +168,12 @@ export const itemRooms = (project) => {
                 const middle = {x: text.x + (String(text.txt).length * (text.s || 4) * 0.55) / 2, y: text.y - (text.s || 4) / 3},
                     face = roomAt(faces, middle),
                     first = names.get(face)?.[0]
-                if (!face || (first && (!!first.area !== !!text.area || (text.s || 4) < first.size * SAME_SIZE))) return
+                // (a remark such as 'bed' has no wall between it and the name of its room)
+                if (!face || (first && (!!first.area !== !!text.area || (text.s || 4) < first.size * SAME_SIZE) && !names.get(face).every((name) => walled(middle, name)))) return
                 names.set(face, [...(names.get(face) || []), {...middle, name: String(text.txt).trim(), area: !!text.area, size: text.s || 4}])
             })
-        const nearest = (candidates, item) => candidates.reduce((best, name) => (Math.hypot(name.x - item.x, name.y - item.y) < Math.hypot(best.x - item.x, best.y - item.y) ? name : best)).name
+        const nearest = (candidates, item) =>
+            candidates.map((name) => ({name: name.name, walled: candidates.length > 1 && walled(item, name), distance: Math.hypot(name.x - item.x, name.y - item.y)})).sort((a, b) => a.walled - b.walled || a.distance - b.distance)[0].name
         ;(page.items || [])
             .filter((item) => item.kind === 'sym')
             .forEach((item) => {

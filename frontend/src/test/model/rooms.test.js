@@ -51,3 +51,12 @@ test('a symbol stands in the room whose name is written in it; a new circuit is 
     expect(circuit.p.tekst).toBe('Keuken, Berging')
     expect(circuitRoomNames(made, circuit)).toBe('Keuken, Berging')
 })
+
+test('two rooms with an opening without a door between them keep their own names, whatever their size; a remark names nothing', () => {
+    // a bedroom (0..60 high) above a bathroom (60..100), with an opening of 20 mm in the wall between them
+    const walls = [wall(0, 0, 100, 0), wall(100, 0, 100, 100), wall(100, 100, 0, 100), wall(0, 100, 0, 0), wall(0, 60, 40, 60), wall(60, 60, 100, 60)],
+        text = (id, txt, x, y, s) => ({id, kind: 'text', txt, x, y, s, r: 0}),
+        symbol = (id, x, y) => ({id, kind: 'sym', type: 'stopcontact', x, y, r: 0, s: 5}),
+        items = [text('t1', 'Slaapkamer', 65, 40, 3), text('t2', 'Badkamer', 70, 85, 2.5), text('t3', 'bed', 80, 20, 2.2), symbol('bij de deur', 90, 56), symbol('lavabo', 90, 64), symbol('douche', 8, 66), symbol('bed', 85, 20)]
+    expect(Object.fromEntries(itemRooms({...baseProject(), sit: [{id: 'p', name: 'Gelijkvloers', walls, items}]}))).toEqual({'bij de deur': 'Slaapkamer', lavabo: 'Badkamer', douche: 'Badkamer', bed: 'Slaapkamer'})
+})
