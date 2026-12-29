@@ -216,6 +216,9 @@ export function boardLabels(project) {
                     naam: circuitDisplayName(project, circuit),
                     ampère: circuitAmps(circuit),
                     plaats: circuitRoomNames(project, circuit),
+                    // where its breaker sits in the board
+                    rij: Number(circuit.p?.rij) || '',
+                    positie: Number(circuit.p?.plaats) || '',
                 })),
             }
         })
@@ -227,7 +230,7 @@ const csvCell = (value) => {
     return /[;"\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
 }
 
-const DEFAULT_CSV_HEADERS = ['Kast', 'Letter', 'Naam', 'Ampère', 'Plaats']
+const DEFAULT_CSV_HEADERS = ['Kast', 'Letter', 'Naam', 'Ampère', 'Plaats', 'Rij', 'Positie']
 
 /**
  * Exports board sticker labels as CSV (UTF-8 BOM, `;` separator, CRLF — opens straight in columns in Belgian Excel).
@@ -238,7 +241,7 @@ export function labelsCsv(boardsOrProject, headers = DEFAULT_CSV_HEADERS) {
         rows = [headers]
     boards.forEach((board) => {
         board.labels.forEach((row) => {
-            rows.push([board.kast, row.letter, row.naam, row.ampère, row.plaats])
+            rows.push([board.kast, row.letter, row.naam, row.ampère, row.plaats, row.rij, row.positie])
         })
     })
     return '\uFEFF' + rows.map((cells) => cells.map(csvCell).join(';')).join('\r\n') + '\r\n'

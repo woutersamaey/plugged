@@ -1204,3 +1204,68 @@
         max-height: calc(100dvh - 238px - env(safe-area-inset-bottom)) !important
     }
 }
+
+/* the notes of a circuit: a box to tick off, the words, and a cross */
+.notelist {
+    display: grid;
+    gap: 6px
+}
+
+.notelist ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none
+}
+
+.notelist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px
+}
+
+.notelist li label {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    cursor: pointer
+}
+
+.notelist li input {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    margin: 0;
+    cursor: pointer
+}
+
+.notelist li.done span {
+    color: var(--muted);
+    text-decoration: line-through
+}
+
+.noteadd {
+    display: flex;
+    gap: 6px
+}
+
+.noteadd input {
+    flex: 1;
+    min-width: 0
+}
+
+/* in the test round: only some of one frame went off, or what is plugged in still works */
+.partly {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 6px
+}
+
+.knownnote b {
+    display: block
+}

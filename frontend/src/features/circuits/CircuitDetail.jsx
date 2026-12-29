@@ -9,7 +9,7 @@ import {cableProblem, largestBreaker, proposedCable, readBreaker, withCircuitPro
 import {ASSUMED, TESTED, withCertainty, withCheck} from '../../model/checks.js'
 import {CABLES} from '../../model/generateOneWire.js'
 import {withoutPoint} from '../../model/testRound.js'
-import {breakerOf, KIND_ICONS, plainType, StatusChip, today} from './parts.jsx'
+import {breakerOf, KIND_ICONS, NoteList, plainType, positionOf, StatusChip, today} from './parts.jsx'
 
 /** A text that is written to the project when the field is left, so typing a sentence is one step to undo. */
 export function TextField({id, label, value, hint, rows = 2, onDone}) {
@@ -125,7 +125,7 @@ export default function CircuitDetail({project, setProject, row, issues, onNavig
                 <div className="cluster">
                     <StatusChip row={row} withDate />
                     <span className="soft">
-                        {row.board} · <span className="num">{breakerOf(row)}</span>
+                        {[row.board, positionOf(t, row)].filter(Boolean).join(', ')} · <span className="num">{breakerOf(row)}</span>
                     </span>
                 </div>
                 {row.added > 0 && <p className="problem">{t(row.added === 1 ? 'circuits.addedSince.one' : 'circuits.addedSince.many', {count: row.added})}</p>}
@@ -189,6 +189,14 @@ export default function CircuitDetail({project, setProject, row, issues, onNavig
                     {t('cables.breaker')}
                     <BreakerField id="circuit-breaker" row={row} onChange={change} />
                 </label>
+                <div className="pair">
+                    {[['rij', 'rail'], ['plaats', 'slot']].map(([key, name]) => (
+                        <label key={key} className="field">
+                            {t('circuits.' + name + 'Label')}
+                            <LineField id={'circuit-' + name} inputMode="numeric" value={row[name] ? String(row[name]) : ''} placeholder={t('circuits.' + name + 'Hint')} onDone={(text) => change({[key]: Number(text.replace(/\D/g, '').slice(0, 2)) || ''})} />
+                        </label>
+                    ))}
+                </div>
                 <CableFields row={row} onChange={change} />
             </section>
 
@@ -209,8 +217,8 @@ export default function CircuitDetail({project, setProject, row, issues, onNavig
             <section className="stack">
                 <h3>{t('circuits.notes')}</h3>
                 <TextField id="circuit-sure" label={t('circuits.sure')} hint={t('circuits.sureHint')} value={row.check?.sure || ''} onDone={(sure) => note({sure})} />
-                <TextField id="circuit-ask" label={t('circuits.ask')} hint={t('circuits.askHint')} value={row.check?.ask || ''} onDone={(ask) => note({ask})} />
-                <TextField id="circuit-fix" label={t('circuits.fix')} hint={t('circuits.fixHint')} value={row.check?.fix || ''} onDone={(fix) => note({fix})} />
+                <NoteList id="circuit-ask" row={row} kind="ask" setProject={setProject} by={userName} />
+                <NoteList id="circuit-fix" row={row} kind="fix" setProject={setProject} by={userName} />
             </section>
 
             {!row.feeder && (

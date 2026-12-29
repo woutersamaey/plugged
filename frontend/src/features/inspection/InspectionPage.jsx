@@ -158,7 +158,7 @@ export default function InspectionPage({
     }
 
     const handleDownloadLabels = () => {
-        const headers = ['board', 'letter', 'name', 'amps', 'room'].map((key) => t('inspection.labels.columns.' + key)),
+        const headers = ['board', 'letter', 'name', 'amps', 'room', 'rail', 'slot'].map((key) => t('inspection.labels.columns.' + key)),
             fileName = labelsFileName(project, t('inspection.labels.fileName'))
         downloadCsv(labelsCsv(boards, headers), fileName)
         onStatus?.(t('inspection.labels.downloaded', {file: fileName}))

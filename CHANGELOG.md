@@ -45,6 +45,10 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 - Two people on the same project, or one on two devices: what both changed is put together, also when one of them worked without a connection. Only where both changed the same thing in different ways you choose which one stays.
 - Side by side the two schemas follow each other: a circuit chosen in the eendraadschema stands out on the plan, on its floor, and a symbol chosen on the plan is found in the eendraadschema.
 - *Naar keuring*: the last stretch in numbered steps: what is still open, a letter for every circuit (a proposal in the order of the boards that you look at first; letters that are there stay), Kaderinfo, the measurements, labels for the boards (CSV), and the PDF, print and QR code.
+- *Kringen* › *Testen*: a lamp behind a relay or switch goes to the circuit it really hangs on, together with that relay when it serves nothing else. *Niet allemaal* when only some sockets of one frame went off, and *werkt nog* for what is plugged in: they become points of their own.
+- *Kringen* › *Testen* proposes the most useful circuit to test next, and says why.
+- *Kringen*: where a breaker sits in the board (row and place), also in the test round and on the labels.
+- *Kringen*: the notes are lines of their own that you tick off when they are settled; what is ticked off stays there for a look back.
 
 ### Changed
 

@@ -6,7 +6,7 @@ import {cropAround, spread, today} from '../../../features/circuits/parts.jsx'
 import MergeDialog from '../../../features/merge/MergeDialog.jsx'
 import OverviewPage from '../../../features/overview/OverviewPage.jsx'
 import {t} from '../../../i18n/translate.js'
-import {findNode} from '../../../model/tree.js'
+import {findNode, updateNode} from '../../../model/tree.js'
 import {mergeProjects} from '../../../model/merge.js'
 import {verify} from '../../../model/rules.js'
 import {baseProject, byId, clickId, getById, mount, node, typeInto} from '../../utils.jsx'
@@ -114,20 +114,47 @@ describe('Kringen', () => {
     test('notes, a cable and "sure already" go in the project', () => {
         const {spy} = open(CircuitsPage)
         clickId('circuit-k1')
-        typeInto('circuit-ask', 'Ook de wasplaats?')
-        fireEvent.blur(getById('circuit-ask'))
-        expect(spy.project.checks.k1).toEqual({ask: 'Ook de wasplaats?'})
+        const note = {id: expect.any(String), kind: 'ask', text: 'Ook de wasplaats?', by: 'Jan', date: today()}
+        typeInto('circuit-ask-new', 'Ook de wasplaats?')
+        fireEvent.blur(getById('circuit-ask-new'))
+        expect(spy.project.checks.k1).toEqual({notes: [note]})
         clickId('circuit-cable-proposal')
         expect(circuit(spy, 'k1')).toMatchObject({p: {kabel: 'XVB Cca 3G2,5'}, info: 'C20 2P XVB Cca 3G2,5'})
         fireEvent.change(getById('circuit-placement'), {target: {value: 'inwand'}})
         fireEvent.click(getById('circuit-conduit'))
         expect(circuit(spy, 'k1').p).toMatchObject({plaatsing: 'inwand', inbuis: true})
         clickId('circuit-sure-already')
-        expect(spy.project.checks.k1).toEqual({ask: 'Ook de wasplaats?', status: 'tested', date: today(), by: 'Jan', known: spy.project.checks.k1.known})
+        expect(spy.project.checks.k1).toEqual({notes: [note], status: 'tested', date: today(), by: 'Jan', known: spy.project.checks.k1.known})
         // what is drawn on it now is what is certain: a point drawn later is not
         expect(spy.project.checks.k1.known.length).toBeGreaterThan(0)
         clickId('circuit-not-sure')
-        expect(spy.project.checks.k1).toEqual({ask: 'Ook de wasplaats?', status: 'assumed'})
+        expect(spy.project.checks.k1).toEqual({notes: [note], status: 'assumed'})
+    })
+    test('a note is ticked off when it is settled, stays there for a look back, and can be put back', () => {
+        // notes of before, when they were one text with a line for each
+        const {spy} = open(CircuitsPage, {...house(), checks: {k1: {ask: 'zolder?\nkelder?', fix: 'losse draad'}}}),
+            boxes = () => [...getById('circuit-ask').querySelectorAll('input[type="checkbox"]')]
+        clickId('circuit-k1')
+        expect(boxes()).toHaveLength(2)
+        fireEvent.click(boxes()[0])
+        expect(spy.project.checks.k1.notes.map(({kind, text, done}) => [kind, text, done])).toEqual([['ask', 'zolder?', today()], ['ask', 'kelder?', undefined], ['fix', 'losse draad', undefined]])
+        expect(spy.project.checks.k1.ask).toBeUndefined()
+        expect(boxes()).toHaveLength(1)
+        clickId('circuit-ask-done')
+        fireEvent.click(boxes()[1])
+        expect(spy.project.checks.k1.notes[0].done).toBeUndefined()
+    })
+    test('where the breaker sits in the board is written down, and shown where you look for it', () => {
+        const {spy} = open(CircuitsPage)
+        clickId('circuit-k1')
+        typeInto('circuit-rail', '2')
+        fireEvent.blur(getById('circuit-rail'))
+        typeInto('circuit-slot', '4e van links')
+        fireEvent.blur(getById('circuit-slot'))
+        expect(circuit(spy, 'k1').p).toMatchObject({rij: 2, plaats: 4})
+        expect(getById('circuit-k1')).toHaveTextContent('rij 2, plaats 4')
+        clickId('circuit-test')
+        expect(getById('test-position')).toHaveTextContent('rij 2, plaats 4')
     })
     test('on a phone the circuit is a sheet over the list; Escape closes it', () => {
         open(CircuitsPage, house(), {narrow: true})
@@ -143,7 +170,10 @@ describe('the test round', () => {
         const view = open(CircuitsPage, house(), {narrow: true, ...props})
         clickId('circuits-view-test')
         clickId('test-board-0')
-        clickId('test-start')
+        // the most useful one comes first: nobody knows what the third one feeds
+        expect(getById('test-start')).toHaveTextContent('Zonder label')
+        expect(getById('test-why')).toHaveTextContent(t('testing.why.unknown'))
+        clickId('test-pick-k1')
         return view
     }
     test('board, circuit, tap what is off: tested with the date, and on to the next one', () => {
@@ -158,7 +188,7 @@ describe('the test round', () => {
         clickId('test-done')
         expect(spy.project.checks.k1).toEqual({status: 'tested', off: ['s1', 's2'], date: today(), by: 'Jan'})
         expect(onStatus).toHaveBeenLastCalledWith(t('testing.saved', {name: 'Keuken'}))
-        expect(document.querySelector('.testcircuit')).toHaveAttribute('data-circuit', 'k2')
+        expect(document.querySelector('.testcircuit')).toHaveAttribute('data-circuit', 'k3')
     })
     test('something that still works keeps the circuit on not tested; tapped again it is undecided', () => {
         const {spy, onStatus} = start()
@@ -193,6 +223,20 @@ describe('the test round', () => {
         expect(circuit(spy, 'k1').children.map((child) => child.id)).toContain('o')
         expect(circuit(spy, 'k2').children).toEqual([])
         expect(spy.project.checks.k1.off).toHaveLength(3)
+    })
+    test('two of the three went off, and what is plugged in still works: both become a point of their own', () => {
+        const project = house(),
+            three = {...project, een: [{...project.een[0], tree: updateNode(project.een[0].tree, 's1', (one) => ({...one, p: {aantal: 3}, children: [node('f', 'koelkast', [], {label: 'frigo'})]}))}]},
+            {spy} = open(CircuitsPage, three, {narrow: true, target: {to: 'circuits', view: 'test', circuit: 'k1', at: 1}})
+        fireEvent.click(document.querySelector('[data-split="s1"]'))
+        fireEvent.click(document.querySelector('[data-count="2"]'))
+        expect(circuit(spy, 's1').p.aantal).toBe(2)
+        expect(spy.project.checks.k1.off).toEqual(['s1'])
+        expect(spy.project.checks.k1.on).toHaveLength(1)
+        fireEvent.click(document.querySelector('[data-unplug="f"]'))
+        expect(spy.project.checks.k1.on).toContain('f')
+        expect(circuit(spy, 's1').children).toEqual([])
+        expect(byId('test-done')).toBeNull()
     })
     test('a spare breaker: nothing goes off, and that is a test too', () => {
         const {spy} = open(CircuitsPage, house(), {narrow: true, target: {to: 'circuits', view: 'test', page: 0, circuit: 'k3', at: 1}})
