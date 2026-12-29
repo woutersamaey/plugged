@@ -123,7 +123,9 @@ describe('Kringen', () => {
         fireEvent.click(getById('circuit-conduit'))
         expect(circuit(spy, 'k1').p).toMatchObject({plaatsing: 'inwand', inbuis: true})
         clickId('circuit-sure-already')
-        expect(spy.project.checks.k1).toEqual({ask: 'Ook de wasplaats?', status: 'tested', date: today(), by: 'Jan'})
+        expect(spy.project.checks.k1).toEqual({ask: 'Ook de wasplaats?', status: 'tested', date: today(), by: 'Jan', known: spy.project.checks.k1.known})
+        // what is drawn on it now is what is certain: a point drawn later is not
+        expect(spy.project.checks.k1.known.length).toBeGreaterThan(0)
         clickId('circuit-not-sure')
         expect(spy.project.checks.k1).toEqual({ask: 'Ook de wasplaats?', status: 'assumed'})
     })

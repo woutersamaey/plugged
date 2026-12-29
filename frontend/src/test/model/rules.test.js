@@ -818,3 +818,9 @@ test('a socket is any symbol with socket properties, also an own one: a quadrupl
     expect(rule(p, 'socket.earth')[0].nodeId).toBe('b')
     expect(rule(p, 'socket.childSafe')).toHaveLength(0)
 })
+test('the cable is read from the properties of the circuit, also when its text on the schema says nothing', () => {
+    const p = ok()
+    const circuit = flatten(p.een[0].tree).find((candidate) => candidate.id === 'K1')
+    Object.assign(circuit, {info: '', p: {amp: 20, curve: 'C', polen: 2, kabel: 'XVB Cca 3G1,5', plaatsing: 'inwand'}})
+    expect(verify(p).filter((issue) => issue.nodeId === 'K1').map((issue) => issue.rule)).toEqual(expect.arrayContaining(['kring.cable', 'kring.section']))
+})

@@ -2,9 +2,10 @@
 // What is known for certain about the circuits of an existing house: which ones were tested by switching their breaker off, and what is still to
 // look up or to put right. Kept in the project (project.checks, by the id of the circuit), so everybody who works on it sees the same. Pure.
 //
-// project.checks[id] = {status: 'tested' | 'assumed' | 'unknown', date: '2026-12-28', by, sure, ask, fix, off: [ids], on: [ids], empty: true}
+// project.checks[id] = {status: 'tested' | 'assumed' | 'unknown', date: '2026-12-28', by, sure, ask, fix, off: [ids], on: [ids], known: [ids], empty: true}
 //   sure / ask / fix: what is certain, what is still to look up, what is still to put right, in the words of the user
 //   off / on: the elements that lost their power with the breaker off, and the ones that kept it; empty: nothing went off (a spare breaker)
+//   known: what was drawn on the circuit when somebody said, without a test, that it is right
 import {flatten} from './tree.js'
 
 export const TESTED = 'tested',
@@ -35,21 +36,21 @@ const statusFromDrawing = (circuit) =>
 
 /**
  * {status, date, by, added, on} of a circuit. `added`: how many of its points (ids) came after the test, so were not seen going off; `on`: how
- * many of the points still on it kept their power. A test that saw something stay on, or that says nothing any more about half of the circuit,
- * is no proof: it counts as assumed.
+ * many of the points still on it kept their power. A test that saw something stay on, or that says nothing about a point that is on it now, is
+ * no proof: the circuit counts as assumed until that point was seen too. What was seen stays kept, so only the new point is left to test.
  */
 export const circuitStatus = (project, circuit, pointIds) => {
     const check = checkOf(project, circuit.id),
         status = CHECK_STATUSES.includes(check?.status) ? check.status : statusFromDrawing(circuit),
         ids = new Set(pointIds),
-        seen = new Set([...(check?.off || []), ...(check?.on || [])]),
+        seen = new Set([...(check?.off || []), ...(check?.on || []), ...(check?.known || [])]),
         on = (check?.on || []).filter((id) => ids.has(id)).length,
         // a test without a list of what went off (told by the user, or brought along from elsewhere) covers what is drawn
         // what was seen going off hangs on another circuit now: nothing is known about what is left
         moved = status === TESTED && seen.size > 0 && !check.empty && !pointIds.length,
         added = status === TESTED && (seen.size || check.empty) ? pointIds.filter((id) => !seen.has(id)).length : 0
     if (moved) return {status: statusFromDrawing(circuit), date: '', by: '', added: 0, on: 0}
-    return {status: status === TESTED && (on > 0 || (added > 0 && added * 2 > pointIds.length)) ? ASSUMED : status, date: check?.date || '', by: check?.by || '', added, on}
+    return {status: status === TESTED && (on > 0 || added > 0) ? ASSUMED : status, date: check?.date || '', by: check?.by || '', added, on}
 }
 
 /** Did the user write down that something is still to look up (ask) or to put right (fix)? */
@@ -57,6 +58,9 @@ export const openNotes = (project, key) =>
     Object.entries(project.checks || {})
         .filter(([, check]) => String(check?.[key] || '').trim())
         .map(([id, check]) => ({id, text: check[key].trim()}))
+
+/** Somebody is sure of this circuit without testing it now: what is drawn on it (`pointIds`) is right. */
+export const withCertainty = (project, circuitId, {pointIds, date, by}) => withCheck(project, circuitId, {status: TESTED, date, by, off: [], on: [], known: pointIds, empty: !pointIds.length})
 
 /**
  * The end of a test: `off` went dark, `on` kept its power. Everything seen and nothing stayed on, or nothing hangs on it (`empty`): tested.
@@ -73,6 +77,7 @@ export const withTest = (project, circuitId, {pointIds, off = [], on = [], empty
         by,
         off: wentOff,
         on: stayedOn,
+        known: [],
         empty,
         ...Object.fromEntries(TEXTS.filter((key) => key in texts).map((key) => [key, String(texts[key] || '').trim()])),
     })

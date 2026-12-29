@@ -82,7 +82,7 @@ export const workList = (project, rows, issues) => {
         isTold = (issue) =>
             TOLD_RULES.has(issue.rule) &&
             !(issue.rule === 'measure.earth' && issue.level !== 'info') &&
-            !(issue.rule === 'main.diff' && project.een.some((page) => isDifferentialProtection(findNode(page.tree, issue.nodeId)?.p)))
+            !(issue.rule === 'main.diff' && project.een.some((page) => [findNode(page.tree, issue.nodeId)].some((node) => node?.type === 'diff' || isDifferentialProtection(node?.p))))
     const bundles = new Map()
     issues
         .filter((issue) => !covered.has(issue.rule))
@@ -131,9 +131,18 @@ export const nextJobs = (jobs, rows) => {
     }
 }
 
-/** For the page Naar keuring: {tested, total, errors, warnings}. */
-export const readiness = (rows, issues) => {
+/**
+ * For the page Naar keuring: {tested, total, errors, warnings, open}. `open`: the jobs that have to be done first; not the ones that are best left
+ * until the end (that page is about those itself), nor the tips.
+ */
+export const readiness = (rows, issues, jobs = []) => {
     const {tested, total} = testProgress(rows)
-    return {tested, total, errors: issues.filter((issue) => issue.level === 'error').length, warnings: issues.filter((issue) => issue.level === 'warn').length}
+    return {
+        tested,
+        total,
+        errors: issues.filter((issue) => issue.level === 'error').length,
+        warnings: issues.filter((issue) => issue.level === 'warn').length,
+        open: jobs.filter((job) => ['look', 'fix', 'fill'].includes(job.group)).length,
+    }
 }
 export {UNKNOWN}

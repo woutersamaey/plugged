@@ -5,6 +5,7 @@ import {act, fireEvent, render, waitFor} from '@testing-library/react'
 import App from '../../app/App.jsx'
 import {t} from '../../i18n/translate.js'
 import {knownVersion} from '../../api/projectApi.js'
+import {AUTO_SAVE_IDLE} from '../../hooks/useAutoSave.js'
 import {PRESENCE_INTERVAL} from '../../hooks/usePresence.js'
 import {withCircuitProperties} from '../../model/cables.js'
 import {mergeProjects} from '../../model/merge.js'
@@ -38,7 +39,7 @@ const doc = (pageName, extra = {}) => ({
 // Same response-timing model as SaveSafety.test.jsx: the server settles its answer when the request arrives,
 // and `hold()` delays the response returning over the network.
 const backend = (documents) => {
-    const server = {stored: {}, log: [], held: [], presence: {}, offline: false, lastId: 10}
+    const server = {stored: {}, log: [], held: [], presence: {}, offline: false, lastId: 10, summary: {}, user: {}}
     Object.entries(documents).forEach(([id, document]) => (server.stored[id] = {document: JSON.parse(JSON.stringify(document)), version: 1}))
     server.hold = (match) => {
         let release
@@ -57,7 +58,7 @@ const backend = (documents) => {
         const method = options.method || 'GET',
             path = url.replace(/\?.*/, ''),
             id = path.match(/^\/api\/projects\/(\d+)$/)?.[1]
-        if (url === '/api/auth/status') return json({setupRequired: false, adminEmail: '', user: USER})
+        if (url === '/api/auth/status') return json({setupRequired: false, adminEmail: '', user: {...USER, ...server.user}})
         if (url === '/api/symbols') return json(standard)
         if (url.includes('/presence')) {
             const opened = url.match(/projects\/(\d+)/)[1]
@@ -65,7 +66,7 @@ const backend = (documents) => {
         }
         const answer = (() => {
             if (url === '/api/projects/summaries')
-                return json(Object.keys(server.stored).map((key) => ({id: +key, name: null, updated: '2026-11-0' + key + 'T10:00:00Z', mine: true, canManage: true, groups: []})))
+                return json(Object.keys(server.stored).map((key) => ({id: +key, name: null, updated: '2026-11-0' + key + 'T10:00:00Z', mine: true, canManage: true, groups: [], ...server.summary})))
             if (id && method === 'GET') return server.stored[id] ? json(JSON.parse(JSON.stringify(server.stored[id].document)), 200, etag(id)) : json(null, 404)
             if (server.offline) return null
             if (id && method === 'PUT') {
@@ -424,4 +425,31 @@ test('back on this page, or back online: what the others did is there at once, b
     server.stored[1] = {document: doc('Huis van Els'), version: 3}
     await act(async () => document.dispatchEvent(new Event('visibilitychange')))
     await waitFor(() => expect(getById('eds-pagebar')).toHaveTextContent('Huis van Els'))
+})
+describe('a project of somebody else', () => {
+    const groups = [{id: 7, name: 'Thuis'}]
+    const drawInSharedProject = async (change) => {
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true})
+        const server = backend({1: doc('Huis')})
+        Object.assign(server, change)
+        render(<App />)
+        await waitFor(() => getById('top-bar'))
+        await load(1)
+        await waitFor(() => expect(getById('status-message')).toHaveTextContent('1'))
+        clickId('tab-een')
+        await waitFor(() => expect(getById('eds-pagebar')).toHaveTextContent('Huis'))
+        await act(async () => vi.advanceTimersByTimeAsync(50))
+        draw()
+        await act(async () => vi.advanceTimersByTimeAsync(AUTO_SAVE_IDLE + 1000))
+        return server.log.filter(([method, , , status]) => method === 'PUT' && status === 204).length
+    }
+    test('shared with a group you are in: what you do is saved by itself, as in your own project', async () => {
+        expect(await drawInSharedProject({summary: {mine: false, canManage: false, groups}})).toBe(1)
+    })
+    test('looked at by the owner of the group (a teacher) or an administrator: only saved by hand', async () => {
+        expect(await drawInSharedProject({summary: {mine: false, canManage: false, groups}, user: {ownedGroups: [7]}})).toBe(0)
+    })
+    test('looked at by an administrator: only saved by hand', async () => {
+        expect(await drawInSharedProject({summary: {mine: false, canManage: true, groups}, user: {admin: true}})).toBe(0)
+    })
 })

@@ -49,7 +49,7 @@ import {useAutoSave} from '../hooks/useAutoSave.js'
 import {isSound, mergeProjects, same} from '../model/merge.js'
 import {circuitRows} from '../model/circuitRows.js'
 import {findNode} from '../model/tree.js'
-import {readiness} from '../model/workList.js'
+import {readiness, workList} from '../model/workList.js'
 import MergeDialog from '../features/merge/MergeDialog.jsx'
 import {readSetting, writeSetting} from '../hooks/settings.js'
 import {setSimpleView, useSimpleView} from '../hooks/useSimpleView.js'
@@ -250,6 +250,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         // where a step of the work list leads (navigate): the page that opens shows it
         [target, setTarget] = useState(null),
         [ownProject, setOwnProject] = useState(true), // false: a project of somebody else (shared with a group, or seen by the admin)
+        [sharedWork, setSharedWork] = useState(null), // the id of the open project when it is one of somebody else that the user works on too (below)
         [projectListKey, setProjectListKey] = useState(0), // bumped after a save or delete so an open project list reloads
         [loadMenuRequest, setLoadMenuRequest] = useState(0), // bumped by Alt+L: the Project menu opens with its list of projects
         [printJob, setPrintJob] = useState(null),
@@ -551,11 +552,28 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
             }
         })()
     }, [])
+    // a project of somebody else is saved by itself as well when it is shared with a group the user is in: the work of both is put together
+    // (model/merge.js). Not for who only looks at it: an administrator, or the owner of the group (a teacher with the projects of a class).
+    useEffect(() => {
+        if (projectId == null || ownProject || user.admin || restricted) return
+        let current = true
+        fetchProjectSummaries()
+            .then((summaries) => {
+                const groups = summaries.find((summary) => summary.id === projectId)?.groups || [],
+                    owned = new Set(user.ownedGroups)
+                if (current && groups.length && !groups.some((group) => owned.has(group.id))) setSharedWork(projectId)
+            })
+            .catch(() => {})
+        return () => {
+            current = false
+        }
+    }, [projectId, ownProject, user, restricted])
+    const savesItself = projectId != null && (ownProject || sharedWork === projectId)
     // closing the page with work that cannot be sent on the way out (too large for that, never saved, or a project of somebody else): the browser asks
     // first. The work is kept on this device too, but on another one it would be missing.
     const losesWork = useRef(null)
     losesWork.current = () =>
-        hasUnsavedChanges() && !(projectId != null && ownProject && offline.online && !newerVersion && !mergeQuestion && !saveUnderWay(projectId) && fitsKeepalive(embedSymbols(latestProject.current)))
+        hasUnsavedChanges() && !(savesItself && offline.online && !newerVersion && !mergeQuestion && !saveUnderWay(projectId) && fitsKeepalive(embedSymbols(latestProject.current)))
     useEffect(() => {
         const onBeforeUnload = (event) => {
             if (!losesWork.current()) return
@@ -856,9 +874,9 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
             goOnInCopy(numbers.current.get(copy) ?? null)
         }
     }
-    // automatic save: only of an own project that is already on the server (a new one gets its number from a save by hand), and only
-    // what changed (see useAutoSave for how seldom); a project of somebody else is only saved by hand, so two people with the same project
-    // open do not overwrite each other's work without noticing. Not while there is a newer version to load: the server would refuse it.
+    // automatic save: only of a project that is already on the server (a new one gets its number from a save by hand) and that the user works
+    // on (savesItself), and only what changed (see useAutoSave for how seldom). Not while there is a newer version to load: the server would
+    // refuse it.
     const autoSave = async ({keepalive} = {}) => {
         const opened = localId.current,
             work = workNow(),
@@ -874,7 +892,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         else if (!(await solved())) saySaveFailed(t('app.autoSaveFailed'))
         return stored
     }
-    useAutoSave({enabled: projectId != null && ownProject && !newerVersion && !mergeQuestion, changed: project, isDirty: hasUnsavedChanges, save: autoSave})
+    useAutoSave({enabled: savesItself && !newerVersion && !mergeQuestion, changed: project, isDirty: hasUnsavedChanges, save: autoSave})
     const startNewProject = async () => {
         if (!confirmDiscard()) return
         // a project that is still being loaded does not come after this one
@@ -1342,6 +1360,10 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     )
 
     // what the pages of the work (Overzicht, Kringen, Naar keuring) get
+    const inspectionState = () => {
+        const rows = circuitRows(project)
+        return readiness(rows, issues, workList(project, rows, issues))
+    }
     const pageProps = {project, setProject, issues, narrow: narrowScreen, restricted, target, onNavigate: navigate, onStatus: setStatusMessage, onSave: save, userName: user.name}
 
     return (
@@ -1591,7 +1613,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 )}
                 {tab === HOME_TAB && <OverviewPage {...pageProps} />}
                 {tab === CIRCUITS_TAB && <CircuitsPage {...pageProps} />}
-                {tab === INSPECT_TAB && <InspectionPage {...pageProps} readiness={restricted ? undefined : readiness(circuitRows(project), issues)} onFooter={openFooter} onPdf={() => setPrintJob('pdf')} onPrint={() => setPrintJob('print')} onQr={desktop || projectId == null ? undefined : () => openQr()} />}
+                {tab === INSPECT_TAB && <InspectionPage {...pageProps} readiness={restricted ? undefined : inspectionState()} onFooter={openFooter} onPdf={() => setPrintJob('pdf')} onPrint={() => setPrintJob('print')} onQr={desktop || projectId == null ? undefined : () => openQr()} />}
                 {tab === INFO_TAB && <InfoPage onTour={startTour} />}
                 {tab === ACCOUNT_TAB && (
                     <AccountPage

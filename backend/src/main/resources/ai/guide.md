@@ -78,6 +78,7 @@ JSON, owned by the editor: keep what you do not understand exactly as it is.
 - `planStyle`: how the plans are drawn, `{colours: false}` = all symbols black (default: a colour per kind); `paper` =
   `duplex` (A4, sockets and appliances on the front, lighting and controls on the back) or `a3` (default: A4). Only for printing.
 - `checks`: what the user knows for certain about the circuits, by the id of the circuit: `{status, date, by, sure, ask, fix, off, on,
-  empty}`. `tested` means that the user switched the breaker off and looked: never set it yourself unless the user tells you that a
+  known, empty}` (`off` / `on`: the ids of the elements that lost or kept their power; `known`: the ids that were on the circuit when the
+  user said it is right). An element that is in none of these lists makes the circuit untested again. `tested` means that the user switched the breaker off and looked: never set it yourself unless the user tells you that a
   circuit was tested. `sure`, `ask` and `fix` are notes (certain, still to look up, still to put right); add to them, do not replace them.
 - `wire`: pages of the bedradingsschema.
