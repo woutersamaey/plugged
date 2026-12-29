@@ -42,7 +42,7 @@ He describes a room ("left of the window a switch and a socket, on the wall with
   (his left is right on the sheet) and it is up or down for a wall at the side. Compare with what is drawn there already: that settles it most of the time.
 - Read the room first: `get_plan` with `walls: true` for the places, `view_sheet` with `part` to see it.
 - A new point goes on a circuit with `add_point` and on the sheet with `edit_plan` (`place`, `element`). A socket is turned with its line to the wall: `rotation` 0
-  for a wall on the left, 90 for a wall above it, 180 on the right, 270 below it; the middle of the symbol lies 0.45 times its size from the wall.
+  for a wall on the left, 90 for a wall above it, 180 on the right, 270 below it. `against_wall: true` does it for you: give a place on the right side of the wall.
 - Network and TV outlets (`data`, `tv`) belong on the plan as loose symbols, not in the eendraadschema.
 - Which circuit a new point is on is a guess until it was tested: say so, and write it down as something to ask (`write_notes`, `ask`).
 - Look at the result with `view_sheet` before you say it is done: symbols on top of each other, or on the wrong side of a wall, are easy to miss in numbers.

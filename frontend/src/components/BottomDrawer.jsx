@@ -5,6 +5,7 @@
 import {useEffect, useRef} from 'react'
 import {useTranslation} from '../i18n/I18nProvider.jsx'
 import Icon from './Icon.jsx'
+import {useBackCloses} from '../hooks/useBackButton.js'
 
 const SWIPE_CLOSE_PX = 48
 
@@ -15,7 +16,9 @@ const SWIPE_CLOSE_PX = 48
 export default function BottomDrawer({id, title, closeId, closeLabel, backdrop = true, onClose, className = '', children}) {
     const {t} = useTranslation(),
         dragStart = useRef(null),
+        swiped = useRef(false),
         dismissLabel = closeLabel || t('editorUi.closeDrawer')
+    useBackCloses(onClose)
     useEffect(() => {
         const onKeyDown = (event) => {
             if (event.key !== 'Escape') return
@@ -37,7 +40,9 @@ export default function BottomDrawer({id, title, closeId, closeLabel, backdrop =
         const start = dragStart.current
         dragStart.current = null
         if (!start) return
-        if (event.clientY - start.y >= SWIPE_CLOSE_PX || !start.moved) onClose?.()
+        // (a tap closes it with its click: closed already here, that click would fall on what is under the drawer)
+        if (event.clientY - start.y >= SWIPE_CLOSE_PX) onClose?.()
+        swiped.current = start.moved
     }
     return (
         <>
@@ -57,6 +62,7 @@ export default function BottomDrawer({id, title, closeId, closeLabel, backdrop =
                     onPointerDown={onHandleDown}
                     onPointerMove={onHandleMove}
                     onPointerUp={onHandleUp}
+                    onClick={() => !swiped.current && onClose?.()}
                     onPointerCancel={() => (dragStart.current = null)}
                     onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), onClose?.())}
                 >

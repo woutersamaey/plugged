@@ -17,8 +17,10 @@ import {money} from '../quote/quoteExport.js'
 import {CustomerPicker} from '../business/CustomersPanel.jsx'
 import InvoiceList from './InvoiceList.jsx'
 import {unitLabel} from './invoiceExport.js'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 export default function InvoiceDialog({project, projectId, onChange, onClose, onManagePrices}) {
+    useBackCloses(onClose)
     const {t, locale} = useTranslation()
     const draft = project.invoice || null,
         details = project.quote || null

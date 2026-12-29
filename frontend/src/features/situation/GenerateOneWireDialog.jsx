@@ -10,6 +10,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {symbolName, typeOf} from '../../symbols/symbolLibrary.js'
 import {behindSensitive, boardsOf, BREAKERS, CABLE_FOR_BREAKER, CABLES, CONTROL_TYPES, planOneWire} from '../../model/generateOneWire.js'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 // "wissel → wissel → spot x4": the switches in series, then what hangs under the last one (the same lamp more than once is one element with
 // its count, as generating makes it)
@@ -56,6 +57,7 @@ const skippedGroups = (skipped) => {
  * under the board chosen when there are several; onShow(entries): select these
  * skipped symbols on the plan; onClose(). */
 export default function GenerateOneWireDialog({project, onGenerate, onShow, onClose}) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const dialog = useRef(null),
         [choices, setChoices] = useState({}),

@@ -57,7 +57,7 @@ export function ComponentPalette({project, symbolTypes, placedCount, search, onS
     const categories = grouped ? [...new Set(symbolTypes.map((symbolType) => symbolType.cat || ''))] : []
     return (
         <div className="pal fill-grow fill-col" data-tour="comp-palette" id="sit-palette">
-            <b>{t('situation.components', {count: placedCount})}</b>
+            <b className="palettetitle">{t('situation.components', {count: placedCount})}</b>
             <input
                 id="comp-filter"
                 type="search"

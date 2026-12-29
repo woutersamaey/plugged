@@ -6,6 +6,8 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {fetchHistory, fetchProjectSummaries, fetchShareableGroups, fetchTrash, purgeProject, shareProject, untrashProject} from '../../api/projectApi.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
+import {useNarrowScreen} from '../../hooks/useFillHeight.js'
 
 const formatSaveMoment = (isoMoment, locale) => {
     const moment = isoMoment ? new Date(isoMoment) : null
@@ -507,6 +509,9 @@ export default function ProjectMenu({
         setOpen(false)
         setListOpen(false)
     }
+    // (on a phone the menu covers the page: back closes it)
+    const narrow = useNarrowScreen()
+    useBackCloses(close, open && narrow)
     // a menu item does its job and the menu goes away, like a Windows menu
     const closeAndRun = (action) => () => {
         close()

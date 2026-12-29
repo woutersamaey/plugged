@@ -34,6 +34,7 @@ import PricingPanel from '../pricing/PricingPanel.jsx'
 import CustomersPanel from '../business/CustomersPanel.jsx'
 import {InvoicesPanel} from '../invoice/InvoiceList.jsx'
 import Icon from '../../components/Icon.jsx'
+import {useHistoryPart} from '../../hooks/useBackButton.js'
 
 /**
  * `currentUser` = the signed-in user; `onDeleted()` after he removed his own account; `disabledRules` / `onRulesChange(disabled)` the rules
@@ -61,6 +62,7 @@ export default function AccountPage({
         [failed, setFailed] = useState(false),
         [message, setMessage] = useState({kind: '', text: ''}),
         [busy, setBusy] = useState(false)
+    useHistoryPart('account', {section}, null, (place) => setSection(place.section))
     const load = useCallback(async () => {
         if (!admin) return
         try {

@@ -83,6 +83,6 @@ export const correct = () => {
         // everything the AREI asks on the schema (3.1.2)
         footer: {titel: 'Woning', straat: 'Kerkstraat', nr: '12', postcode: '9000', gemeente: 'Gent', eigenaar: 'Jan', tekenaar: 'Piet', stelsel: '2x230V TT', rev: 'A', datum: '2026-01-01'},
         een: [{id: 'e1', name: 'Blad 1', tree}],
-        sit: [{id: 's1', name: 'Plattegrond 1', walls: [], items: ids(tree).map((id) => ({id: 'i' + id, kind: 'sym', node: id, x: 1, y: 1}))}],
+        sit: [{id: 's1', name: 'Plattegrond 1', walls: [], items: ids(tree).map((id, index) => ({id: 'i' + id, kind: 'sym', node: id, x: 10 + index * 12, y: 10}))}],
     })
 }

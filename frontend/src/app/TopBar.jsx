@@ -4,6 +4,7 @@
 import {useEffect, useRef, useState} from 'react'
 import Icon, {CountBadge} from '../components/Icon.jsx'
 import {useTranslation} from '../i18n/I18nProvider.jsx'
+import {useBackCloses} from '../hooks/useBackButton.js'
 
 /** A place of the navigation: {id, tab, icon, label, short, on, badge: {id, kind, count, title}}. */
 function Places({places, onTab, className, children}) {
@@ -30,6 +31,8 @@ export default function TopBar({projectMenu, places, onTab, duo, undo, redo, sav
     const {t} = useTranslation(),
         [open, setOpen] = useState(false),
         menu = useRef(null)
+    // (on a phone the menu covers the page: back closes it)
+    useBackCloses(() => setOpen(false), open && !!narrow)
     useEffect(() => {
         if (!open) return
         const outside = (event) => menu.current && !menu.current.contains(event.target) && setOpen(false),

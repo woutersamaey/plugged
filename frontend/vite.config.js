@@ -25,6 +25,23 @@ const serviceWorker = () => ({
 // (src/app/version.js).
 const pluggedVersion = () => JSON.parse(readFileSync(new URL('../server/package.json', import.meta.url), 'utf8')).version
 
+// A finger does not hover: on a touch screen the browser keeps the :hover of what was tapped last, so a button would stay lit. Every rule with :hover is
+// only for a pointer that can hover (its other selectors stay as they are).
+const hoverOnlyWithPointer = {
+    postcssPlugin: 'hover-only-with-pointer',
+    OnceExit(root, {AtRule}) {
+        root.walkRules(/:hover/, (rule) => {
+            if (rule.parent?.type === 'atrule' && /hover:\s*hover/.test(rule.parent.params)) return
+            const [hover, others] = [rule.selectors.filter((one) => one.includes(':hover')), rule.selectors.filter((one) => !one.includes(':hover'))],
+                media = new AtRule({name: 'media', params: '(hover: hover)', source: rule.source})
+            media.append(rule.clone({selectors: hover}))
+            rule.after(media)
+            if (others.length) rule.selectors = others
+            else rule.remove()
+        })
+    },
+}
+
 // Ports for `npm run dev` (environment variables, or in frontend/.env.local):
 //   DEV_PORT     port of the Vite dev server (default 5173)
 //   BACKEND_PORT port of the server that /api and the addresses for AI assistants are proxied to (default 8080)
@@ -37,6 +54,7 @@ const ports = (mode) => {
 // needs no packages) into server/drawing.
 export default defineConfig(({mode, isSsrBuild}) => ({
     plugins: [react(), ...(isSsrBuild ? [] : [serviceWorker()])],
+    css: {postcss: {plugins: [hoverOnlyWithPointer]}},
     define: {__PLUGGED_VERSION__: JSON.stringify(pluggedVersion())},
     server: {port: ports(mode).dev, proxy: Object.fromEntries(['/api', '/mcp', '/oauth/token', '/oauth/register', '/.well-known'].map((path) => [path, `http://localhost:${ports(mode).backend}`]))},
     // the libraries that are imported only when they are used (an export, a PDF as plan): prepared when the dev server starts, so the first

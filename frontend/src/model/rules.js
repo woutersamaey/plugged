@@ -9,6 +9,8 @@ import {getLocale, t} from '../i18n/translate.js'
 import {circuitCalculation} from './calculations.js'
 import {flatten} from './tree.js'
 import {childrenAcrossPages, elementsBefore, feedChoices, feedOf} from './boardFeeds.js'
+import {doubledSymbols} from './pageItems.js'
+import {itemTypeOf} from './planItems.js'
 import {circuitMarks, nodeName, unplacedNodes} from './project.js'
 import {sheetPlan} from './boardLayout.js'
 import {EARTH_LIMIT, EARTH_LIMIT_WITH_MEASURES, measuredValue} from './measurements.js'
@@ -269,7 +271,10 @@ export const RULE_CATALOG = [
     },
     {
         group: 'plan',
-        rules: [{id: 'plan.unplaced', level: 'warn', article: ''}],
+        rules: [
+            {id: 'plan.unplaced', level: 'warn', article: ''},
+            {id: 'plan.double', level: 'warn', article: ''},
+        ],
     },
 ]
 export const RULE_IDS = RULE_CATALOG.flatMap((group) => group.rules.map((rule) => rule.id))
@@ -686,5 +691,10 @@ export function verify(project, {disabled} = {}) {
             unplaced[0],
         )
     else unplaced.forEach((node) => add('warn', 'plan.unplaced', message('unplaced', {name: nodeName(project, node)}), pageOf(node), node))
+    // drawn twice by accident: on paper it looks like one symbol, in the schema it is two
+    for (const page of project.sit) {
+        const doubled = doubledSymbols(project, page)
+        if (doubled.length) add('warn', 'plan.double', message(doubled.length > 1 ? 'manyDoubled' : 'doubled', {count: doubled.length, page: page.name, name: symbolName(itemTypeOf(project, doubled[0][0]))}))
+    }
     return sortedIssues()
 }

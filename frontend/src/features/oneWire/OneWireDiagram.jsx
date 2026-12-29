@@ -20,6 +20,7 @@ import {
 } from '../../model/tree.js'
 import {addSibling, emptyChoices, insertAt, insertTypes, parentOf, siblingTypes} from '../../model/insertion.js'
 import ZoomPane from '../../components/ZoomPane.jsx'
+import {phoneView} from '../situation/usePhoneView.js'
 import ZoomControls from '../../components/ZoomControls.jsx'
 import BottomDrawer from '../../components/BottomDrawer.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -54,6 +55,10 @@ const GHOST_ID = '~ghost~'
 // from this width of the window the Eigenschappen stand in a column of their own at the right of the drawing (unless folded away: remembered here)
 export const BESIDE_WIDTH = 1200
 const RIGHT_KEY = 'plugged.oneWireRight'
+// one finger moves the sheet, wherever it touches it: nothing on it is dragged
+const anywhere = () => true
+// what stands above and under a sheet on a phone (px), as in work.css
+const BARS_ON_A_PHONE = 238
 // parts of the main line: dropped on the drawing they go in front of the board (the circuits stay visible)
 const MAIN_LINE_TYPES = ['aansluiting', 'teller', 'hoofdschakelaar']
 
@@ -144,7 +149,8 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
         [selectedId, setSelectedId] = useState(null),
         [free, setFree] = useState(false),
         [search, setSearch] = useState(''),
-        [zoom, setZoom] = useState(1),
+        // on a phone a whole sheet is too small to read: it opens as high as the room there is (CSS: .mobile-viewing), at its left end
+        [zoom, setZoom] = useState(() => (narrow ? phoneView([], innerWidth, innerHeight - BARS_ON_A_PHONE).zoom : 1)),
         // the sheet a zoom was asked on and the point of it that was in view, so it stays in view after the zoom (see keepZoomAnchor)
         zoomAnchor = useRef(null),
         [folded, setFolded] = useState(() => new Set()),
@@ -518,6 +524,7 @@ export default function OneWireDiagram({project, setProject, pageIndex, focus, o
                     <ZoomPane
                         zoom={zoom}
                         always
+                        onePan={anywhere}
                         onZoom={(level) => zoomOn(sheet.number, level)}
                         style={zoom > 1 ? {maxHeight: `calc(100vh - ${2 * ZOOM_TOP_MARGIN}px)`} : undefined}
                     >

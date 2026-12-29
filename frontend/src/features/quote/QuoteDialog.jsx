@@ -16,6 +16,7 @@ import QuoteSigning from './QuoteSigning.jsx'
 import {CustomerPicker} from '../business/CustomersPanel.jsx'
 import {sendByMail} from '../business/sendByMail.js'
 import {clientDetailsOf} from '../../model/customers.js'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const today = () => new Date().toISOString().slice(0, 10)
@@ -91,6 +92,7 @@ function FreeLines({id, title, hint, lines, onChange, addLabel, articles, margin
 }
 
 export default function QuoteDialog({project, projectId, onChange, onClose, onManagePrices, onInvoice}) {
+    useBackCloses(onClose)
     const {t, locale} = useTranslation()
     const [lists, setLists] = useState(undefined),
         [list, setList] = useState(null)

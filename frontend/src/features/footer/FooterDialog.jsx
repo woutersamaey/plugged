@@ -11,6 +11,7 @@ import {PAGE_SCALES, pageHasDrawing, rescaledPage} from '../../model/pageScale.j
 import {formatDate, parseInstallationDate} from '../../model/installationDate.js'
 import {REQUIRED_FOOTER_FIELDS, rulesNotApplicable} from '../../model/rules.js'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 /** The footer fields in the order of the form; the labels are in the translations (footer.fields.<key>). */
 export const FOOTER_FIELDS = [
@@ -151,6 +152,7 @@ export const PageScaleFields = ({project, setProject, listKey, pageIndex, focuse
 }
 
 export const FooterDialog = ({project, setProject, focus, onClose, page}) => {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     return (
         <div id="footer-dialog" className="dlg ui" role="dialog" aria-label={t('footer.title')} onKeyDown={(event) => event.key === 'Escape' && onClose()}>

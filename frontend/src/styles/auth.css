@@ -1,6 +1,7 @@
 /* Sign-in, registration and first-start screens, the "session expired" overlay and the Gebruikers page */
 .authpage {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     background: var(--surface-2)
@@ -439,7 +440,8 @@
     font-weight: 700
 }
 
-@media (max-width: 640px) {
+/* (a tablet: the table is wider than its screen) */
+@media (max-width: 900px), (max-width: 1300px) and (pointer: coarse) {
     .userstable thead {
         display: none
     }

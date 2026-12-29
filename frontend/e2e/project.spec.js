@@ -28,11 +28,12 @@ test('a saved project is still there after reloading the page', async ({page, ap
     await page.locator('#eds-delete').click()
     await app.save(backend)
     await page.reload()
-    // work that is under way opens with the overview
-    await expect(page.locator('#page-overview')).toBeVisible()
-    await app.tab('een')
+    // it is still on the screen it was on; opened afresh, work that is under way begins with the overview
+    await expect(page.locator('#tab-een')).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('#eds-tree')).toContainText('Keuken stopcontact')
     await expect(page.locator('#eds-tree')).not.toContainText('Gang licht')
+    await page.goto('/')
+    await expect(page.locator('#page-overview')).toBeVisible()
 })
 
 test('shows a message when saving fails', async ({page, app, backend}) => {

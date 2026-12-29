@@ -6,6 +6,7 @@
 import {REQUIRED_FOOTER_FIELDS, RULE_CATALOG, rulesNotApplicable, summarize} from '../../model/rules.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 const LEVEL_ICONS = {error: 'error', warn: 'warning', info: 'info'}
 const LEVEL_RANK = {error: 0, warn: 1, info: 2}
@@ -65,6 +66,7 @@ export default function VerifyPanel({
     onInstallation,
     onFooter,
 }) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const counts = summarize(issues)
     const groups = issueGroups(issues, project, disabled),

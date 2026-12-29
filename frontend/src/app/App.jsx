@@ -54,6 +54,7 @@ import {readiness, workList} from '../model/workList.js'
 import MergeDialog from '../features/merge/MergeDialog.jsx'
 import {readSetting, writeSetting} from '../hooks/settings.js'
 import {setSimpleView, useSimpleView} from '../hooks/useSimpleView.js'
+import {goOnWhereItWas, LOADING, placeBeforeReload, useBackCloses, useHistoryPart} from '../hooks/useBackButton.js'
 import {useFillHeight, useNarrowScreen, useWindowWidth} from '../hooks/useFillHeight.js'
 import {REQUIRED_FOOTER_FIELDS, rulesNotApplicable, verify} from '../model/rules.js'
 import {keepOrphanSymbols, unplacedNodes} from '../model/project.js'
@@ -430,6 +431,19 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
     // a loaded or new project replaces the open one: the undo history and the page selection start over
     // keepTab: the first project at the start (a link to the Info page stays there, and so does a place clicked while it was loading)
     const placeChosen = useRef(false)
+    // the back button of the browser: every tab is a step, the sheets it shows go along with it
+    const showPlace = (place) => {
+        setTab(place.tab)
+        setOneWirePage(place.een)
+        setSituationPage(place.sit)
+        setWiringPage(place.wire)
+    }
+    useHistoryPart('app', {project: firstLoaded ? projectId : LOADING, tab}, {een: oneWirePage, sit: situationPage, wire: wiringPage}, (place) => {
+        placeChosen.current = true
+        setTarget(null)
+        showPlace(place)
+    })
+    useBackCloses(() => setMobileEdit(false), mobileEdit && narrowScreen)
     const openProject = (loaded, id, own = true, {keepTab = false} = {}) => {
         // the user had no unsaved changes, or agreed to lose them
         draft.drop()
@@ -447,8 +461,16 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
         setWiringPage(0)
         // drawn by an AI assistant: the situatieschema opens and offers to make the eendraadschema (SituationSchema, project.pending)
         if (loaded.pending?.generateOneWire) setTab(SITUATION_TAB)
-        // work that is under way opens with what comes next; an empty project with how to begin (StartCard)
-        else setTab((shown) => (keepTab && (shown !== ONE_WIRE_TAB || placeChosen.current) ? shown : isProjectEmpty(loaded) ? ONE_WIRE_TAB : HOME_TAB))
+        else {
+            // the page was loaded again: the screen it was on; else work that is under way opens with what comes next, and an empty project with how
+            // to begin (StartCard)
+            const before = keepTab && id != null && !placeChosen.current ? placeBeforeReload('app') : null,
+                again = before?.project === id
+            if (again) {
+                goOnWhereItWas()
+                showPlace(before)
+            } else setTab((shown) => (keepTab && (shown !== ONE_WIRE_TAB || placeChosen.current) ? shown : isProjectEmpty(loaded) ? ONE_WIRE_TAB : HOME_TAB))
+        }
     }
     // set when that work turns out to be based on an older version: put together with the newer one once the project is open (below)
     const newerAfterOpening = useRef(false)
@@ -527,7 +549,8 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
                 // a link to a project (/?project=12, as an AI assistant gives it) opens that one; else the work that was left behind on this device;
                 // else the newest own project
                 const summaries = await fetchProjectSummaries(),
-                    requested = linkedProject(summaries),
+                    // (loaded again: the project that was open)
+                    requested = linkedProject(summaries) || summaries.find((summary) => summary.id === placeBeforeReload('app')?.project),
                     work = requested ? left.find((other) => other.id === requested.id) : left[0]
                 if (work?.id == null && work) {
                     if (!startedDrawing()) openLeftWork(work, null, null, {keepTab: true})
@@ -535,7 +558,7 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
                 }
                 const latest = requested || (work && (summaries.find((summary) => summary.id === work.id) || {id: work.id, mine: true})) || latestOwnProject(summaries)
                 const stored = latest && (await fetchStored(latest.id))
-                if (requested) history.replaceState(null, '', window.location.pathname + window.location.hash)
+                if (requested) history.replaceState(history.state, '', window.location.pathname + window.location.hash)
                 if (startedDrawing()) return
                 if (stored) {
                     openStored(stored, latest.id, latest.mine, work, {keepTab: true})
@@ -1125,6 +1148,8 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
     const wiringDrawn = (project.wire || []).some((page) => page.walls.length || page.items.length || page.wires.length || page.boxes.length),
         tabShown = (index) => !simple || tab === index || (index === WIRING_TAB ? wiringDrawn : index !== COMPONENTS_TAB)
     // side by side: only on the tabs of the schemas and on a wide screen (a phone has no room for two)
+    // a tablet on its side: between two panels the plan would be too small to draw on with a finger
+    const onTablet = !!globalThis.matchMedia?.('(hover: none)').matches && windowWidth < 1400
     const duoShown = duo && !narrowScreen && [ONE_WIRE_TAB, SITUATION_TAB, WIRING_TAB].includes(tab)
     useEffect(() => writeSetting(DUO_KEY, duo ? '1' : '0'), [duo])
     // every time the schemas come side by side they start half and half; dragged, the divider stays where it is until they part again
@@ -1327,7 +1352,7 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
                 onPageIndex={setSituationPage}
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
-                compact={duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS}
+                compact={onTablet || (duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS)}
                 mobileEdit={mobileEdit}
             />
         </>
@@ -1354,7 +1379,7 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
                 onPageIndex={setWiringPage}
                 onStatus={setStatusMessage}
                 keyboard={keyboard}
-                compact={duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS}
+                compact={onTablet || (duoShown && (windowWidth * (100 - duoSplit)) / 100 < HALF_WITH_PANELS)}
                 mobileEdit={mobileEdit}
             />
         </>

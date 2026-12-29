@@ -6,6 +6,7 @@ import {useEffect, useRef, useState} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {colourOf, dashArray, EARTH_YELLOW, WIRE_COLOURS, WIRE_STYLES, WIRE_WIDTHS} from '../../model/wiring.js'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 /** A small sample of a line style for the style buttons. */
 const StyleSample = ({style, color = 'black'}) => (
@@ -89,6 +90,7 @@ export function LineStyleFields({value, onChange, idPrefix, withOrtho}) {
 
 /** The dialog "Plattegrond overnemen": choose a page of the situatieschema; onCopy(sitPageIndex, withSymbols), onClose(). */
 export function CopyPlanDialog({project, onCopy, onClose}) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const pages = project.sit,
         firstDrawn = Math.max(

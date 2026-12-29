@@ -1,0 +1,474 @@
+/* What a finger needs, on every page (the last file: it goes over what the pages say themselves). Nothing here changes how the parts look on a computer
+   with a mouse and a wide screen. */
+
+.dlg {
+    box-sizing: border-box
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+    /* Safari on an iPhone and iPad zooms in on a field with letters under 16px as soon as it is tapped, and does not zoom out again: from then on every page
+       is wider than the screen and the bar at the bottom falls outside it. So no field is smaller, whatever its own rule says. */
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea {
+        font-size: 16px !important
+    }
+
+    /* two quick taps on a button are two taps, not a zoom of the page */
+    button, a, label, input, select, textarea, summary, [role="button"] {
+        touch-action: manipulation
+    }
+
+    /* the triangle of a level of Opbouw, and the grip of a drawer: as they were, but easier to hit */
+    [id^="eds-toggle-"] {
+        position: relative;
+        z-index: 1;
+        flex: none;
+        min-width: 40px;
+        margin: 0 -13px
+    }
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+    :where(.ui, .page, .adminpage, .authpage, .infopage) :is(button, select, summary):not(.planpoint, .linklike, .linkbtn, .swatch, .drawer-handle, svg *),
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], .cellnum) {
+        min-height: 44px
+    }
+
+    /* a list to choose from: an iPhone draws it lower than the fields next to it, whatever its height says, unless it is drawn here */
+    select {
+        appearance: none;
+        -webkit-appearance: none;
+        padding-right: 30px !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 11px center !important
+    }
+
+    .compbtn {
+        display: flex;
+        align-items: center;
+        gap: 8px
+    }
+
+    /* the small ones too, that say a height of their own */
+    .btn.btn, .viewbar.viewbar button, .props .tb.tb button, .props .iconbtn.iconbtn {
+        min-height: 44px
+    }
+
+    .props .tb.icons button {
+        min-width: 44px
+    }
+
+    .props summary, .pal summary, .palgroup summary {
+        box-sizing: border-box;
+        padding-block: 11px
+    }
+
+    /* the links in the lines of Controleer: room to hit them, without pushing the lines apart */
+    .linkbtn {
+        padding-block: 6px
+    }
+
+    input[type="checkbox"], input[type="radio"] {
+        width: 22px;
+        height: 22px;
+        flex: none;
+        vertical-align: middle
+    }
+
+    .cablerow > input[type="checkbox"] {
+        width: 26px;
+        height: 26px
+    }
+
+    /* a box to tick is as high as a button, with its words */
+    label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
+        padding-block: 10px;
+        line-height: 1.45
+    }
+
+    input[type="range"] {
+        min-height: 36px
+    }
+
+    .drawer-handle {
+        padding: 12px 0 10px
+    }
+
+    .sheetInfoBtn {
+        min-width: 44px
+    }
+
+    /* the last used symbols */
+    .recentstrip button, [id^="comp-recent-"] {
+        min-width: 44px
+    }
+
+    .authbarlink {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px
+    }
+}
+
+@media (pointer: coarse) and (min-width: 901px) {
+    .cablerow {
+        grid-template-columns: 26px minmax(170px, 1.2fr) 96px minmax(210px, 1fr) 150px 60px
+    }
+}
+
+@media (max-width: 900px) {
+    /* ---- the dialogs: a sheet from the bottom over the whole width, as the windows of the work pages (Overlay) ---- */
+    .dlg, .dlg.dlg-modal, .dlg.generatedlg, .dlg.boarddlg {
+        inset: auto 0 0 0;
+        transform: none;
+        width: 100%;
+        max-width: none;
+        max-height: calc(100dvh - 40px);
+        z-index: 121;
+        padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+        border: 0;
+        border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+        /* the page behind it goes back, also of a dialog without a backdrop of its own */
+        box-shadow: 0 0 0 100vmax rgba(15, 23, 42, .45);
+        overscroll-behavior: contain;
+        animation: sheet-in .2s ease-out
+    }
+
+    .dlg.generatedlg {
+        padding: 0 0 env(safe-area-inset-bottom)
+    }
+
+    .dlg-backdrop, .genback {
+        z-index: 120
+    }
+
+    /* its name and its cross stay in sight */
+    .dlg > .tb:first-child {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0 -16px 12px;
+        padding: 10px 8px 10px 16px;
+        background: var(--surface)
+    }
+
+}
+
+@media (max-width: 900px) {
+    /* a message does not cover the places at the bottom, nor the bar for a finger */
+    .toast.toast, #toast {
+        bottom: calc(var(--bottomnav-height, 60px) + 74px + env(safe-area-inset-bottom, 0px));
+        left: 12px;
+        right: 12px;
+        width: fit-content;
+        max-width: none;
+        margin-inline: auto
+    }
+
+    /* its name stands above the drawer already */
+    .bottom-drawer .palettetitle {
+        display: none
+    }
+
+    /* nothing makes the page wider than the screen: a page that moves sideways loses the bar at the bottom */
+    html {
+        overflow-x: clip
+    }
+
+    /* the lists that open from the tools of a drawing: as wide as the screen, wherever their button is */
+    .toolrail.toolrail .railmenu.railmenu {
+        position: fixed;
+        inset: auto 8px calc(var(--bottomnav-height, 60px) + 8px + env(safe-area-inset-bottom, 0px)) 8px;
+        width: auto;
+        max-width: none;
+        max-height: 60dvh;
+        overflow: auto;
+        z-index: 47
+    }
+
+    .memberchip button {
+        min-width: 40px
+    }
+
+    .groupcreate {
+        flex-wrap: wrap
+    }
+
+    .groupcreate input {
+        flex: 1 1 180px;
+        min-width: 0
+    }
+
+    .cablerow {
+        grid-template-columns: 26px minmax(0, 1fr) auto
+    }
+
+    .cablerows, .cablerow > * {
+        min-width: 0
+    }
+
+    /* the numbers on the plan of a test: easier to hit than they are large */
+    .planpoint::after {
+        content: '';
+        position: absolute;
+        inset: -11px
+    }
+
+    .testnav, .testhead .spread, .testactions {
+        flex-wrap: wrap;
+        min-width: 0
+    }
+
+    .testcircuit, .testcircuit > *, .testhead > *, .testnav > * {
+        min-width: 0;
+        overflow-wrap: anywhere
+    }
+}
+
+@media (max-width: 600px) {
+    /* the Project menu over the whole width: its list of projects needs it */
+    .pm-menu, .pm-menu.end {
+        position: fixed;
+        top: calc(var(--topbar-height, 52px) + 6px);
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - var(--topbar-height, 52px) - var(--bottomnav-height, 60px) - 20px - env(safe-area-inset-bottom, 0px));
+        box-sizing: border-box;
+        overflow: auto
+    }
+
+    .pm-menu::before {
+        display: none
+    }
+
+    .pm-sub.inline {
+        max-height: none
+    }
+
+    .pm-tools {
+        flex-wrap: wrap
+    }
+
+    .pm-tools input[type="search"] {
+        flex: 1 1 100%;
+        min-width: 0
+    }
+
+    /* the shortcuts of a keyboard */
+    .pm-item kbd {
+        display: none
+    }
+
+    .authbar .langsel {
+        width: auto;
+        max-width: 42vw
+    }
+
+    .authbar .authversion {
+        display: none
+    }
+
+    .bulkbar:not(.filling) .bulkfields {
+        display: none
+    }
+
+    .bulkbar .spread {
+        flex-wrap: wrap
+    }
+}
+
+@media (min-width: 601px) {
+    .bulkbar .bulkopen {
+        display: none
+    }
+}
+
+/* ---- the drawing with a finger ---- */
+
+/* the bar stands where the choice of the grid is */
+.drawingbox:has(> .fingerbar) .gridsel {
+    display: none
+}
+
+/* on a tablet on its side the rail is higher than the screen: two columns */
+@media (pointer: coarse) and (min-width: 901px) and (max-height: 860px) {
+    .drawingbox > .toolrail:not(.folded) {
+        display: grid;
+        grid-template-columns: auto auto
+    }
+
+    .drawingbox > .toolrail:not(.folded) > :first-child {
+        grid-column: 1 / -1;
+        justify-self: start
+    }
+
+    .drawingbox > .toolrail:not(.folded) > .railsep {
+        display: none
+    }
+
+    .drawingbox:has(> .toolrail:not(.folded)) {
+        padding-left: 100px
+    }
+}
+
+/* what the next tap does, or what can be done with what is selected (features/situation/FingerBar.jsx) */
+.fingerbar {
+    /* (of the screen, not of the drawing: that can be higher) */
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 42;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    box-sizing: border-box;
+    padding: 6px 6px 6px 14px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-float)
+}
+
+.fingerbar-text {
+    display: grid;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.3
+}
+
+.fingerbar-text b, .fingerbar-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2
+}
+
+.fingerbar-text small {
+    color: var(--muted);
+    font-size: 13px;
+    -webkit-line-clamp: 1
+}
+
+.fingerbar button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    color: var(--text)
+}
+
+.fingerbar-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 2px;
+    margin: 4px 0 0 -8px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border)
+}
+
+.fingerbar-actions button {
+    flex: 1 1 0;
+    min-width: 58px;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center
+}
+
+.fingerbar button:active, .fingerbar button.on {
+    background: var(--hover);
+    color: var(--accent, #1d4ed8)
+}
+
+@media (max-width: 900px) {
+    .fingerbar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(var(--bottomnav-height, 60px) + env(safe-area-inset-bottom, 0px));
+        width: 100%;
+        max-width: none;
+        transform: none;
+        border-width: 1px 0 0;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -6px 20px rgba(15, 23, 42, .14)
+    }
+
+    /* a message at the top then: it would cover the bar, or what is selected just above it */
+    body:has(.fingerbar) .toast.toast {
+        top: calc(var(--topbar-height, 52px) + 8px);
+        bottom: auto
+    }
+
+    /* the bottom of the sheet can be moved above it */
+    .row.mobile-schema:has(.fingerbar) {
+        padding-bottom: 140px
+    }
+}
+
+/* on a phone the drawing needs the room: its grid is only for who draws with a mouse */
+@media (max-width: 600px) {
+    .drawingbox .gridsel {
+        display: none
+    }
+}
+
+/* a phone held on its side: hardly 270 px between the bars of the browser. The bars of Plugged make room, the places at the bottom are only their icons, and a
+   drawing or a dialog may use all there is */
+@media (max-width: 950px) and (max-height: 480px) {
+    :root {
+        --bottomnav-height: 44px
+    }
+
+    .topbar, .pagebar, .viewbar {
+        position: static !important
+    }
+
+    /* turned to look at a drawing: only the choice of the sheet stays above it, the rest is there again when the phone is upright */
+    body:has(.row.mobile-viewing) :is(.topbar, .viewbar) {
+        display: none
+    }
+
+    .bottomnav .tab > span:not(.count) {
+        font-size: 0
+    }
+
+    /* the bar for a finger on one line */
+    .fingerbar {
+        grid-template-columns: minmax(0, 1fr) auto auto
+    }
+
+    .fingerbar-actions {
+        grid-area: 1 / 2;
+        margin: 0;
+        padding: 0;
+        border: 0
+    }
+
+    .fingerbar-stop {
+        grid-area: 1 / 3
+    }
+
+    .fingerbar-text small {
+        display: none
+    }
+
+    .row.mobile-viewing .zoomscroll, .row.mobile-editing .zoomscroll {
+        max-height: max(150px, calc(100dvh - var(--bottomnav-height) - 64px)) !important
+    }
+
+    .dlg, .dlg.dlg-modal, .dlg.generatedlg, .dlg.boarddlg {
+        max-height: calc(100dvh - 8px)
+    }
+}

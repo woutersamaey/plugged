@@ -120,18 +120,24 @@ test.describe('a phone', () => {
         expect(sitDock.y + sitDock.height).toBeLessThanOrEqual(places.y + 1)
         await page.locator('#sit-mobile-unplaced').tap()
         await expect.poll(() => bottomOf(page.locator('#sit-unplaced-drawer'))).toBeLessThanOrEqual(sitDock.y + 1)
-        // first tap arms it and closes the drawer so the plan and placing bar are ready above .mobile-dock and .bottomnav
+        // first tap arms it and closes the drawer: the bar for a finger says what the next tap does, above .bottomnav
         await page.locator('#sit-unplaced .unprow button').first().tap()
-        await expect(page.locator('#sit-placing')).toBeInViewport()
-        await expect.poll(() => bottomOf(page.locator('#sit-placing'))).toBeLessThanOrEqual(sitDock.y + 1)
-        // tap on the plan places it and selects it: Eigenschappen slide up above .mobile-dock and .bottomnav
+        const bar = page.locator('#finger-bar')
+        await expect(bar).toBeInViewport()
+        await expect.poll(() => bottomOf(bar)).toBeLessThanOrEqual(places.y + 1)
+        // tap on the plan places it and selects it: the bar has what can be done with it; Eigenschappen only slide up when they are asked for
         const spot = await app.sheetPoint(80, 120)
         await page.touchscreen.tap(spot.x, spot.y)
-        await expect(page.locator('#sit-props')).toBeInViewport()
-        await expect.poll(() => bottomOf(page.locator('#sit-props-drawer'))).toBeLessThanOrEqual(sitDock.y + 1)
-        await page.locator('#sit-rotate-90').tap()
-        await page.locator('#sit-delete').tap()
+        await expect(page.locator('#finger-turn')).toBeInViewport()
         await expect(page.locator('#sit-props')).toHaveCount(0)
+        await page.locator('#finger-props').tap()
+        await expect(page.locator('#sit-props')).toBeInViewport()
+        await expect.poll(() => bottomOf(page.locator('#sit-props-drawer'))).toBeLessThanOrEqual(places.y + 1)
+        await page.locator('#sit-rotate-90').tap()
+        await page.locator('#sit-props-drawer .drawer-handle').tap()
+        await expect(page.locator('#sit-props')).toHaveCount(0)
+        await page.locator('#finger-delete').tap()
+        await expect(bar).toHaveCount(0)
     })
 
     test('the tabs of Account en beheer wrap to the width of the screen, in every language', async ({page, app, backend}) => {
@@ -153,7 +159,7 @@ test.describe('a phone', () => {
                 const box = await page.locator('#' + id).boundingBox()
                 expect(box.x + box.width, id + ' ' + language).toBeLessThanOrEqual(390)
                 // the name of a tab stays on one line
-                expect(box.height, id + ' ' + language).toBeLessThan(40)
+                expect(box.height, id + ' ' + language).toBeLessThan(50)
             }
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
         }

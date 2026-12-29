@@ -9,6 +9,24 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
+### Added
+
+- Drawing with a finger, on a phone and a tablet: a tap draws one thing and then selects again, with *Nog een* for the next one. A bar under the drawing says what the next tap does, or what can be done with what is selected. One finger moves the map (it glides on), two fingers pinch to any zoom, and what is selected is dragged, and never stays under the bar. A socket close to a wall goes against it.
+- Nothing is drawn on top of something: a symbol, door, window or text on a spot that is taken selects what is there, and a wall is not drawn twice. *Controleer* reports symbols that stand exactly on each other. An assistant gets the same rules, and can put a socket against its wall (`against_wall`).
+- The back button of the browser: every screen is a step, an open window closes first, and loading the page again stays where it was.
+
+### Changed
+
+- A tablet on its side shows the plan over the whole width; the panels open when they are asked for. Buttons, fields and boxes to tick are large enough for a finger on every touch screen.
+- On a phone the dialogs are a sheet over the whole width, a sheet of the eendraadschema opens large enough to read, and Eigenschappen only opens when it is asked for.
+
+### Fixed
+
+- On an iPhone and iPad the page stayed zoomed in after signing in: every page was wider than the screen and the bar at the bottom was out of sight.
+- *Kaderinfo* and other dialogs were wider than a phone. A tap that closed a drawer also hit what was under it. A button stayed lit after a tap.
+
 ## [2.0.0] - 2026-12-29
 
 ### Added

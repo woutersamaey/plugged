@@ -19,6 +19,7 @@ import Icon from '../../components/Icon.jsx'
 import {IconButton, PropertiesBox} from '../../components/PropertiesBox.jsx'
 import {TOOLBAR_ICONS} from '../oneWire/icons.jsx'
 import {DinTile} from './BoardLayer.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 /** The component key of a board part in the palette: din:board, din:rail or din:<type>. */
 export const DIN_PREFIX = 'din:'
@@ -74,6 +75,7 @@ const clampNumber = (value, [min, max]) => Math.min(max, Math.max(min, Math.roun
 
 /** The dialog of a new board: rows, modules per row and its name. onPlace({rows, mods, name}), onClose(). */
 export function BoardDialog({onPlace, onClose}) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const [rows, setRows] = useState('2'),
         [mods, setMods] = useState('13'),

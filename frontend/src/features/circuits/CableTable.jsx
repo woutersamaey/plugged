@@ -19,6 +19,8 @@ export default function CableTable({project, setProject, rows, section, narrow, 
         [onlyMissing, setOnlyMissing] = useState(false),
         [chosen, setChosen] = useState(() => new Set()),
         [bulk, setBulk] = useState({kabel: '', plaatsing: '', inbuis: ''}),
+        // on a phone the fields hide the list: they open when the circuits are ticked
+        [filling, setFilling] = useState(false),
         differentials = useMemo(() => differentialRows(project), [project]),
         differentialsRef = useRef(null),
         // what was missing when the filter was put on stays in view while it is filled in
@@ -182,11 +184,14 @@ export default function CableTable({project, setProject, rows, section, narrow, 
                 </section>
             )}
             {selected.length > 0 && (
-                <div className="bulkbar card" id="cables-bulk" role="region" aria-label={t('cables.bulk.label')}>
+                <div className={'bulkbar card' + (filling ? ' filling' : '')} id="cables-bulk" role="region" aria-label={t('cables.bulk.label')}>
                     <div className="spread">
                         <b>{counted(t, 'cables.bulk.chosen', selected.length)}</b>
                         <button id="cables-bulk-clear" type="button" className="btn quiet" onClick={() => setChosen(new Set())}>
                             {t('cables.bulk.clear')}
+                        </button>
+                        <button id="cables-bulk-open" type="button" className="btn go bulkopen" aria-expanded={filling} onClick={() => setFilling(!filling)}>
+                            {t('work.actions.cables')}
                         </button>
                     </div>
                     <div className="bulkfields">

@@ -4,6 +4,7 @@
 import {useEffect, useId, useRef} from 'react'
 import {useTranslation} from '../i18n/I18nProvider.jsx'
 import Icon from './Icon.jsx'
+import {useBackCloses} from '../hooks/useBackButton.js'
 
 export default function Overlay({id, title, onClose, side = false, footer, children}) {
     const {t} = useTranslation(),
@@ -12,6 +13,7 @@ export default function Overlay({id, title, onClose, side = false, footer, child
         pressed = useRef(false),
         close = useRef(onClose)
     close.current = onClose
+    useBackCloses(onClose)
     useEffect(() => {
         const before = document.activeElement
         panel.current?.focus({preventScroll: true})

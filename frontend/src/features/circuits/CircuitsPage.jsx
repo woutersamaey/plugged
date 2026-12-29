@@ -10,6 +10,7 @@ import CableTable from './CableTable.jsx'
 import CircuitDetail from './CircuitDetail.jsx'
 import {Bar, breakerOf, contentsOf, counted, positionOf, StatusChip} from './parts.jsx'
 import TestRound from './TestRound.jsx'
+import {useHistoryPart} from '../../hooks/useBackButton.js'
 
 const VIEWS = [
         ['list', 'list'],
@@ -80,6 +81,14 @@ export default function CircuitsPage(props) {
         setCableChoice(target.section || null)
     }, [target])
     useEffect(() => rememberRound(view === 'test' && round.circuit ? round : null), [view, round])
+    // the list, the cables and every step of the test round are places to go back to; the search goes along with them
+    useHistoryPart('circuits', {view, ...round}, {filter, search}, (place) => {
+        setChosen(null)
+        setView(place.view)
+        setRound({board: place.board, circuit: place.circuit})
+        setFilter(place.filter)
+        setSearch(place.search)
+    })
     const shown = rows.filter((row) => ROW_FILTERS[filter](row) && matchesRow(row, search)),
         selected = rows.find((row) => row.id === chosen),
         {tested, total} = testProgress(rows),

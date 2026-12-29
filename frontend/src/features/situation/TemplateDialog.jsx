@@ -10,6 +10,7 @@ import {PLAN_TEMPLATES, bestScaleForTemplate, hasDrawing, roomWalls, scaleForTem
 import {pageScaleOf} from '../../model/geometry.js'
 import {getLocale} from '../../i18n/translate.js'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 const metres = (value) => value.toLocaleString(getLocale())
 
@@ -55,6 +56,7 @@ export const templateChoice = (template, project, pageIndex, t) => {
 
 /** `project`, `pageIndex` the sheet the user is on; `onChoose(template, scale)`; `onClose()`. */
 export default function TemplateDialog({project, pageIndex, onChoose, onClose}) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const dialog = useRef(null)
     useEffect(() => dialog.current?.querySelector('button.accent:not(:disabled)')?.focus(), [])

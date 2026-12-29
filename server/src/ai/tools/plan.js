@@ -13,7 +13,7 @@ import {bestScaleForTemplate, fitsAt, PLAN_TEMPLATES, roomLabel, roomWalls, TEMP
 import {circuitMarks, hiddenNodes, nodeName, placeableNodes, unplacedNodes} from '../../../../frontend/src/model/project.js'
 import {REQUIRED_FOOTER_FIELDS} from '../../../../frontend/src/model/rules.js'
 import {formatArea, itemRooms, roomArea, roomAt, roomFaces} from '../../../../frontend/src/model/rooms.js'
-import {SYMBOL_SCALE, withoutElements} from '../../../../frontend/src/model/pageItems.js'
+import {againstWall, sameWall, standingAt, SYMBOL_SCALE, withoutElements} from '../../../../frontend/src/model/pageItems.js'
 import {rotatedDrawing} from '../../../../frontend/src/model/rotateDrawing.js'
 import {connect, linksOf, markGroup, sameMarkLinks} from '../../../../frontend/src/model/symbolLinks.js'
 import {newId, withNewIds} from '../../../../frontend/src/model/tree.js'
@@ -66,11 +66,15 @@ const drawn = (floors, scale, box, placeable) => {
                     centre = at(room.x + room.w / 2, room.y + room.h / 2)
                 return label(txt, {x: centre.x - (txt.length * size * TEXT_WIDTH_FACTOR) / 2, y: centre.y + size * 0.35}, size, true)
             })
+        const taken = []
         const placed = (floor.symbols || []).flatMap((symbol) => {
             if (!placeable.has(symbol.type)) return warnings.push(`symbol type "${limited(symbol.type, 60)}" cannot be placed on a plan: left out (list_symbols)`), []
             const mark = markOf(symbol.mark),
                 fine = !mark || MARK.test(mark)
             if (!fine) warnings.push(`mark "${limited(symbol.mark, 20)}" is no circuit and point such as B4: left out`)
+            const place = at(symbol.x, symbol.y)
+            if (taken.some((one) => one.type === symbol.type && Math.hypot(one.x - place.x, one.y - place.y) < 1)) return warnings.push(`two times "${symbol.type}" at ${symbol.x}, ${symbol.y}: drawn once`), []
+            taken.push({type: symbol.type, ...place})
             symbols++
             if (mark && fine) marked++
             return [{id: newId(), kind: 'sym', type: symbol.type, ...at(symbol.x, symbol.y), r: turned(symbol.rotation), s: SYMBOL_SIZE, ...(mark && fine ? {mark} : {})}]
@@ -126,6 +130,8 @@ export const pictureOf = (given) => {
     if (imageBytes(src) > MAX_IMAGE_BYTES) throw new Refused(`picture: at most ${MAX_IMAGE_BYTES / 1024} kB; make it smaller (2400 pixels wide is plenty)`)
     return {src, width, height}
 }
+// how far (mm on the sheet) a socket may be from the wall it goes against
+const WALL_REACH = 10
 const LISTS = {one_wire: 'een', plan: 'sit', wiring: 'wire'}
 
 export const planTools = [
@@ -234,7 +240,7 @@ export const planTools = [
         name: 'edit_plan',
         title: 'Change a floor of the situatieschema',
         description:
-            "Changes what is on a sheet of the situatieschema, one or many things in one go (all or none). Places are in metres on the sheet, as get_plan gives them. op: place {element: id of the eendraadschema, or type (a loose symbol, with mark)} with x and y, or room (somewhere free near the name of that room); update {id, and what changes: x, y, rotation, mark, size, width, flip, mirror, text}; delete {ids}; room {x, y (its top left corner), width, height, text (its name)}; wall {x1, y1, x2, y2, bend}; door / window {x, y, rotation, width, flip, mirror}; text {text, x, y, size, area}; connect {a, b} (a line between two symbols); connect_same_marks (all symbols with the same mark); turn {ids or everything, rotation: 90 | 180 | 270}; show_on_sheet {lengths, lines, symbol_scale} (what is printed: the lengths of the walls, the lines between symbols, how big the symbols are); hide / show {element}: it does not have to be on a plan. A symbol of the plan is something else than its element: deleting it leaves the element in the eendraadschema.",
+            "Changes what is on a sheet of the situatieschema, one or many things in one go (all or none). Places are in metres on the sheet, as get_plan gives them. op: place {element: id of the eendraadschema, or type (a loose symbol, with mark)} with x and y, or room (somewhere free near the name of that room); against_wall: a socket within 1 m of a wall goes against it, turned with its line to the wall (so x and y only have to say on which side); update {id, and what changes: x, y, rotation, mark, size, width, flip, mirror, text}; delete {ids}; room {x, y (its top left corner), width, height, text (its name)}; wall {x1, y1, x2, y2, bend}; door / window {x, y, rotation, width, flip, mirror}; text {text, x, y, size, area}; connect {a, b} (a line between two symbols); connect_same_marks (all symbols with the same mark); turn {ids or everything, rotation: 90 | 180 | 270}; show_on_sheet {lengths, lines, symbol_scale} (what is printed: the lengths of the walls, the lines between symbols, how big the symbols are); hide / show {element}: it does not have to be on a plan. A symbol of the plan is something else than its element: deleting it leaves the element in the eendraadschema.",
         input: {
             properties: {
                 ...PROJECT,
@@ -245,7 +251,7 @@ export const planTools = [
                     maxItems: 500,
                     items: {
                         type: 'object',
-                        properties: {op: {type: 'string', enum: ['place', 'update', 'delete', 'wall', 'door', 'window', 'room', 'text', 'connect', 'connect_same_marks', 'turn', 'show_on_sheet', 'hide', 'show']}, id: ID, ids: {type: 'array', items: {type: 'string'}}, element: ID, type: {type: 'string'}, room: {type: 'string'}, x: NUMBER, y: NUMBER, rotation: {type: 'integer'}, mark: {type: 'string'}, size: {type: 'number', minimum: 2, maximum: 40}, width: LENGTH, height: LENGTH, lengths: {type: 'boolean'}, lines: {type: 'boolean'}, symbol_scale: {type: 'number', minimum: SYMBOL_SCALE.min, maximum: SYMBOL_SCALE.max}, flip: {type: 'boolean'}, mirror: {type: 'boolean'}, text: {type: 'string', maxLength: 200}, area: {type: 'boolean'}, x1: NUMBER, y1: NUMBER, x2: NUMBER, y2: NUMBER, bend: {type: 'number'}, a: ID, b: ID},
+                        properties: {op: {type: 'string', enum: ['place', 'update', 'delete', 'wall', 'door', 'window', 'room', 'text', 'connect', 'connect_same_marks', 'turn', 'show_on_sheet', 'hide', 'show']}, id: ID, ids: {type: 'array', items: {type: 'string'}}, element: ID, type: {type: 'string'}, room: {type: 'string'}, x: NUMBER, y: NUMBER, rotation: {type: 'integer'}, mark: {type: 'string'}, size: {type: 'number', minimum: 2, maximum: 40}, width: LENGTH, height: LENGTH, lengths: {type: 'boolean'}, lines: {type: 'boolean'}, symbol_scale: {type: 'number', minimum: SYMBOL_SCALE.min, maximum: SYMBOL_SCALE.max}, against_wall: {type: 'boolean'}, flip: {type: 'boolean'}, mirror: {type: 'boolean'}, text: {type: 'string', maxLength: 200}, area: {type: 'boolean'}, x1: NUMBER, y1: NUMBER, x2: NUMBER, y2: NUMBER, bend: {type: 'number'}, a: ID, b: ID},
                         required: ['op'],
                         additionalProperties: false,
                     },
@@ -287,7 +293,11 @@ export const planTools = [
                             need('x', 'y')
                             spot = {x: sheet(step.x), y: sheet(step.y)}
                         }
-                        return add({id: newId(), kind: 'sym', ...(node ? {node: node.id} : {type: step.type}), ...spot, r: turned(step.rotation), s: size ?? SYMBOL_SIZE, ...(!node && step.mark ? {mark: markOf(step.mark)} : {})})
+                        const loose = {id: newId(), kind: 'sym', ...(node ? {node: node.id} : {type: step.type}), ...spot, r: turned(step.rotation), s: size ?? SYMBOL_SIZE, ...(!node && step.mark ? {mark: markOf(step.mark)} : {})},
+                            symbol = step.against_wall ? againstWall(current, entry, loose, WALL_REACH) : loose,
+                            there = standingAt(current, entry, symbol)
+                        if (there) refuse(`something stands there already: ${there.id} (${symbolName(typeOf(current, there.type || nodes.get(there.node)?.type))} at ${metres(there.x, scale)}, ${metres(there.y, scale)}). Change that one, or give a place beside it`)
+                        return add(symbol)
                     }
                     if (step.op === 'update') {
                         need('id')
@@ -341,6 +351,7 @@ export const planTools = [
                     if (step.op === 'wall') {
                         need('x1', 'y1', 'x2', 'y2')
                         const wall = {id: newId(), x1: sheet(step.x1), y1: sheet(step.y1), x2: sheet(step.x2), y2: sheet(step.y2), ...(step.bend ? {b: sheet(step.bend)} : {})}
+                        if (sameWall(entry.walls, wall)) refuse('that wall is there already')
                         ids.push(wall.id)
                         return change(({walls}) => ({walls: [...walls, wall]}))
                     }

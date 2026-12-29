@@ -29,7 +29,7 @@ const ok = () => {
             ]),
         ]),
     ]
-    p.sit[0].items = placeableNodes(p).map((n) => ({id: 'i' + n.id, kind: 'sym', node: n.id, x: 1, y: 1}))
+    p.sit[0].items = placeableNodes(p).map((n, index) => ({id: 'i' + n.id, kind: 'sym', node: n.id, x: 10 + index * 8, y: 10}))
     return p
 }
 const get = (p, id) => flatten(p.een.flatMap((g) => g.tree)).find((n) => n.id === id)
@@ -823,4 +823,15 @@ test('the cable is read from the properties of the circuit, also when its text o
     const circuit = flatten(p.een[0].tree).find((candidate) => candidate.id === 'K1')
     Object.assign(circuit, {info: '', p: {amp: 20, curve: 'C', polen: 2, kabel: 'XVB Cca 3G1,5', plaatsing: 'inwand'}})
     expect(verify(p).filter((issue) => issue.nodeId === 'K1').map((issue) => issue.rule)).toEqual(expect.arrayContaining(['kring.cable', 'kring.section']))
+})
+
+test('two symbols exactly on each other: on paper they are one, in the schema two', () => {
+    const p = ok(),
+        [first] = p.sit[0].items
+    p.sit[0].items.push({id: 'over', kind: 'sym', type: 'lichtpunt', x: first.x, y: first.y + 0.4})
+    expect(rule(p, 'plan.double')).toHaveLength(1)
+    expect(rule(p, 'plan.double')[0]).toMatchObject({level: 'warn', msg: expect.stringContaining("Op 'Plan 1' staat een symbool (Lichtpunt)")})
+    // a lamp over a table is no mistake
+    p.sit[0].items = [{id: 't', kind: 'sym', type: 'tafel', x: 50, y: 50}, {id: 'l', kind: 'sym', type: 'lichtpunt', x: 50, y: 50}]
+    expect(rule(p, 'plan.double')).toHaveLength(0)
 })

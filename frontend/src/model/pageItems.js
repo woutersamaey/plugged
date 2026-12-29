@@ -5,10 +5,12 @@
 import {boardEndPoint, boardItemPins, boardsById, contentsOf, crossesRow, isBoardKind, railWireStyle, terminalWireStyle, withBoardBoxes} from './dinBoard.js'
 import {pageScaleOf} from './geometry.js'
 import {rescaledPage} from './pageScale.js'
-import {itemTypeOf, PLAN_DEFAULT_SIZE, PLAN_SYMBOL_SCALE_DEFAULT} from './planItems.js'
+import {itemTypeOf, PLAN_DEFAULT_SIZE, PLAN_SYMBOL_SCALE_DEFAULT, PLAN_WALL_WIDTH} from './planItems.js'
+import {kindOfType} from './planKinds.js'
 import {circuitMarks, placeableNodes} from './project.js'
 import {linksOf, linksWithout} from './symbolLinks.js'
 import {newId} from './tree.js'
+import {nearestOnWall} from './wallArc.js'
 import {DEFAULT_PEN, detachFrom, endResolver, pinPosition, symbolPins} from './wiring.js'
 
 /** Are the lengths of walls (and wires) written? On a plan unless switched off, on a page of the bedradingsschema only when switched on. */
@@ -121,3 +123,50 @@ export const withPlanCopied = (project, page, sitPage, withSymbols) => {
     if (sourceScale !== scale && !empty) copied = rescaledPage(copied, sourceScale / scale)
     return {walls: [...page.walls, ...copied.walls], items: [...page.items, ...copied.items], ...(sourceScale !== scale && empty ? {schaal: '1:' + sourceScale} : {})}
 }
+
+/**
+ * What stands already where something would be placed: an item of the page whose middle is closer than half of the smallest of both, or null. Two symbols
+ * on one spot are never meant: on paper they are one, and in the schema they are two. Furniture does not count: a lamp hangs over a table. `item`: what
+ * would be placed ({kind, type or node, x, y, s, w}); an item with the same id is the thing itself.
+ */
+export const standingAt = (project, page, item, nodes = placeableNodes(project)) => {
+    const factor = symbolScaleOf(page),
+        drawn = (one) => sizeOfItem(one) * (one.kind === 'sym' ? factor : 1),
+        isFurniture = (one) => one.kind === 'sym' && kindOfType(itemTypeOf(project, one, nodes)) === 'furnishing',
+        alike = item.kind === 'sym' ? (one) => one.kind === 'sym' && !isFurniture(one) : (one) => one.kind === item.kind
+    if (!['sym', 'door', 'window', 'text'].includes(item.kind) || isFurniture(item)) return null
+    return page.items.find((one) => one.id !== item.id && alike(one) && Math.hypot(one.x - item.x, one.y - item.y) < Math.min(drawn(one), drawn(item)) / 2) || null
+}
+
+/** The symbols of a page that stand (nearly) exactly on another one: [[item, the one it stands on]]. */
+export const doubledSymbols = (project, page, nodes = placeableNodes(project)) => {
+    const symbols = page.items.filter((item) => item.kind === 'sym' && kindOfType(itemTypeOf(project, item, nodes)) !== 'furnishing')
+    return symbols.flatMap((item, index) => {
+        const under = symbols.slice(0, index).find((one) => Math.hypot(one.x - item.x, one.y - item.y) < 1)
+        return under ? [[item, under]] : []
+    })
+}
+
+/** A wall that is on the page already, from end to end. */
+export const sameWall = (walls, {x1, y1, x2, y2}) => {
+    const at = (a, b, c, d) => Math.hypot(a - c, b - d) < 0.05
+    return walls.some((wall) => (at(wall.x1, wall.y1, x1, y1) && at(wall.x2, wall.y2, x2, y2)) || (at(wall.x1, wall.y1, x2, y2) && at(wall.x2, wall.y2, x1, y1)))
+}
+
+/** The symbols that belong against a wall with their line on it: the socket outlets, network and TV. */
+const hangsOnWall = (symbolType) => !!symbolType?.builtin && kindOfType(symbolType) === 'socket'
+/**
+ * A socket close to a wall ({x, y, r}): against the face of the wall on its own side, turned with its line to it. Unchanged when no wall is within
+ * `reach` mm, or for a symbol that does not hang on a wall.
+ */
+export const againstWall = (project, page, item, reach, nodes) => {
+    if (item.kind !== 'sym' || page.wires || !hangsOnWall(itemTypeOf(project, item, nodes))) return item
+    const near = (page.walls || []).map((wall) => ({wall, ...nearestOnWall(wall, item)})).sort((a, b) => a.distance - b.distance)[0]
+    if (!near || near.distance > reach) return item
+    // the direction away from the wall; exactly on the wall: the side that is the inside of most walls drawn from left to right is as good as any
+    const along = ((near.angle || 0) * Math.PI) / 180,
+        [dx, dy] = near.distance > 0.05 ? [(item.x - near.x) / near.distance, (item.y - near.y) / near.distance] : [-Math.sin(along), Math.cos(along)],
+        away = PLAN_WALL_WIDTH / 2 + (sizeOfItem(item) * symbolScaleOf(page) * 11) / 24
+    return {...item, x: round2(near.x + dx * away), y: round2(near.y + dy * away), r: ((Math.round((Math.atan2(dy, dx) * 180) / Math.PI) % 360) + 360) % 360}
+}
+const round2 = (value) => Math.round(value * 100) / 100

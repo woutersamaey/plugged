@@ -6,6 +6,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {billOfMaterials} from '../../model/materials.js'
 import {download, materialsCsv, materialsFileName, materialsXlsx} from './materialsExport.js'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -40,6 +41,7 @@ function Section({id, title, columns, rows}) {
 }
 
 export default function MaterialsDialog({project, projectId, onClose}) {
+    useBackCloses(onClose)
     const {t, language, locale} = useTranslation()
     // the names of the kinds are in the active language
     const bom = useMemo(() => billOfMaterials(project), [project, language])

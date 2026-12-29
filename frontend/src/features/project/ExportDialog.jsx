@@ -3,6 +3,7 @@
 import {useEffect, useState} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 // The file types the project can be exported as (labels and hints: export.types.<id>). Import needs no dialog: the file picker accepts all
 // of them (IMPORT_ACCEPT) and importKind() decides from the name (or, failing that, the content) what kind of file was chosen.
@@ -19,6 +20,7 @@ export const importKind = (fileName, text) => {
 }
 
 export function ExportDialog({onExport, onClose}) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const [type, setType] = useState(EXPORT_TYPES[0])
     useEffect(() => {

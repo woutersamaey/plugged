@@ -113,3 +113,18 @@ test('a sheet as it is printed', {skip: !drawing && 'the drawing is not built (n
     assert.match(svg, /spoelbak/)
     assert.match((await call('view_sheet', {sheet: 'zolder'})).content[0].text, /no sheet "zolder".*1 /)
 })
+test('nothing is drawn on top of something, and a socket goes against its wall', async () => {
+    const {value, call} = await assistant()
+    await value('edit_plan', {steps: [{op: 'room', x: 2, y: 2, width: 6, height: 5, text: 'Keuken'}, {op: 'place', type: 'lichtpunt', x: 5, y: 5}]})
+    const taken = await call('edit_plan', {steps: [{op: 'place', type: 'lichtpunt', x: 5.1, y: 5}]})
+    assert.match(taken.content[0].text, /step 1 .*stands there already: \w+ \(Lichtpunt at 5, 5\).*Nothing was changed/)
+    assert.match((await call('edit_plan', {steps: [{op: 'wall', x1: 8, y1: 2, x2: 2, y2: 2}]})).content[0].text, /there already/)
+    // against the wall above it, on the side that was given
+    const {ids} = await value('edit_plan', {steps: [{op: 'place', type: 'stopcontact', x: 4, y: 2.4, against_wall: true}]}),
+        socket = (await value('get_plan')).symbols.find((symbol) => symbol.id === ids[0])
+    assert.equal(socket.rotation, 90)
+    assert.ok(socket.y > 2 && socket.y < 2.6 && socket.x === 4)
+    const drawn = await value('draw_floor_plan', {floors: [{name: 'Boven', rooms: [{name: 'Kamer', x: 0, y: 0, w: 4, h: 4}], symbols: [{type: 'lichtpunt', x: 2, y: 2}, {type: 'lichtpunt', x: 2, y: 2}]}]})
+    assert.equal(drawn.symbols, 1)
+    assert.match(drawn.notes[0], /drawn once/)
+})

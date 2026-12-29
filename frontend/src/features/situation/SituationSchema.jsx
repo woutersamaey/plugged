@@ -6,7 +6,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {allTypes, symbolName, typeOf} from '../../symbols/symbolLibrary.js'
 import {hasIndicator} from '../../symbols/symbolShapes.js'
-import ZoomPane from '../../components/ZoomPane.jsx'
+import ZoomPane, {scrollBy} from '../../components/ZoomPane.jsx'
 import ZoomControls from '../../components/ZoomControls.jsx'
 import {circuitMarks, hiddenNodes, nodeName, placeableNodes, setNodeProperties, unplacedNodes} from '../../model/project.js'
 import {newId} from '../../model/tree.js'
@@ -39,9 +39,11 @@ import BottomDrawer from '../../components/BottomDrawer.jsx'
 import {TOOLBAR_ICONS} from '../oneWire/icons.jsx'
 import {useFillHeight, useNarrowScreen} from '../../hooks/useFillHeight.js'
 import {useSelectionReport} from '../../hooks/useSelectionReport.js'
+import FingerBar from './FingerBar.jsx'
+import {elementAt, FINGER, heldBy} from './touch.js'
 import {usePhoneView} from './usePhoneView.js'
 import {ComponentPalette, matchesSearch, UnplacedPanel} from './SituationPanels.jsx'
-import {newWire, pagePins, shownItems, showsLengths, showsLinks, symbolScaleOf, withoutElements, withPlanCopied} from '../../model/pageItems.js'
+import {againstWall, newWire, pagePins, sameWall, shownItems, showsLengths, showsLinks, standingAt, symbolScaleOf, withoutElements, withPlanCopied} from '../../model/pageItems.js'
 import PlanViewBar from './PlanViewBar.jsx'
 import {itemsOfKinds, itemTypeOf} from '../../model/planItems.js'
 import {currentView, isInFocus, planPoints, WHOLE_PLAN} from '../../model/planView.js'
@@ -164,6 +166,8 @@ const rememberRecent = (wiring, key) => {
 }
 const wiringOrder = (symbolTypes, wiring) => (wiring ? [...symbolTypes].sort((a, b) => paletteRank(a.cat) - paletteRank(b.cat)) : symbolTypes)
 const GRID_SIZES = [1, 2.5, 5, 10]
+// a socket placed with a finger closer than this to a wall (mm) goes against it
+const WALL_REACH = 6
 // a door or window closer than this to a wall (mm) snaps onto it
 const WALL_SNAP_DISTANCE = 8
 // the drawing area of the sheet (above the footer)
@@ -300,6 +304,15 @@ export default function SituationSchema({
             return handed.map((id) => ({k: 'item', id}))
         }), // [{k: 'wall' | 'item', id}]
         [drag, setDrag] = useState(null),
+        // a finger or a mouse: a finger draws one thing at a time, moves the map, and has no room for the panels
+        pointerKind = useRef(NO_HOVER ? 'touch' : 'mouse'),
+        [touch, setTouch] = useState(NO_HOVER),
+        // on a phone Eigenschappen opens when it is asked for: it hides half of the drawing
+        [propsOpen, setPropsOpen] = useState(false),
+        // what a finger drew last, to draw another one: {tool, type, id}
+        [drawnLast, setDrawnLast] = useState(null),
+        // every tap adds to the selection
+        [adding, setAdding] = useState(false),
         // the grid shows for a moment after a step with the arrows, or when another grid was chosen
         [gridLingers, setGridLingers] = useState(false),
         gridTimer = useRef(0),
@@ -846,6 +859,8 @@ export default function SituationSchema({
     const interactionProps = (kind, id, part = 'm') => ({
         onPointerDown: (event) => {
             if (tool !== 'select') return
+            // (a finger: startTouch, for the whole sheet)
+            if (event.pointerType === 'touch' && part === 'm') return
             event.stopPropagation()
             if (narrow && !mobileEdit) return setSelection([{k: kind, id}])
             const inSelection = selection.some((entry) => entry.id === id)
@@ -858,12 +873,15 @@ export default function SituationSchema({
             setDrag({kind, id, part, start: sheetPointOf(event), original: originals[id], originals, single: dragged.length === 1})
         },
         onClick: (event) => {
-            if (tool === 'select') event.stopPropagation()
-            else if (tool === 'erase') {
+            if (tool === 'select') {
+                if (pointerKind.current !== 'touch') event.stopPropagation()
+            } else if (tool === 'erase') {
                 event.stopPropagation()
                 deleteOne(kind, id)
             }
         },
+        // (a finger that takes hold of a handle does not move the map)
+        ...(part === 'm' ? {} : {'data-handle': part}),
         style: {cursor: tool === 'select' ? 'move' : tool === 'erase' ? 'not-allowed' : tool === 'link' && kind === 'item' ? 'crosshair' : undefined},
     })
     // Bedradingsschema: where a click (or a dragged wire end) lands: on a connection point of a symbol close by (the wire attaches to it), on a
@@ -999,6 +1017,47 @@ export default function SituationSchema({
                 items: base.map((item) => (item.id === original.id ? {...item, board: to.board.id, row: to.row, mod} : item)),
             })
     }
+    // ---- a finger ----
+    const editing = !narrow || mobileEdit
+    const reachOf = () => (FINGER / (svgRef.current?.getBoundingClientRect().width || 1)) * 297
+    const drawnPage = () => ({items: visibleItems(), walls, wires, boxes})
+    const heldAt = (point) => (tool === 'select' && editing && selection.length ? heldBy(drawnPage(), selection, point, reachOf(), resolve) : null)
+    // one finger moves the map, except where it takes hold of what is selected, or draws a connection
+    const movesMap = (event) => tool !== 'link' && underlayMode?.kind !== 'move' && !event.target.closest?.('[data-handle]') && !heldAt(sheetPointOf(event))
+    const startTouch = (point) => {
+        const held = heldAt(point)
+        if (!held) return
+        const originals = Object.fromEntries(selection.map((entry) => [entry.id, listOf(entry.k).find((candidate) => candidate.id === entry.id)]))
+        setDrag({kind: held.k, id: held.id, part: 'm', start: point, original: originals[held.id], originals, single: selection.length === 1})
+    }
+    const tapElement = (point) => {
+        const hit = elementAt(drawnPage(), point, reachOf(), resolve)
+        if (tool === 'erase') return hit && deleteOne(hit.k, hit.id)
+        if (!adding) return setSelection(hit ? [hit] : [])
+        if (hit) setSelection(selectedIds.has(hit.id) ? selection.filter(({id}) => id !== hit.id) : [...selection, hit])
+    }
+    // Something is drawn: with a finger the tool goes back to selecting, with the new thing selected, so the next tap or drag is about that one and does
+    // not draw a second one. (A mouse keeps its tool: its pointer shows what the next click draws.)
+    const drew = (id) => {
+        if (pointerKind.current !== 'touch') return
+        setDrawnLast({tool, type: componentType, id})
+        setTool('select')
+        setSelection(id ? [{k: 'item', id}] : [])
+    }
+    // Nothing is drawn on top of something: `item` stands there already, and that is what is meant
+    const isTaken = (item) => {
+        const there = standingAt(project, page, item, nodes)
+        if (!there) return false
+        onStatus(t('touch.taken', {name: titleOf(there)}))
+        if (pointerKind.current === 'touch') {
+            cancelDrawing()
+            setTool('select')
+            setSelection([{k: 'item', id: there.id}])
+        }
+        return true
+    }
+    // where a symbol goes: with a finger a socket close to a wall goes against it
+    const settled = (item) => (pointerKind.current === 'touch' ? againstWall(project, page, item, WALL_REACH, nodes) : item)
     const onSheetClick = (event) => {
         if (justBoxSelected.current) {
             justBoxSelected.current = false
@@ -1006,6 +1065,7 @@ export default function SituationSchema({
         }
         if (underlayMode?.kind === 'scale') return addScalePoint(sheetPointOf(event))
         if (underlayMode?.kind === 'move') return
+        if (pointerKind.current === 'touch' && !placing && (tool === 'select' || tool === 'erase')) return tapElement(sheetPointOf(event))
         const point = snappedPointOf(event)
         if (point.y > 180) return
         if (placing) return placeArmed(point)
@@ -1024,34 +1084,43 @@ export default function SituationSchema({
                         boxes: [...boxes, {id: newId(), x1: pending.x, y1: pending.y, x2: point.x, y2: point.y, style: pen.style, color: pen.color, w: pen.w}],
                     })
                 setPending(null)
+                drew(null)
             }
         } else if (tool === 'wall') {
             if (!pending) setPending(point)
             else if (pending.x === point.x && pending.y === point.y) setPending(null)
             else {
-                updatePage({walls: [...walls, {id: newId(), x1: pending.x, y1: pending.y, x2: point.x, y2: point.y}]})
+                const wall = {id: newId(), x1: pending.x, y1: pending.y, x2: point.x, y2: point.y}
+                if (!sameWall(walls, wall)) updatePage({walls: [...walls, wall]})
                 setPending(point)
             }
         } else if (tool === 'room') {
             if (!pending) setPending(point)
             else {
-                if (pending.x !== point.x && pending.y !== point.y) addRoom(pending, point)
+                if (pending.x !== point.x && pending.y !== point.y) {
+                    addRoom(pending, point)
+                    drew(null)
+                }
                 setPending(null)
             }
         } else if (tool === 'door' || tool === 'window') {
-            updatePage({items: [...items, snapOpeningToWall({id: newId(), kind: tool, r: 0, w: 10}, point)]})
+            const opening = snapOpeningToWall({id: newId(), kind: tool, r: 0, w: 10}, point)
+            if (isTaken(opening)) return
+            updatePage({items: [...items, opening]})
+            drew(opening.id)
         } else if (tool === 'sym' && isDinKey(componentType)) placeOnBoard(dinKeyType(componentType), sheetPointOf(event), point)
         else if (tool === 'sym' && componentType && nextMark) placeNumbered(point)
-        else if (tool === 'sym' && componentType)
-            updatePage({
-                items: [
-                    ...items,
-                    {id: newId(), kind: 'sym', type: componentType, x: point.x, y: point.y, r: 0, s: wiring ? WIRING_SYMBOL_SIZE : DEFAULT_ITEM_SIZE.sym},
-                ],
-            })
-        else if (tool === 'text') {
-            const text = prompt(t('situation.textPrompt'))
-            if (text) updatePage({items: [...items, {id: newId(), kind: 'text', x: point.x, y: point.y, txt: text, s: DEFAULT_ITEM_SIZE.text, r: 0}]})
+        else if (tool === 'sym' && componentType) {
+            const symbol = settled({id: newId(), kind: 'sym', type: componentType, x: point.x, y: point.y, r: 0, s: wiring ? WIRING_SYMBOL_SIZE : DEFAULT_ITEM_SIZE.sym})
+            if (isTaken(symbol)) return
+            updatePage({items: [...items, symbol]})
+            drew(symbol.id)
+        } else if (tool === 'text') {
+            const text = prompt(t('situation.textPrompt')),
+                made = {id: newId(), kind: 'text', x: point.x, y: point.y, txt: text, s: DEFAULT_ITEM_SIZE.text, r: 0}
+            if (!text || isTaken(made)) return
+            updatePage({items: [...items, made]})
+            drew(made.id)
         }
     }
     const dragTo = (currentDrag, point) => {
@@ -1091,10 +1160,12 @@ export default function SituationSchema({
                 [key]: listOf(kind).map((element) => (element.id !== id ? element : {...element, [xKey]: snap(point.x), [yKey]: snap(point.y)})),
             })
         }
-        // the dragged element snaps to the grid; the others of the selection move along by the same distance
+        // the dragged element snaps to the grid; the others of the selection move along by the same distance. With a
+        // finger one that does not stand on the grid (a socket against a wall) moves by whole millimetres: it does not jump away as soon as it is touched
+        const along = (from, by) => (pointerKind.current !== 'touch' || Math.abs(snap(from) - from) < 0.01 ? snap(from + by) - from : Math.round(by))
         const reference = kind === 'wall' || kind === 'box' ? {x: original.x1, y: original.y1} : kind === 'wire' ? wireReference(original, resolve) : original,
-            moveX = round2(snap(reference.x + dx) - reference.x),
-            moveY = round2(snap(reference.y + dy) - reference.y)
+            moveX = round2(along(reference.x, dx)),
+            moveY = round2(along(reference.y, dy))
         updatePage(movedPage(new Set(Object.keys(currentDrag.originals)), moveX, moveY, currentDrag.originals))
     }
     const onPointerMove = (event) => {
@@ -1142,6 +1213,7 @@ export default function SituationSchema({
         }
         if (tool !== 'select' || event.button === 2 || (narrow && !mobileEdit)) return
         const point = sheetPointOf(event)
+        if (event.pointerType === 'touch') return startTouch(point)
         if (point.y <= DRAWING_BOTTOM) setSelectionBox({from: point, to: point, add: event.shiftKey})
     }
     const finishSelectionBox = () => {
@@ -1232,7 +1304,8 @@ export default function SituationSchema({
         setUnderlayMode(null)
     }, [tool, pageIndex])
     useEffect(() => {
-        if (pending && dimensionInput.current) dimensionInput.current.focus()
+        // (not with a finger: the keyboard would come up over the drawing)
+        if (pending && dimensionInput.current && pointerKind.current !== 'touch') dimensionInput.current.focus()
     }, [pending])
     const singleSelection = selection.length === 1 ? selection[0] : null,
         selectedItem = singleSelection?.k === 'item' && items.find((item) => item.id === singleSelection.id),
@@ -1452,6 +1525,7 @@ export default function SituationSchema({
         setComponentType(null)
         setPlacing({id: nodeId})
         setTool('sym')
+        if (NO_HOVER) setCompactPanel(null)
         if (narrow) return setMobileSheet(null)
         // on a phone the list stands under the drawing: bring the drawing back on the screen to click on
         const sheet = svgRef.current?.getBoundingClientRect()
@@ -1468,13 +1542,15 @@ export default function SituationSchema({
     }
     const withItem = (current, item) => ({...current, sit: current.sit.map((sitPage, index) => (index === pageIndex ? {...sitPage, items: [...sitPage.items, item]} : sitPage))})
     const placeArmed = (point) => {
-        const item = {id: newId(), kind: 'sym', node: placing.id, x: point.x, y: point.y, r: 0, s: DEFAULT_ITEM_SIZE.sym},
+        const item = settled({id: newId(), kind: 'sym', node: placing.id, x: point.x, y: point.y, r: 0, s: DEFAULT_ITEM_SIZE.sym}),
             grown = withItem(project, item)
-        if (placing.again) return setProject(countedOnPlans(grown, placing.id))
-        setProject(grown)
+        if (isTaken(item)) return
+        setProject(placing.again ? countedOnPlans(grown, placing.id) : grown)
         const next = nextInCircuit(placing.id)
         setPlacedLast(placing.id)
-        if (next) return setPlacing({id: next.id})
+        // (a finger: the bar offers the next one)
+        if (pointerKind.current !== 'touch' && placing.again) return
+        if (pointerKind.current !== 'touch' && next) return setPlacing({id: next.id})
         setPlacing(null)
         setTool('select')
         setSelection([{k: 'item', id: item.id}])
@@ -1482,11 +1558,14 @@ export default function SituationSchema({
     // a symbol of the palette with the next number of the circuit: a point of its own goes into the eendraadschema at once; a lamp, a switch or
     // a circuit that is not there yet waits on the plan with its text, for Eendraadschema maken
     const placeNumbered = (point) => {
-        const item = {id: newId(), kind: 'sym', x: point.x, y: point.y, r: 0, s: DEFAULT_ITEM_SIZE.sym}
+        const item = settled({id: newId(), kind: 'sym', type: componentType, x: point.x, y: point.y, r: 0, s: DEFAULT_ITEM_SIZE.sym})
+        if (isTaken(item)) return
         if (nextMark.direct) {
             const {project: grown, id} = addPoint(project, circuit.id, componentType)
-            setProject(withItem(grown, {...item, node: id}))
-        } else updatePage({items: [...items, {...item, type: componentType, mark: nextMark.text}]})
+            const {type: _type, ...linked} = item
+            setProject(withItem(grown, {...linked, node: id}))
+        } else updatePage({items: [...items, {...item, mark: nextMark.text}]})
+        drew(item.id)
         // (keeping the number is for a switch and its lamps: a socket in between ends it)
         setCircuit({...circuit, last: nextMark.number, ...(chosenIsLighting ? {} : {keep: false})})
     }
@@ -1517,6 +1596,7 @@ export default function SituationSchema({
     const placingBar = (() => {
         if (wiring) return null
         const stop = () => chooseTool('select'),
+            click = touch || narrow ? 'touch.help.sym' : 'placing.click',
             named = (node) => [marks.get(node.id), nodeName(project, node)].filter(Boolean).join(' '),
             last = placedLast && nodes.find((node) => node.id === placedLast),
             again = last && canRepeat(last.type) && {id: 'sit-placing-again', label: t('placing.again', {name: marks.get(last.id) || nodeName(project, last)}), onClick: () => (setPlacing({id: last.id, again: true}), setSelection([]), setTool('sym'))}
@@ -1533,18 +1613,20 @@ export default function SituationSchema({
                     onStop: stop,
                 }
             return {
-                text: t('placing.click', {name: named(node)}),
+                text: t(click, {name: named(node)}),
                 note: places.get(node.id)?.circuit?.name,
                 actions: [again, next && {id: 'sit-placing-skip', label: t('placing.skip'), onClick: () => setPlacing({id: next.id})}].filter(Boolean),
                 onStop: stop,
             }
         }
-        if (tool === 'sym' && nextMark) return {text: t('placing.click', {name: nextMark.text + ' ' + symbolName(chosenType)}), note: t(nextMark.direct ? 'placing.direct' : 'placing.later'), onStop: stop}
-        // the last one of its circuit was just placed
+        if (tool === 'sym' && nextMark) return {text: t(click, {name: nextMark.text + ' ' + symbolName(chosenType)}), note: t(nextMark.direct ? 'placing.direct' : 'placing.later'), onStop: stop}
+        // just placed: with a mouse the last one of its circuit, with a finger every one
         if (!last || tool !== 'select' || selection.length !== 1 || !items.some((item) => item.id === selection[0].id && item.node === last.id)) return null
         const own = places.get(last.id)?.circuit,
-            more = own?.letter && isPointOfItsOwn(typeOf(project, last.type)) && {id: 'sit-placing-more', label: t('placing.more', {mark: markOf(own.letter, nextPointNumber(project, own.letter, own.id))}), onClick: () => continueCircuit(last)}
-        return again || more ? {text: t('placing.placed', {name: marks.get(last.id) || nodeName(project, last)}), actions: [again, more].filter(Boolean), onStop: stop} : null
+            next = touch && nextInCircuit(last.id),
+            more = own?.letter && isPointOfItsOwn(typeOf(project, last.type)) && {id: 'sit-placing-more', label: t('placing.more', {mark: markOf(own.letter, nextPointNumber(project, own.letter, own.id))}), onClick: () => continueCircuit(last)},
+            actions = [next && {id: 'sit-placing-next', label: t('placing.next2', {name: named(next)}), onClick: () => (setSelection([]), setPlacing({id: next.id}), setTool('sym'))}, again, more].filter(Boolean)
+        return actions.length ? {text: t('placing.placed', {name: marks.get(last.id) || nodeName(project, last)}), actions, onStop: stop} : null
     })()
     const selectionBounds = unionBox([
         ...walls.filter((wall) => selectedIds.has(wall.id)).map(wallBox),
@@ -1604,6 +1686,79 @@ export default function SituationSchema({
             .filter(Boolean)
             .join(' · ')
     }
+    // ---- the bar for a finger (FingerBar) ----
+    const selectionKey = selection.map(({id}) => id).join()
+    useEffect(() => setPropsOpen(false), [selectionKey, tool])
+    useEffect(() => {
+        if (!selection.length) setAdding(false)
+    }, [selection.length])
+    const fingerBar = (() => {
+        if (underlayMode || (!touch && !narrow)) return null
+        if (placingBar && tool !== 'select') return {...placingBar, actions: placingBar.actions?.map((action) => ({...action, icon: action.id === 'sit-placing-again' ? 'add' : 'chevronRight'}))}
+        // the drawing has all the room here: Eigenschappen opens when it is asked for (a drawer on a phone, the panel on a tablet)
+        const alone = narrow || compact,
+            openProps = {id: 'finger-props', icon: 'more', label: t('touch.props'), on: !narrow && compactPanel === 'left', onClick: () => (narrow ? setPropsOpen(true) : setCompactPanel(compactPanel === 'left' ? null : 'left'))}
+        if (tool !== 'select') {
+            const name = tool === 'sym' && (dinType ? dinName(t, dinType) : componentType ? symbolName(typeOf(project, componentType)) : null)
+            return {
+                text: tool === 'sym' && !name ? t('touch.choose') : t('touch.help.' + tool, {name}),
+                actions: narrow && (tool === 'wire' || tool === 'box' || dinType === 'rail') ? [{...openProps, label: t('touch.style')}] : [],
+                onStop: () => chooseTool('select'),
+            }
+        }
+        const own = drawnLast && (drawnLast.id ? selectionKey === drawnLast.id : !selection.length),
+            again = own && {
+                id: 'finger-again',
+                icon: 'add',
+                label: t('touch.again'),
+                onClick: () => {
+                    setSelection([])
+                    setComponentType(drawnLast.type)
+                    setTool(drawnLast.tool)
+                },
+            }
+        if (!selection.length) return again ? {text: t('touch.drawn'), actions: [again], onStop: () => setDrawnLast(null)} : null
+        const placed = (placingBar?.actions || []).map((action) => ({...action, icon: action.id === 'sit-placing-next' ? 'chevronRight' : 'add'})),
+            add = {id: 'finger-add', icon: 'list', label: t('touch.add'), on: adding, onClick: () => setAdding(!adding)},
+            turns = selection.some(({id}) => items.some((item) => item.id === id && !isBoardKind(item))),
+            text = selection.length > 1 ? t('touch.selected', {count: selection.length}) : selectedItem ? (selectedItem.kind === 'sym' ? titleOf(selectedItem) : selectedItem.txt || t('situation.kinds.' + selectedItem.kind)) : t('touch.element.' + singleSelection.k)
+        return {
+            text,
+            note: editing ? t(adding ? 'touch.adding' : 'touch.drag') : undefined,
+            actions: !editing
+                ? [openProps]
+                : [
+                      ...placed,
+                      !placed.length && again,
+                      alone && turns && {id: 'finger-turn', icon: 'rotate', label: t('touch.turn'), onClick: () => rotateSelection(90)},
+                      alone && {id: 'finger-copy', icon: 'duplicate', label: t('touch.copy'), onClick: duplicateSelection},
+                      add,
+                      {id: 'finger-delete', icon: 'delete', label: t('common.delete'), onClick: deleteSelection},
+                      alone && openProps,
+                  ].filter(Boolean),
+            onStop: () => {
+                setSelection([])
+                setDrawnLast(null)
+            },
+        }
+    })()
+    // what a finger just placed or selected can lie under the bar: the drawing moves up until it is in sight
+    const moving = !!drag
+    useEffect(() => {
+        const svg = svgRef.current,
+            bar = document.getElementById('finger-bar')?.getBoundingClientRect(),
+            matrix = selectionBounds && !moving && bar && svg.getScreenCTM?.()
+        if (!matrix) return
+        const corners = [
+                [selectionBounds.x0, selectionBounds.y0],
+                [selectionBounds.x1, selectionBounds.y1],
+            ].map(([x, y]) => Object.assign(svg.createSVGPoint(), {x, y}).matrixTransform(matrix)),
+            [left, right] = [Math.min(...corners.map(({x}) => x)), Math.max(...corners.map(({x}) => x))],
+            hidden = Math.max(...corners.map(({y}) => y)) + FINGER - bar.top,
+            top = Math.min(...corners.map(({y}) => y))
+        // (something as high as the screen is always partly under it)
+        if (hidden > 0 && right > bar.left && left < bar.right && top - hidden > 0) scrollBy(svg.closest('.zoomscroll'), 0, hidden)
+    }, [selectionKey, moving])
     const editor = {
         svgRef,
         prefix: P,
@@ -1647,20 +1802,27 @@ export default function SituationSchema({
         measure: tool === 'measure' && measure ? {points: measure.points, cursor: measure.done ? null : cursor} : null,
         underlayMode,
         deleteButton:
-            tool === 'select' && selectionBounds && !drag && !selectionBox && (!narrow || mobileEdit)
+            tool === 'select' && selectionBounds && !drag && !selectionBox && !fingerBar
                 ? {x: Math.min(289, selectionBounds.x1 + 3), y: Math.max(8, selectionBounds.y0 - 3), onClick: deleteSelection}
                 : null,
         // the copy button left of it
         copyButton:
-            tool === 'select' && selectionBounds && !drag && !selectionBox && (!narrow || mobileEdit)
+            tool === 'select' && selectionBounds && !drag && !selectionBox && !fingerBar
                 ? {x: Math.min(289, selectionBounds.x1 + 3) - 7.5, y: Math.max(8, selectionBounds.y0 - 3), onClick: duplicateSelection}
                 : null,
         sheetEvents: {
             onClick: onSheetClick,
+            onPointerDownCapture: (event) => {
+                pointerKind.current = event.pointerType || 'mouse'
+                setTouch(pointerKind.current === 'touch')
+            },
             onPointerDown: startSelectionBox,
             onPointerMove,
             onPointerUp: () => {
                 if (underlayMode?.kind === 'move' && underlayMode.from) setUnderlayMode({kind: 'move'})
+                // a socket dragged close to a wall with a finger: against it
+                const dropped = pointerKind.current === 'touch' && drag?.moved && drag.single && drag.kind === 'item' && items.find((item) => item.id === drag.id)
+                if (dropped && settled(dropped) !== dropped) updatePage({items: items.map((item) => (item.id === dropped.id ? settled(item) : item))})
                 setDrag(null)
                 finishSelectionBox()
                 finishLink()
@@ -2284,6 +2446,11 @@ export default function SituationSchema({
             )}
         </>
     )
+    // chosen in a panel, to be placed with a finger: the panel goes, the drawing has the room again
+    const roomForDrawing = () => {
+        setMobileSheet(null)
+        if (NO_HOVER) setCompactPanel(null)
+    }
     const paletteContent = (
         <ComponentPalette
             project={project}
@@ -2299,7 +2466,7 @@ export default function SituationSchema({
                 setComponentType(key)
                 setTool('sym')
                 setRecentSymbols(rememberRecent(wiring, key))
-                if (narrow) setMobileSheet(null)
+                roomForDrawing()
             }}
             before={
                 wiring && dinEntries(t, search).length ? (
@@ -2311,7 +2478,7 @@ export default function SituationSchema({
                             cancelDrawing()
                             setComponentType(key)
                             setTool('sym')
-                            if (narrow) setMobileSheet(null)
+                            roomForDrawing()
                         }}
                     />
                 ) : null
@@ -2409,7 +2576,8 @@ export default function SituationSchema({
                     </div>
                 )}
                 {templateOpen && <TemplateDialog project={project} pageIndex={pageIndex} onChoose={insertTemplate} onClose={() => setTemplateOpen(false)} />}
-                {points.length > 0 && (!compact || narrow) && (
+                {/* (drawing on a phone: the room is for the plan, unless it hides something) */}
+                {points.length > 0 && (!compact || narrow) && !(narrow && mobileEdit && !view.circuit && !view.kinds.length) && (
                     <PlanViewBar
                         project={project}
                         setProject={setProject}
@@ -2448,7 +2616,7 @@ export default function SituationSchema({
                     />
                 )}
                 <div className="drawingbox">
-                    <ZoomPane zoom={zoom} rightPan always={narrow && !mobileEdit && zoom > 1} onZoom={setZoom}>
+                    <ZoomPane zoom={zoom} rightPan always={narrow && !mobileEdit && zoom > 1} onePan={movesMap} onZoom={setZoom}>
                         <div style={{width: `${zoom * 100}%`}}>
                             <SituationSheet project={project} page={page} {...pageNumbering(project, page)} editor={editor} onFooter={onFooter} kinds={kinds} focus={focused} />
                         </div>
@@ -2467,7 +2635,7 @@ export default function SituationSchema({
                                     : t('dinBoard.hints.din', {name: dinName(t, dinType)})}
                         </div>
                     )}
-                    {placingBar && <PlacingBar {...placingBar} />}
+                    {fingerBar ? <FingerBar {...fingerBar} /> : placingBar && <PlacingBar {...placingBar} />}
                     {underlayMode && (
                         <div id={P + '-underlay-hint'} className="ui modehint" role="status">
                             {underlayMode.kind === 'scale' ? t('underlay.scaleHint', {point: (underlayMode.points || []).length + 1}) : t('underlay.moveHint')}
@@ -2607,7 +2775,7 @@ export default function SituationSchema({
                 </div>
             </div>
             {rightShown && unplacedContent}
-            {narrow && mobileEdit && (
+            {narrow && mobileEdit && !fingerBar && (
                 <div id={P + '-mobile-dock'} className="ui mobile-dock" role="toolbar" aria-label={t('editorUi.editMode')}>
                     <button
                         id={P + '-mobile-palette'}
@@ -2648,14 +2816,11 @@ export default function SituationSchema({
                     {unplacedContent}
                 </BottomDrawer>
             )}
-            {narrow && hasProperties && !mobileSheet && (
+            {narrow && propsOpen && hasProperties && !mobileSheet && (
                 <BottomDrawer
                     id={P + '-props-drawer'}
                     backdrop={false}
-                    onClose={() => {
-                        setSelection([])
-                        if (wiring && (tool === 'wire' || tool === 'box' || dinType === 'rail')) chooseTool('select')
-                    }}
+                    onClose={() => setPropsOpen(false)}
                 >
                     {propertiesContent}
                 </BottomDrawer>

@@ -8,6 +8,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {schemaUrl} from './schemaLink.js'
 import {QUIET_ZONE, qrModules, qrSvgFile} from './qrCode.js'
 import Icon from '../../components/Icon.jsx'
+import {useBackCloses} from '../../hooks/useBackButton.js'
 
 /** The QR code of `text` as an inline SVG (black on white, with its quiet zone). */
 export function QrCode({text, className, label}) {
@@ -32,6 +33,7 @@ const download = (content, type, fileName) => {
 
 /** `projectId`: the stored project the code is for; `title`: what is printed under the code. */
 export function QrDialog({projectId, title, onClose}) {
+    useBackCloses(onClose)
     const {t} = useTranslation()
     const [key, setKey] = useState(null), // the secret of the QR code of this project, from the server
         [error, setError] = useState(''),
