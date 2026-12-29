@@ -10,6 +10,7 @@
 /server/data
 /server/test
 /server/web
+/server/drawing
 /backups
 /onderzoek.local
 .env*

@@ -3,7 +3,7 @@
 Plugged makes the documents of a Belgian household installation after the AREI (Book 1):
 - the **situatieschema**: the floor plan, one sheet per floor, with the electrical points as symbols;
 - the **eendraadschema**: the single-line diagram (connection, kWh meter, differentials, circuits with their points), one sheet per board;
-- the **bedradingsschema** (not needed for the inspection).
+- the **bedradingsschema** (not needed for the inspection): wires between terminals, and the front view of a distribution board.
 
 A **circuit** (kring) is everything on one breaker. A symbol on a plan belongs to an element of the eendraadschema, or is loose: its circuit is
 not known yet. Every change is saved at once on the newest version, so the user sees it in Plugged within seconds, and somebody else can work at
@@ -34,6 +34,18 @@ At the desk: `list_circuits` with `no_cable`, `update_circuits` for breaker, cab
 `title_block`. Letters come last, when no circuits are added any more: do not give them unless he asks.
 
 The symbols and rules are those of the AREI; what Controleer says is no approval: the inspector decides.
+
+## Putting a room right
+
+He describes a room ("left of the window a switch and a socket, on the wall with the bathroom internet too").
+- **Left and right are as he sees them, standing in the room with his face to that wall.** On the sheet this is turned around for a wall at the bottom
+  (his left is right on the sheet) and it is up or down for a wall at the side. Compare with what is drawn there already: that settles it most of the time.
+- Read the room first: `get_plan` with `walls: true` for the places, `view_sheet` with `part` to see it.
+- A new point goes on a circuit with `add_point` and on the sheet with `edit_plan` (`place`, `element`). A socket is turned with its line to the wall: `rotation` 0
+  for a wall on the left, 90 for a wall above it, 180 on the right, 270 below it; the middle of the symbol lies 0.45 times its size from the wall.
+- Network and TV outlets (`data`, `tv`) belong on the plan as loose symbols, not in the eendraadschema.
+- Which circuit a new point is on is a guess until it was tested: say so, and write it down as something to ask (`write_notes`, `ask`).
+- Look at the result with `view_sheet` before you say it is done: symbols on top of each other, or on the wrong side of a wall, are easy to miss in numbers.
 
 ## A drawing from a floor plan
 
@@ -85,10 +97,23 @@ The mark is the circuit letter(s) and the number of the point: `A1`, `A2`, ..., 
   - bathrooms, kitchen and outside sockets are best on circuits of their own rooms, not mixed with the living areas.
 - Leave the mark out of the board (`bord`) and the meter.
 
+### The plan of the architect behind the drawing
+
+`plan_background` puts a picture of the plan behind a sheet (a JPEG or PNG of at most 800 kB: make one of the PDF page first). Bring it to size with
+`measured`: two places on the sheet and how far apart they really are. Turn it off for printing with `printed: false` when the drawing is done.
+
 ### After drawing
+
+- Look at every sheet with `view_sheet`, and put right what is on top of each other.
 
 - Say what you drew (floors, rooms, number of points per circuit) and what you were unsure about, and give the link.
 - What `check_project` still asks (measurements, title block, protections) is for the user.
+
+## The bedradingsschema and the board
+
+`edit_pages` (schema `wiring`) makes a sheet, `edit_wiring` draws on it in millimetres: symbols with wires from terminal to terminal, or a board with rows
+of DIN rail, its devices, comb busbars and the wires between them. Give what you make a `ref`, so the next steps can use it. `get_wiring` without a
+page lists the devices and their poles. The place of a breaker in a real board (`update_circuits`, `row`, `place`) says where its device goes.
 
 ## The project document (only for get_project / save_project)
 
@@ -109,4 +134,4 @@ JSON, owned by the editor: keep what you do not understand exactly as it is.
 - `checks`: what is known about the circuits, by the id of the circuit: `{status: tested | assumed | unknown, date, by, sure, notes, off,
   on, known, empty}` (`off` / `on`: the ids of the points that lost or kept their power; `known`: the ids that were on the circuit when the
   user said it is right). Do not write it by hand: record_test, confirm_circuit and write_notes do.
-- `wire`: pages of the bedradingsschema.
+- `wire`: pages of the bedradingsschema (`get_wiring` and `edit_wiring` read and change them).

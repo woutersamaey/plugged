@@ -61,8 +61,11 @@ export const createMcp = ({version, ...parts}) => {
         const transport = new WebStandardStreamableHTTPServerTransport({sessionIdGenerator: undefined, enableJsonResponse: true}),
             server = serverFor(extra)
         await server.connect(transport)
+        // (the answer is always JSON: a simple program or script does not have to say that it reads event streams too)
+        const headers = new Headers(request.headers)
+        headers.set('Accept', 'application/json, text/event-stream')
         try {
-            return await transport.handleRequest(request)
+            return await transport.handleRequest(new Request(request, {headers}))
         } finally {
             await server.close()
         }

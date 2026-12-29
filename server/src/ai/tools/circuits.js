@@ -2,10 +2,12 @@
 // The tools for an existing house: what hangs on which circuit, what was tested, and what is left before the inspection. They do what the pages
 // Overzicht, Kringen and Testen do (frontend/src/features), with the same model.
 import {CABLE_PLACEMENTS} from '../../../../frontend/src/model/boardLayout.js'
+import {circuitCalculation} from '../../../../frontend/src/model/calculations.js'
 import {cableProblem, differentialRows, missingSpecs, proposedCable, readBreaker, withCircuitProperties, withDifferential} from '../../../../frontend/src/model/cables.js'
 import {ASSUMED, notesOf, TESTED, withCertainty, withCheck, withNote, withNoteChanged, withTest} from '../../../../frontend/src/model/checks.js'
 import {matchesRow, nextToTest, perBoard, ROW_FILTERS, testProgress, testReason} from '../../../../frontend/src/model/circuitRows.js'
 import {unplacedNodes} from '../../../../frontend/src/model/project.js'
+import {rulesNotApplicable} from '../../../../frontend/src/model/rules.js'
 import {controlsOf, otherCandidates, typeOfNew, withLoosePoint, withMovedPoint, withNewPoint, withoutPoint, withSplitPoint, withUnplugged} from '../../../../frontend/src/model/testRound.js'
 import {findNode, updateNode} from '../../../../frontend/src/model/tree.js'
 import {nextJobs, readiness} from '../../../../frontend/src/model/workList.js'
@@ -89,6 +91,19 @@ const after = (project, id) => {
     return row ? circuitView(project, row) : null
 }
 
+const calculationView = (made) =>
+    made
+        ? filled({
+              cable_length_m: made.length ?? undefined,
+              length_is_an_estimate: made.estimated,
+              voltage_drop_percent: made.drop === undefined ? undefined : Math.round(made.drop * 10) / 10,
+              voltage_drop_limit_percent: made.dropLimit,
+              breaker_trips_at_the_end: made.trips === undefined ? undefined : made.trips ? 'yes' : 'not sure',
+              longest_cable_m: made.maxLength,
+              network_impedance_is_assumed: made.impedanceAssumed,
+          })
+        : 'not possible: the rating of the breaker or the section of the cable is not known'
+
 const PROJECT = {project_id: {type: 'integer', description: 'The id from list_projects'}},
     CIRCUIT = {circuit: {type: 'string', description: 'The circuit: its id, letter or name (list_circuits)'}},
     NOTES = {certain: {type: 'string', description: 'What is certain now, in the words of the user; added to what is there'}, ask: {type: 'string', description: 'Something that is still to look up: a note of its own'}, fix: {type: 'string', description: 'Something that is still to put right in the house or the board: a note of its own'}}
@@ -125,7 +140,7 @@ export const circuitTools = [
     {
         name: 'check_project',
         title: 'Run Controleer',
-        description: 'What Controleer says about a project after the AREI: every error, warning and remark with its article, the element and the circuit it is about. The same rules as in the editor. Run it after a change to see whether something is wrong now.',
+        description: 'What Controleer says about a project after the AREI: every error, warning and remark with its article, the element and the circuit it is about. The same rules as in the editor. Run it after a change to see whether something is wrong now. not_applicable: rules that came after this installation was made; turned_off: rules the user does not want to hear about (inspection_rules).',
         input: {properties: {...PROJECT, level: {type: 'string', enum: ['error', 'warn', 'info'], description: 'Only from this level up'}, ...CIRCUIT}, required: ['project_id']},
         annotations: READ,
         run({project_id: id, level, circuit}, work) {
@@ -134,7 +149,7 @@ export const circuitTools = [
                 row = circuit && findCircuit(project, circuit),
                 about = row && new Set([row.id, ...row.points.map((point) => point.id)]),
                 issues = project.issues.filter((issue) => (!level || order.indexOf(issue.level) <= order.indexOf(level)) && (!about || about.has(issue.nodeId)))
-            return {version: project.version, count: Object.fromEntries(order.map((name) => [name, issues.filter((issue) => issue.level === name).length])), issues: issues.map((issue) => filled({level: issue.level, rule: issue.rule, message: issue.msg, element: issue.nodeId, page: issue.pageName}))}
+            return {version: project.version, ...filled({not_applicable: rulesNotApplicable(project.document).filter((rule) => !rule.partial).map((rule) => rule.id), turned_off: work.user.disabledRules}), count: Object.fromEntries(order.map((name) => [name, issues.filter((issue) => issue.level === name).length])), issues: issues.map((issue) => filled({level: issue.level, rule: issue.rule, message: issue.msg, element: issue.nodeId, page: issue.pageName}))}
         },
     },
     {
@@ -153,12 +168,13 @@ export const circuitTools = [
     {
         name: 'get_circuit',
         title: 'Read one circuit',
-        description: 'Everything about one circuit: its points with their ids, rooms and whether they were seen going off, its breaker, cable and differential, the notes, and what Controleer says about it.',
+        description: 'Everything about one circuit: its points with their ids, rooms and whether they were seen going off, its breaker, cable and differential, the notes, what Controleer says about it, and an indicative calculation (voltage drop, and whether the breaker trips at the end of the cable).',
         input: {properties: {...PROJECT, ...CIRCUIT}, required: ['project_id', 'circuit']},
         annotations: READ,
         run({project_id: id, circuit}, work) {
             const project = work.project(id)
-            return {version: project.version, ...circuitView(project, findCircuit(project, circuit))}
+            const row = findCircuit(project, circuit)
+            return {version: project.version, ...circuitView(project, row), calculation: calculationView(circuitCalculation(project.document, row.node))}
         },
     },
     {

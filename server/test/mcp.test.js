@@ -31,6 +31,9 @@ test('an older program with a handshake still works', async () => {
     const hello = await send({method: 'initialize', params: {protocolVersion: '2025-11-25', capabilities: {}, clientInfo: {name: 'oud', version: '1'}}})
     assert.equal(hello.protocolVersion, '2025-11-25')
     assert.equal((await send({method: 'tools/list'})).tools.length, TOOLS.length)
+    // a script that only posts its question
+    const script = await plugged.app.request('http://plugged.test/mcp', {method: 'POST', headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'list_projects', arguments: {}}})})
+    assert.equal((await script.json()).result.structuredContent.projects.length, 1)
 })
 test('without a key, with a wrong one, or from a page of another site there is no way in', async () => {
     const {plugged, key} = await assistant(),

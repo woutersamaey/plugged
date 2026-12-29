@@ -31,7 +31,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {DEFAULT_ITEM_SIZE, SituationSheet} from './SituationSheet.jsx'
 import TemplateDialog from './TemplateDialog.jsx'
 import {hasDrawing, roomLabel, templatePages} from '../../model/planTemplates.js'
-import {STRAIGHT, bendTowards, isCurved, nearestOnWall, wallLength} from '../../model/wallArc.js'
+import {bendTowards, isCurved, openingOnWall, wallLength, withWallBent} from '../../model/wallArc.js'
 import {MAX_PROJECT_IMAGE_BYTES, calibratedUnderlay, fittedUnderlay, imageBytes, movedUnderlay, projectImageBytes} from '../../model/underlay.js'
 import {UnderlayError, underlayFromFile} from './underlayImage.js'
 import {IconButton, PropertiesBox} from '../../components/PropertiesBox.jsx'
@@ -174,11 +174,6 @@ const ARROW_DIRECTIONS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -
 const typesHere = (target) =>
     /TEXTAREA|SELECT/.test(target.tagName) || target.isContentEditable || (target.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'color'].includes(target.type))
 const isOpening = (item) => item.kind === 'door' || item.kind === 'window'
-// a wall with this bend (model/wallArc.js); 0 makes it straight again (the key is left out)
-const withBend = (wall, bend) => {
-    const {b: _old, ...straight} = wall
-    return Math.abs(bend) >= STRAIGHT ? {...straight, b: bend} : straight
-}
 // a length that may start with a minus (the side of a bend)
 const parseSignedLength = (text) => {
     const trimmed = String(text).trim(),
@@ -405,51 +400,8 @@ export default function SituationSchema({
         // a new connection is shown: the sheet shows its connections again if they were hidden
         if (changed) updatePage({...changed, hideLinks: false})
     }
-    // the nearest point on a wall (on its arc when it is curved), with the direction and the curvature of the wall there
-    const nearestWallPoint = (point) =>
-        walls.reduce(
-            (best, wall) => {
-                const near = nearestOnWall(wall, point)
-                return near.distance < best.distance ? near : best
-            },
-            {distance: 1e9, angle: 0, curvature: 0},
-        )
-    // a wall bent (0: straight); the doors and windows on it stay on it, bent along with it (a door turned the other way stays so)
-    const bendWall = (id, bend) => {
-        const before = walls.find((wall) => wall.id === id),
-            after = withBend(before, bend)
-        const follow = (item) => {
-            const was = nearestOnWall(before, item)
-            if (!isOpening(item) || was.distance > 0.5) return item
-            const now = nearestOnWall(after, item),
-                turned = Math.round(((item.r || 0) - was.angle) / 180) % 2 !== 0,
-                {k: _bend, ...rest} = item
-            return {
-                ...rest,
-                x: round2(now.x),
-                y: round2(now.y),
-                r: round2(now.angle + (turned ? 180 : 0)),
-                ...(now.curvature ? {k: Math.round((turned ? -1 : 1) * now.curvature * 1e5) / 1e5} : {}),
-            }
-        }
-        updatePage({walls: walls.map((wall) => (wall.id === id ? after : wall)), items: items.map(follow)})
-    }
-    // a door or window at `position`: on the nearest wall (turned along it, and bent with it when the wall is curved) when there is one close
-    // by; elsewhere straight
-    const snapOpeningToWall = (item, position) => {
-        const nearest = nearestWallPoint(position),
-            {k: _bend, ...straight} = item
-        if (nearest.distance >= WALL_SNAP_DISTANCE) return {...straight, ...position}
-        // a door turned the other way on its wall stays turned (it opens to the other side)
-        const turned = item.r != null && Math.abs(Math.round(((item.r || 0) - nearest.angle) / 180)) % 2 === 1
-        return {
-            ...straight,
-            x: round2(nearest.x),
-            y: round2(nearest.y),
-            r: round2(nearest.angle + (turned ? 180 : 0)),
-            ...(nearest.curvature ? {k: Math.round(nearest.curvature * 1e5) / 1e5} : {}),
-        }
-    }
+    const bendWall = (id, bend) => updatePage(withWallBent({walls, items}, id, bend))
+    const snapOpeningToWall = (item, position) => openingOnWall(walls, item, position, WALL_SNAP_DISTANCE)
     const selectedIds = new Set(selection.map((entry) => entry.id))
     const listOf = (kind) => ({wall: walls, item: items, wire: wires, box: boxes, link: links})[kind]
     const withoutIds = (ids) => withoutElements({...page, walls, items, links}, ids, resolve)

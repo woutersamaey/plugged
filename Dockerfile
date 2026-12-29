@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# ---- The pages: Vite builds the editor into server/web ----
+# ---- The pages: Vite builds the editor into server/web, and the drawing of the sheets for the server into server/drawing ----
 FROM node:26-slim AS pages
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -29,12 +29,14 @@ COPY server/package.json ./
 COPY server/src ./src
 # the server follows the same rules as the editor: it runs the same model
 COPY frontend/src/app/projectDocument.js /app/frontend/src/app/projectDocument.js
+COPY frontend/src/fonts /app/frontend/src/fonts
 COPY frontend/src/i18n /app/frontend/src/i18n
 COPY frontend/src/model /app/frontend/src/model
 COPY frontend/src/symbols /app/frontend/src/symbols
 COPY frontend/package.json /app/frontend/package.json
 COPY --from=pages /build/frontend/node_modules/pako /app/frontend/node_modules/pako
 COPY --from=pages /build/server/web ./web
+COPY --from=pages /build/server/drawing ./drawing
 ENV NODE_ENV=production \
     PLUGGED_DATABASE=/data/plugged.db \
     PORT=8080

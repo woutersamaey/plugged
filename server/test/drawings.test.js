@@ -89,7 +89,7 @@ test('the rules of Controleer, the page behind the QR code, and what the title b
     // (these rules are of the user, not of a project)
     const change = (args) => value('inspection_rules', {project_id: undefined, ...args}),
         before = await change()
-    assert.ok(before.rules.length > 30 && before.rules.every((rule) => rule.name && !rule.off))
+    assert.ok(before.rules.length > 30 && before.rules.every((rule) => !rule.name.includes(rule.id) && !rule.off))
     const {rules} = await change({off: ['spd', 'footer']})
     assert.deepEqual(rules.filter((rule) => rule.off).map((rule) => rule.id).sort(), ['footer', 'spd'])
     assert.deepEqual((await user.get('/api/account/rules')).body.disabled, ['footer', 'spd'])

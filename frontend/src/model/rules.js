@@ -176,7 +176,7 @@ const flattenAcross = (nodes, childrenOf) => nodes.flatMap((node) => [node, ...f
 /**
  * Every rule of Controleer, grouped as on the Controleregels page (Account): {group, rules: [{id, level, article}]}. `level` is the usual
  * level of its issues, `article` the part of the AREI it comes from ('' when it is not an AREI requirement). An empty schema is always
- * reported and is not in the list. The names are in the translations (verify.catalog.rules.<id>).
+ * reported and is not in the list. The names are in the translations (ruleSettings.rules.<id>).
  */
 export const RULE_CATALOG = [
     {

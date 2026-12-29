@@ -124,7 +124,7 @@ export const projectTools = [
             const now = new Set(user.disabledRules),
                 wanted = [...new Set([...now, ...off])].filter((rule) => !on.includes(rule)),
                 disabled = new Set(off.length || on.length ? accounts.setPreferences(user.id, {disabledRules: wanted}).disabledRules : now)
-            return {rules: RULE_CATALOG.flatMap(({group, rules}) => rules.map(({id, level, article}) => filled({id, group, name: t('verify.catalog.rules.' + id), level, article, off: disabled.has(id)})))}
+            return {rules: RULE_CATALOG.flatMap(({group, rules}) => rules.map(({id, level, article}) => filled({id, group, name: t('ruleSettings.rules.' + id), level, article, off: disabled.has(id)})))}
         },
     },
     {

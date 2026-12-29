@@ -6,6 +6,8 @@ import {defaultTree} from '../../../../frontend/src/model/boardLayout.js'
 import {withoutFeeds} from '../../../../frontend/src/model/boardFeeds.js'
 import {pageScaleOf, rectangleWalls, scaleNumberOf} from '../../../../frontend/src/model/geometry.js'
 import {billOfMaterials} from '../../../../frontend/src/model/materials.js'
+import {showsColours, withColours} from '../../../../frontend/src/model/planKinds.js'
+import {planPaperOf, withPlanPaper} from '../../../../frontend/src/model/planPaper.js'
 import {PAGE_SCALES, rescaledPage} from '../../../../frontend/src/model/pageScale.js'
 import {bestScaleForTemplate, fitsAt, PLAN_TEMPLATES, roomLabel, roomWalls, TEMPLATE_AREA, templatePages, TEXT_WIDTH_FACTOR} from '../../../../frontend/src/model/planTemplates.js'
 import {circuitMarks, hiddenNodes, nodeName, placeableNodes, unplacedNodes} from '../../../../frontend/src/model/project.js'
@@ -15,6 +17,7 @@ import {SYMBOL_SCALE, withoutElements} from '../../../../frontend/src/model/page
 import {rotatedDrawing} from '../../../../frontend/src/model/rotateDrawing.js'
 import {connect, linksOf, markGroup, sameMarkLinks} from '../../../../frontend/src/model/symbolLinks.js'
 import {newId, withNewIds} from '../../../../frontend/src/model/tree.js'
+import {openingOnWall, withWallBent} from '../../../../frontend/src/model/wallArc.js'
 import {calibratedUnderlay, fittedUnderlay, imageBytes, MAX_IMAGE_BYTES, MAX_PROJECT_IMAGE_BYTES, movedUnderlay, projectImageBytes} from '../../../../frontend/src/model/underlay.js'
 import {emptyWiringPage} from '../../../../frontend/src/model/wiring.js'
 import {allTypes, symbolName, typeOf} from '../../../../frontend/src/symbols/symbolLibrary.js'
@@ -291,8 +294,10 @@ export const planTools = [
                         const wall = entry.walls.find((candidate) => candidate.id === step.id)
                         if (!wall && !entry.items.some((item) => item.id === step.id)) refuse(`nothing with id ${step.id} on this sheet`)
                         const moved = Object.fromEntries(['x', 'y', 'x1', 'y1', 'x2', 'y2'].filter((field) => step[field] !== undefined && (wall ? field.length === 2 : field.length === 1)).map((field) => [field, sheet(step[field])]))
-                        if (wall) change(({walls}) => ({walls: walls.map((candidate) => (candidate.id === step.id ? {...candidate, ...moved, ...(step.bend !== undefined ? {b: sheet(step.bend)} : {})} : candidate))}))
-                        else
+                        if (wall) {
+                            if (Object.keys(moved).length) change(({walls}) => ({walls: walls.map((candidate) => (candidate.id === step.id ? {...candidate, ...moved} : candidate))}))
+                            if (step.bend !== undefined) change((was) => withWallBent(was, step.id, sheet(step.bend)))
+                        } else
                             change(({items, links}) => ({
                                 // a new mark goes to everything it is connected with, as in the editor
                                 items: (step.mark === undefined ? items : markGroup({items, links: links || []}, step.id, markOf(step.mark))).map((item) =>
@@ -341,7 +346,8 @@ export const planTools = [
                     }
                     if (step.op === 'door' || step.op === 'window') {
                         need('x', 'y', 'rotation', 'width')
-                        return add({id: newId(), kind: step.op, x: sheet(step.x), y: sheet(step.y), r: turned(step.rotation), w: sheet(step.width), ...(step.flip ? {f: true} : {}), ...(step.mirror ? {m: true} : {})})
+                        // (a little beside its wall: on it)
+                        return add(openingOnWall(entry.walls, {id: newId(), kind: step.op, r: turned(step.rotation), w: sheet(step.width), ...(step.flip ? {f: true} : {}), ...(step.mirror ? {m: true} : {})}, {x: sheet(step.x), y: sheet(step.y)}, 3))
                     }
                     if (step.op === 'text') {
                         need('text', 'x', 'y')
@@ -473,15 +479,13 @@ export const planTools = [
         input: {properties: {...PROJECT, fields: {type: 'object', propertyNames: {enum: TITLE_BLOCK}, additionalProperties: {type: 'string', maxLength: 200}}, measurements: {type: 'object', propertyNames: {enum: MEASUREMENTS}, additionalProperties: {type: 'string', maxLength: 40}}, colours: {type: 'boolean'}, paper: {type: 'string', enum: ['a4', 'duplex', 'a3']}}, required: ['project_id']},
         annotations: WRITE,
         run({project_id: id, fields = {}, measurements = {}, colours, paper}, work) {
-            const view = ({document, version}) => ({version, fields: filled(Object.fromEntries(TITLE_BLOCK.map((field) => [field, document.footer?.[field]]))), measurements: filled(Object.fromEntries(MEASUREMENTS.map((field) => [field, document.footer?.[field]]))), scale: document.footer?.schaal, colours: document.planStyle?.colours !== false, paper: document.planStyle?.paper || 'a4', missing: [...REQUIRED_FOOTER_FIELDS, ...MEASUREMENTS].filter((field) => !text(document.footer?.[field]))})
+            const view = ({document, version}) => ({version, fields: filled(Object.fromEntries(TITLE_BLOCK.map((field) => [field, document.footer?.[field]]))), measurements: filled(Object.fromEntries(MEASUREMENTS.map((field) => [field, document.footer?.[field]]))), scale: document.footer?.schaal, colours: showsColours(document), paper: planPaperOf(document), missing: [...REQUIRED_FOOTER_FIELDS, ...MEASUREMENTS].filter((field) => !text(document.footer?.[field]))})
             const nothing = !Object.keys(fields).length && !Object.keys(measurements).length && colours === undefined && !paper
             if (nothing) return view(work.project(id))
             const {after} = work.change(id, (document) => {
-                const {colours: _colours, paper: _paper, ...rest} = document.planStyle || {},
-                    now = {colours: document.planStyle?.colours !== false, paper: document.planStyle?.paper || 'a4', ...(colours === undefined ? {} : {colours}), ...(paper ? {paper} : {})},
-                    style = {...rest, ...(now.colours ? {} : {colours: false}), ...(now.paper === 'a4' ? {} : {paper: now.paper})},
-                    {planStyle: _style, ...others} = document
-                return {...others, footer: {...document.footer, ...Object.fromEntries(Object.entries({...fields, ...measurements}).map(([field, value]) => [field, text(value)]))}, ...(Object.keys(style).length ? {planStyle: style} : {})}
+                const filledIn = {...document, footer: {...document.footer, ...Object.fromEntries(Object.entries({...fields, ...measurements}).map(([field, value]) => [field, text(value)]))}},
+                    coloured = colours === undefined ? filledIn : withColours(filledIn, colours)
+                return paper ? withPlanPaper(coloured, paper) : coloured
             })
             return view(after)
         },

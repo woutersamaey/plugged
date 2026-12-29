@@ -123,3 +123,46 @@ export const nearestOnWall = (wall, point) => {
 }
 
 const round = (value) => Math.round(value * 100) / 100
+
+const round2 = (value) => Math.round(value * 100) / 100
+const isOpening = (item) => item.kind === 'door' || item.kind === 'window'
+
+/**
+ * A door or window at `position`: on the nearest wall (turned along it, and bent with it when the wall is curved) when there is one within `reach`
+ * mm; elsewhere straight. A door turned the other way on its wall stays turned (it opens to the other side).
+ */
+export const openingOnWall = (walls, item, position, reach) => {
+    const nearest = walls.map((wall) => nearestOnWall(wall, position)).reduce((best, near) => (near.distance < best.distance ? near : best), {distance: Infinity, angle: 0, curvature: 0}),
+        {k: _bend, ...straight} = item
+    if (nearest.distance >= reach) return {...straight, ...position}
+    const turned = item.r != null && Math.abs(Math.round(((item.r || 0) - nearest.angle) / 180)) % 2 === 1
+    return {
+        ...straight,
+        x: round2(nearest.x),
+        y: round2(nearest.y),
+        r: round2(nearest.angle + (turned ? 180 : 0)),
+        ...(nearest.curvature ? {k: Math.round(nearest.curvature * 1e5) / 1e5} : {}),
+    }
+}
+
+/** The walls and items of a page with wall `id` bent (0: straight again); the doors and windows on it stay on it, bent along with it. */
+export const withWallBent = ({walls, items}, id, bend) => {
+    const before = walls.find((wall) => wall.id === id),
+        {b: _old, ...straight} = before,
+        after = Math.abs(bend) >= STRAIGHT ? {...straight, b: bend} : straight
+    const follow = (item) => {
+        const was = nearestOnWall(before, item)
+        if (!isOpening(item) || was.distance > 0.5) return item
+        const now = nearestOnWall(after, item),
+            turned = Math.round(((item.r || 0) - was.angle) / 180) % 2 !== 0,
+            {k: _bend, ...rest} = item
+        return {
+            ...rest,
+            x: round2(now.x),
+            y: round2(now.y),
+            r: round2(now.angle + (turned ? 180 : 0)),
+            ...(now.curvature ? {k: Math.round((turned ? -1 : 1) * now.curvature * 1e5) / 1e5} : {}),
+        }
+    }
+    return {walls: walls.map((wall) => (wall.id === id ? after : wall)), items: items.map(follow)}
+}
