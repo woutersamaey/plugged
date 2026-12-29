@@ -9,8 +9,11 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
 ### Added
 
+- The AI assistant can do everything the pages can, except own symbols and quotes: besides the circuits, the test round, the plan and the schema also the bedradingsschema with its distribution boards, the plan behind a sheet, the rules of *Controleer* and the page of the QR code. It can look at a sheet as it is printed. `server/test/like-the-web.test.js` keeps it so.
 - The name of a page is printed on its sheets (and in the PDF, SVG and PNG), so with several boards or floors every sheet tells which one it shows. A page that still has the name it got by itself (*Blad 1*, *Plattegrond 1*) prints nothing.
 - Situatieschema: an element of the list *Nergens geplaatst* goes where you click on the drawing, and the next one of its circuit follows (*Overslaan* leaves one for later, Esc stops). A second click on the element puts it in the middle of the sheet, as one click did before.
 - Situatieschema: *Kring* above the components gives every symbol you place the next number of that circuit. A socket or an appliance of a circuit of the eendraadschema is added to it at once; a switch and its lamps can keep one number and wait for *Eendraadschema maken*. After the last element of a circuit the drawing offers a new point of it, or one more of the same lamp (counted in *Aantal*).
@@ -65,6 +68,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ### Fixed
 
+- A room that is open to the next one (an opening without a door) keeps its own name in *Kringen*, the test round and the labels, instead of taking the biggest name of both.
 - *Kringen*: a circuit no longer counts as tested when something is drawn on it that nobody saw going off, also after *Ik ben hier al zeker van*. What was tested before stays, so only the new point is left. A circuit with sockets of its own and another circuit behind it can be tested.
 - A project shared with a group you are in is saved by itself too, so what somebody else in the house taps in a test round is not only on his phone. Not for a teacher or an administrator who only looks at it.
 - *Naar keuring*: the first step is only done when no job is left on *Overzicht*, and not while nothing is drawn yet.
@@ -261,7 +265,8 @@ The first release.
 - Three colour themes (Marine, Werkbank, Helder); works on laptops, tablets and phones.
 - Info page with how to use, FAQ, contact through the mail program and a donate link.
 
-[Unreleased]: https://github.com/Jerry911/plugged/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/woutersamaey/plugged/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/woutersamaey/plugged/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/Jerry911/plugged/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Jerry911/plugged/compare/v1.0.5...v1.1.0
 [1.0.5]: https://github.com/Jerry911/plugged/compare/v1.0.4...v1.0.5

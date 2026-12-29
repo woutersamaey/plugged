@@ -1527,7 +1527,7 @@ export default {
                     text: 'When somebody else has the same project open, the top bar shows it ([icon:users], orange when that person has unsaved changes).',
                     points: [
                         'When that person saves, the new version loads for you right away, unless you have unsaved changes yourself: then it is offered to you.',
-                        'Nobody overwrites somebody else’s work without noticing: when two people save a different version, the second save is refused with a message.',
+                        'Nobody overwrites somebody else’s work without noticing: when you both save, Plugged puts your work together. When you changed the same thing, a message says so and you choose.',
                     ],
                 },
                 {

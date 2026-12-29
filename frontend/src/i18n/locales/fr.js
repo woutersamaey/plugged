@@ -1528,7 +1528,7 @@ export default {
                     text: 'Si quelqu’un d’autre a le même projet ouvert, vous le voyez dans la barre du haut ([icon:users], en orange si cette personne a des modifications non enregistrées).',
                     points: [
                         'Quand cette personne enregistre, la nouvelle version se charge aussitôt chez vous, sauf si vous avez vous-même des modifications non enregistrées : elle vous est alors proposée.',
-                        'Personne n’écrase le travail d’un autre sans le savoir : si deux personnes enregistrent une version différente, la seconde est refusée avec un message.',
+                        'Personne n’écrase le travail d’un autre sans le savoir : si vous enregistrez tous les deux, Plugged réunit votre travail. Si vous avez modifié la même chose, un message vous le dit et vous choisissez.',
                     ],
                 },
                 {

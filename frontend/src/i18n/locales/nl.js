@@ -1529,7 +1529,7 @@ export default {
                     text: 'Heeft iemand anders hetzelfde project open, dan zie je dat in de bovenbalk ([icon:users], oranje als die persoon niet-opgeslagen wijzigingen heeft).',
                     points: [
                         'Slaat die persoon op, dan laadt de nieuwe versie bij jou meteen, tenzij je zelf niet-opgeslagen wijzigingen hebt: dan krijg je ze aangeboden.',
-                        'Niemand overschrijft ongemerkt het werk van een ander: bewaren twee mensen een verschillende versie, dan wordt de tweede geweigerd met een melding.',
+                        'Niemand overschrijft ongemerkt het werk van een ander: bewaren jullie allebei, dan voegt Plugged jullie werk samen. Veranderden jullie hetzelfde, dan krijg je een melding en kies je zelf.',
                     ],
                 },
                 {
