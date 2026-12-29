@@ -169,13 +169,13 @@ export default function App() {
     return (
         <I18nProvider>
             <AuthGate>
-                {({user, onLogout, onAccountDeleted, desktop}) => <LibraryGate user={user} desktop={desktop} onLogout={onLogout} onAccountDeleted={onAccountDeleted} />}
+                {({user, onLogout, onAccountDeleted}) => <LibraryGate user={user} onLogout={onLogout} onAccountDeleted={onAccountDeleted} />}
             </AuthGate>
         </I18nProvider>
     )
 }
 
-function LibraryGate({user, desktop, onLogout, onAccountDeleted}) {
+function LibraryGate({user, onLogout, onAccountDeleted}) {
     const {t} = useTranslation()
     const library = useSymbolLibrary()
     if (library.status === 'loading')
@@ -193,10 +193,10 @@ function LibraryGate({user, desktop, onLogout, onAccountDeleted}) {
                 </button>
             </div>
         )
-    return <Editor library={library} user={user} desktop={desktop} onLogout={onLogout} onAccountDeleted={onAccountDeleted} />
+    return <Editor library={library} user={user} onLogout={onLogout} onAccountDeleted={onAccountDeleted} />
 }
 
-function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
+function Editor({library, user, onLogout, onAccountDeleted}) {
     const {t, language} = useTranslation()
     const simple = useSimpleView(),
         narrowScreen = useNarrowScreen(),
@@ -1012,7 +1012,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
     // Alt+Q QR code, Alt+P print (Ctrl+P stays the browser's own, which prints the screen as it is).
     // Alt and not Ctrl: the browser keeps several Ctrl keys for itself (Ctrl+N a new window, Ctrl+L the address bar). Only Alt alone: with
     // Ctrl too it is AltGr on Windows (AltGr+E = €), with Shift or Cmd it is not ours either.
-    const projectShortcuts = {s: save, n: startNewProject, l: () => setLoadMenuRequest((count) => count + 1), i: openImport, e: openExport, ...(desktop ? {} : {q: () => openQr()}), p: () => setPrintJob('print')}
+    const projectShortcuts = {s: save, n: startNewProject, l: () => setLoadMenuRequest((count) => count + 1), i: openImport, e: openExport, q: () => openQr(), p: () => setPrintJob('print')}
     // The listener stays and calls the shortcuts of the last render. They are handed over in a layout effect, before the browser handles
     // the next key: a listener added again in a normal effect (after the screen is painted) still had the old ones for a moment, so Alt+S
     // right after Laden saved the previous project instead of the loaded one.
@@ -1392,7 +1392,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                         onInvoice={professional ? () => setInvoiceOpen(true) : undefined}
                         onPdf={() => setPrintJob('pdf')}
                         onPrint={() => setPrintJob('print')}
-                        onQr={desktop ? undefined : openQr}
+                        onQr={openQr}
                         locked={restricted}
                         onImport={openImport}
                         onExport={openExport}
@@ -1482,8 +1482,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                             </span>
                         ),
                     },
-                    // as a program on this computer there is nobody else to sign in: no signing out
-                    ...(desktop ? [] : [{id: 'btn-logout', icon: 'power', label: t('auth.logout'), title: t('auth.logoutTitle', {name: `${user.name} ${user.surname}`}), onClick: signOut}]),
+                    {id: 'btn-logout', icon: 'power', label: t('auth.logout'), title: t('auth.logoutTitle', {name: `${user.name} ${user.surname}`}), onClick: signOut},
                 ]}
             />
             <input id="import-input" type="file" accept={IMPORT_ACCEPT} hidden onChange={importFile} />
@@ -1502,7 +1501,6 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                         setTab(ACCOUNT_TAB)
                     }}
                     onInvoice={() => (setQuoteOpen(false), setInvoiceOpen(true))}
-                    desktop={desktop}
                 />
             )}
             {invoiceOpen && (
@@ -1539,7 +1537,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                     }}
                 />
             )}
-            {qrTarget && !desktop && <QrDialog projectId={qrTarget.id} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
+            {qrTarget && <QrDialog projectId={qrTarget.id} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
             {exportOpen && !restricted && <ExportDialog onExport={exportAs} onClose={() => setExportOpen(false)} />}
             {verifyOpen && !restricted && (
                 <VerifyPanel
@@ -1614,7 +1612,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                 )}
                 {tab === HOME_TAB && <OverviewPage {...pageProps} />}
                 {tab === CIRCUITS_TAB && <CircuitsPage {...pageProps} />}
-                {tab === INSPECT_TAB && <InspectionPage {...pageProps} readiness={restricted ? undefined : inspectionState()} onFooter={openFooter} onPdf={() => setPrintJob('pdf')} onPrint={() => setPrintJob('print')} onQr={desktop || projectId == null ? undefined : () => openQr()} />}
+                {tab === INSPECT_TAB && <InspectionPage {...pageProps} readiness={restricted ? undefined : inspectionState()} onFooter={openFooter} onPdf={() => setPrintJob('pdf')} onPrint={() => setPrintJob('print')} onQr={projectId == null ? undefined : () => openQr()} />}
                 {tab === INFO_TAB && <InfoPage onTour={startTour} />}
                 {tab === ACCOUNT_TAB && (
                     <AccountPage
@@ -1626,7 +1624,6 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
                         initialSection={accountSection || (user.admin && waitingUsers > 0 ? 'users' : 'account')}
                         disabledRules={disabledRules}
                         onRulesChange={setDisabledRules}
-                        desktop={desktop}
                         professional={professional}
                         onProfessionalChange={setProfessional}
                     />
@@ -1649,7 +1646,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
             {tourOpen && (
                 <Tour
                     key={tourOpen}
-                    steps={tourOpen === 'short' ? shortTourSteps().filter((step) => !(restricted && step.id === 'kort-controleer')) : tourSteps().filter((step) => !(desktop && step.id === 'qr'))}
+                    steps={tourOpen === 'short' ? shortTourSteps().filter((step) => !(restricted && step.id === 'kort-controleer')) : tourSteps()}
                     context={{project, tab, setTab, onNew: startNewProject, onFull: () => setTourOpen('full')}}
                     onClose={closeTour}
                 />

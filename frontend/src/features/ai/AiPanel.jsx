@@ -17,7 +17,7 @@ const copy = (text) => navigator.clipboard?.writeText(text).catch(() => {})
 /** The skill for the assistant as a zip (plugged-drawings/SKILL.md), with the address of this installation in it. */
 export const skillZip = (url) => zipSync({'plugged-drawings/SKILL.md': strToU8(skill.replaceAll('{{URL}}', url.replace(/\/mcp$/, '')))})
 
-export default function AiPanel({desktop = false}) {
+export default function AiPanel() {
     const {t, locale} = useTranslation()
     const [overview, setOverview] = useState(null),
         [failed, setFailed] = useState(false),
@@ -61,7 +61,7 @@ export default function AiPanel({desktop = false}) {
             </p>
         )
     if (!overview) return <p>{t('auth.loading')}</p>
-    const localOnly = desktop || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(overview.url)
+    const localOnly = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(overview.url)
     return (
         <div id="ai-panel" className="accountpanel">
             <section className="accountcard">

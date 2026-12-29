@@ -76,7 +76,7 @@ test('Account › AI-assistent: the address, the connections to end and a person
 
 test('on this computer only: the panel says the hosted assistants cannot reach it; the skill carries the address', async () => {
     global.fetch = vi.fn(async () => json({url: 'http://127.0.0.1:47800/mcp', connections: [], keyDays: [30]}))
-    render(<AiPanel desktop />)
+    render(<AiPanel />)
     await waitFor(() => getById('ai-local-only'))
     const files = unzipSync(skillZip('https://plugged.example.be/mcp'))
     const text = strFromU8(files['plugged-drawings/SKILL.md'])

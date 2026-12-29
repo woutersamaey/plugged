@@ -90,7 +90,7 @@ function FreeLines({id, title, hint, lines, onChange, addLabel, articles, margin
     )
 }
 
-export default function QuoteDialog({project, projectId, onChange, onClose, onManagePrices, onInvoice, desktop = false}) {
+export default function QuoteDialog({project, projectId, onChange, onClose, onManagePrices, onInvoice}) {
     const {t, locale} = useTranslation()
     const [lists, setLists] = useState(undefined),
         [list, setList] = useState(null)
@@ -391,7 +391,7 @@ export default function QuoteDialog({project, projectId, onChange, onClose, onMa
                         </>
                     )}
                     {quote && (
-                        <QuoteSigning details={details} quote={quote} company={company} projectId={projectId} desktop={desktop} onChange={set} fileName={fileName('pdf')} />
+                        <QuoteSigning details={details} quote={quote} company={company} projectId={projectId} onChange={set} fileName={fileName('pdf')} />
                     )}
                     <div className="tb" style={{marginTop: 8}}>
                         <button id="quote-pdf" className="accent" disabled={!quote} onClick={() => download(quotePdf(quote, details, company, locale), fileName('pdf'), 'application/pdf')}>

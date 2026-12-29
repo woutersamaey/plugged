@@ -20,13 +20,15 @@ test.describe('Info page', () => {
         await fromMenu(page, 'tab-info')
         await expect(page.locator('#donate-button')).toBeInViewport()
         await expect(page.locator('#source-link')).toBeInViewport()
-        await expect(page.locator('#source-link')).toHaveAttribute('href', 'https://github.com/Jerry911/plugged')
+        await expect(page.locator('#source-link')).toHaveAttribute('href', 'https://github.com/woutersamaey/plugged')
+        await expect(page.locator('#original-source-link')).toHaveAttribute('href', 'https://github.com/Jerry911/plugged')
         await expect(page.locator('#btn-tour')).toBeInViewport()
         // the navigation leads to the support section, with the same buttons
         await page.locator('#nav-info-steun').click()
         await expect(page.locator('#donate-button-bottom')).toBeInViewport()
         await expect(page.locator('#donate-button-bottom')).toHaveAttribute('href', testInfo.donateUrl)
-        await expect(page.locator('#source-link-bottom')).toHaveAttribute('href', 'https://github.com/Jerry911/plugged')
+        await expect(page.locator('#source-link-bottom')).toHaveAttribute('href', 'https://github.com/woutersamaey/plugged')
+        await expect(page.locator('#original-source-link-bottom')).toHaveAttribute('href', 'https://github.com/Jerry911/plugged')
     })
     for (const language of ['nl', 'fr', 'en']) {
         test(`every screenshot exists in ${language} and is shown in the language of the application`, async ({page, app, backend}) => {
@@ -177,7 +179,8 @@ test.describe('Info page without an account', () => {
         await expect(page.locator('#info-functies article.feature')).toHaveCount(13)
         await expect(page.locator('#donate-button')).toBeInViewport()
         await expect(page.locator('#donate-button')).toHaveAttribute('href', testInfo.donateUrl)
-        await expect(page.locator('#source-link')).toHaveAttribute('href', 'https://github.com/Jerry911/plugged')
+        await expect(page.locator('#source-link')).toHaveAttribute('href', 'https://github.com/woutersamaey/plugged')
+        await expect(page.locator('#original-source-link')).toHaveAttribute('href', 'https://github.com/Jerry911/plugged')
         await expect.poll(() => page.locator('#info-hero img').evaluate((image) => image.complete && image.naturalWidth)).toBeGreaterThan(1000)
         await expect(page.locator('#btn-tour')).toHaveCount(0)
         // the language can be chosen there too

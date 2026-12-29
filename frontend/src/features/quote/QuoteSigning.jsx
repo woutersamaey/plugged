@@ -1,7 +1,7 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 // The signature of the client under the offerte (part of QuoteDialog): on the spot, on this device (a tablet), or at home through a link
-// the electrician sends him. The link needs a Plugged server the client can reach (not the desktop program). The link that was made is
+// the electrician sends him. The link needs a Plugged server the client can reach. The link that was made is
 // kept in the details of the offerte (signLink: {id, token, version, total, created}); when the client signed it, his signature comes in
 // here the next time the offerte is opened.
 import {useEffect, useState} from 'react'
@@ -12,7 +12,7 @@ import {money, quoteNumber, quotePdf} from './quoteExport.js'
 import {changedSinceSigning, signDocument, signatureOf} from './signing.js'
 import {SignatureForm} from './SignaturePad.jsx'
 
-export default function QuoteSigning({details, quote, company, projectId, desktop, onChange, fileName}) {
+export default function QuoteSigning({details, quote, company, projectId, onChange, fileName}) {
     const {t, locale} = useTranslation()
     const [open, setOpen] = useState(false),
         [message, setMessage] = useState(''),
@@ -101,14 +101,13 @@ export default function QuoteSigning({details, quote, company, projectId, deskto
                         <button id="quote-sign-here" className="accent" onClick={() => setOpen(true)}>
                             {t('signing.here')}
                         </button>{' '}
-                        {!desktop && projectId != null && (
+                        {projectId != null && (
                             <button id="quote-sign-link" disabled={busy} onClick={makeLink}>
                                 {link ? t('signing.newLink') : t('signing.link')}
                             </button>
                         )}
                     </div>
-                    {desktop && <p className="hint">{t('signing.desktop')}</p>}
-                    {!desktop && projectId == null && <p className="hint">{t('signing.saveFirst')}</p>}
+                    {projectId == null && <p className="hint">{t('signing.saveFirst')}</p>}
                     {link && (
                         <div id="quote-link" className="signlink">
                             <input id="quote-link-url" readOnly value={signLink(link.token)} onFocus={(event) => event.target.select()} aria-label={t('signing.link')} />

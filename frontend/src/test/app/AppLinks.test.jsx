@@ -1,12 +1,11 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// Opening the editor from outside: a link to a project (/?project=12, as an AI assistant gives it), a plan an assistant drew (it offers to
-// make the eendraadschema), and Plugged as a program on one computer (no sign-in screen, no signing out).
-import {act, fireEvent, render, waitFor} from '@testing-library/react'
+// Opening the editor from outside: a link to a project (/?project=12, as an AI assistant gives it) and a plan an assistant drew (it offers to
+// make the eendraadschema).
+import {act, render, waitFor} from '@testing-library/react'
 import App from '../../app/App.jsx'
 import standard from '../fixtures/standardSymbols.js'
-import {t} from '../../i18n/translate.js'
-import {byId, getById} from '../utils.jsx'
+import {getById} from '../utils.jsx'
 
 vi.mock('jspdf', () => ({jsPDF: class {}}))
 vi.mock('svg2pdf.js', () => ({svg2pdf: async () => {}}))
@@ -15,9 +14,9 @@ const json = (body, status = 200, etag = null) => ({ok: status < 400, status, he
 const USER = {id: 2, name: 'Jan', surname: 'Peeters', email: 'jan@example.be', admin: false, approved: true, restricted: false, ownedGroups: []}
 const page = (name, items = []) => ({een: [{id: 'p1', name, tree: []}], sit: [{id: 's1', name: 'Plan 1', walls: [], items}], footer: {}})
 
-const backend = ({user = USER, desktop = false, documents = {}} = {}) => {
+const backend = ({user = USER, documents = {}} = {}) => {
     global.fetch = vi.fn(async (url, options = {}) => {
-        if (url === '/api/auth/status') return json({setupRequired: false, adminEmail: '', user, desktop})
+        if (url === '/api/auth/status') return json({setupRequired: false, adminEmail: '', user})
         if (url === '/api/symbols') return json(standard)
         if (url === '/api/projects/summaries')
             return json(Object.keys(documents).map((id) => ({id: +id, name: 'P' + id, updated: '2026-11-0' + id + 'T10:00:00Z', mine: true, canManage: true, groups: []})))
@@ -48,22 +47,4 @@ test('a plan an AI assistant drew opens on the situatieschema with the offer to 
     await mount()
     await waitFor(() => getById('generate-dialog'))
     expect(getById('tab-sit')).toHaveClass('on')
-})
-
-test('as a program on this computer: no sign-in screen but a word on how to open it, and no signing out', async () => {
-    backend({user: null, desktop: true})
-    render(<App />)
-    await waitFor(() => expect(getById('desktop-signin')).toHaveTextContent(t('desktop.text')))
-    expect(byId('login-form')).toBeNull()
-})
-
-test('signed in as a program on this computer there is no Afmelden', async () => {
-    backend({desktop: true, documents: {1: page('Blad 1')}})
-    await mount()
-    expect(byId('btn-logout')).toBeNull()
-    // no QR code either: not in the Project menu, not with Alt+Q
-    fireEvent.click(getById('tab-project'))
-    expect(byId('btn-qr')).toBeNull()
-    fireEvent.keyDown(window, {key: 'q', code: 'KeyQ', altKey: true})
-    expect(byId('qr-dialog')).toBeNull()
 })

@@ -144,7 +144,7 @@ test('Offerte: a client from the register, and the client signs on this device',
     expect(getById('quote-signed-changed')).toBeTruthy()
 })
 
-test('Offerte: a link to sign at home, and the signature it brings back; not in the desktop program', async () => {
+test('Offerte: a link to sign at home, and the signature it brings back', async () => {
     let signed = false
     const calls = backend((url, options) => {
         if (url === '/api/sign-requests' && options.method === 'POST') return json({id: 11, token: 'tok123', created: '2026-12-01T10:00:00Z'}, 201)
@@ -164,12 +164,6 @@ test('Offerte: a link to sign at home, and the signature it brings back; not in 
     const changes = vi.fn((quote) => (withLink = {...withLink, quote}))
     render(<QuoteDialog project={withLink} projectId={3} onChange={changes} onClose={() => {}} onManagePrices={() => {}} />)
     await waitFor(() => expect(withLink.quote.signature).toMatchObject({name: 'Klant BV', via: 'link', version: 1, total: 10}))
-    // the desktop program: no link
-    document.body.innerHTML = ''
-    backend()
-    await quoteDialog({desktop: true})
-    expect(byId('quote-sign-link')).toBeNull()
-    expect(getById('quote-signing')).toHaveTextContent(t('signing.desktop'))
 })
 
 test('Factuur: from the offerte, with more hours than planned, issued with the number the server gives', async () => {

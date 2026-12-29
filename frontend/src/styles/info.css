@@ -296,6 +296,14 @@
     background: #000
 }
 
+.sourcelink.secondary {
+    background: #424a53
+}
+
+.sourcelink.secondary:hover {
+    background: #24292f
+}
+
 /* ---- the features: text and screenshots side by side, every other one the other way round ---- */
 .feature {
     display: grid;

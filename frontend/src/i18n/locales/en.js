@@ -1429,6 +1429,7 @@ export default {
             tagline: 'Draw, check and share electrical diagrams according to the Belgian AREI, right in your browser.',
             free: 'Free and open-source software (AGPL-3.0), with no ads.',
             source: 'Source code on GitHub',
+            originalSource: 'Original project (Jeroen Pleysier)',
             donateHint: 'Plugged is free. A small contribution helps to develop it further.',
             visitorHint: 'To draw you need an account: register, and as soon as an administrator approves your account, you can sign in.',
             visitorHintNoRegister: 'To draw you need an account on this installation.',
@@ -1446,11 +1447,10 @@ export default {
         },
         about: {
             title: 'About Plugged',
-            desktopIntro: 'Plugged is a free program to draw the electrical installation of a home after the Belgian AREI: the single-line diagram, the site plan on the floor plan and everything that goes with it, from checking the rules to the bill of materials. This version runs as a program on your own computer: without a server and without an account, your projects stay on this computer.',
             paragraphs: [
                 'Plugged is a free program to draw the electrical installation of a home according to the Belgian AREI: the single-line diagram, the site plan and everything that goes with them, from checking the rules and the bill of materials to a QR code to stick on the distribution board. It works in your browser; your projects are stored on the server of this installation, so you can find them on any computer and share them with others.',
                 'The QR code on the board leads to the diagrams of that installation. Anyone who scans it with a smartphone (an electrician or the inspector, for example) sees the sheets and can make a PDF of them, even without a Plugged account. The code points to the project and not to a fixed PDF: when you change the diagram and save it, the same printed code shows the new version. So you only have to print it once.',
-                'Made by Jeroen Pleysier. Plugged is free software under the GNU Affero General Public License v3.0: you may use, change and distribute it, as long as every changed version stays available with its source code under the same license. The source code is on **GitHub**.',
+                'Based on Plugged by Jeroen Pleysier (modified version). Plugged is free software under the GNU Affero General Public License v3.0: you may use, change and distribute it, as long as every changed version stays available with its source code under the same license. The source code of this version and the original project are on **GitHub**.',
             ],
             note: 'Plugged is a tool. The checks are guidelines and do not replace an inspection by an accredited body or consulting the AREI.',
         },
@@ -1542,12 +1542,12 @@ export default {
                 },
                 {
                     id: 'offline',
-                    title: 'Without a connection, as an app and as a program',
+                    title: 'Without a connection and as an app',
                     text: 'Plugged also works **without internet**: when you save without a connection, your work stays on your device and goes to the server as soon as the connection is back. The top bar then shows **Offline** or **Waiting for connection**.',
                     points: [
-                        'Your browser offers to **install** Plugged as an app (on the computer, a tablet or a phone); once used, it also opens without a connection.',
-                        'If somebody else saved the project in the meantime, nothing is overwritten: your work from the device becomes a new project.',
-                        'Working alone? Plugged also comes as a **program** for one computer (Windows, macOS, Linux): no server, no account, your data stays on your computer.',
+                        'Your browser offers to **install** Plugged as an app (on a computer, tablet or phone). Once used and signed in, it also opens without a connection, with your symbols and the projects you opened before.',
+                        'Unsaved drawing work is also kept as a draft on this device while you work, so closing the tab or a flat battery does not lose it.',
+                        'If somebody else saved the project in the meantime, Plugged merges both changes where it can; on a conflict nothing is overwritten and your work becomes a new project.',
                     ],
                 },
                 {
@@ -1669,10 +1669,6 @@ export default {
         },
         faq: {
             title: 'Frequently asked questions',
-            desktopQr: {
-                question: 'Where is the QR code for the circuit board?',
-                answer: 'It does not exist in the program for one computer. Whoever scans a QR code opens the schema on the server, and this program has no server that can be reached from outside: your data stays on your computer. For QR codes on your boards, use Plugged on a server (see the README on GitHub).',
-            },
             questions: [
                 {
                     question: 'Is my work saved automatically?',
@@ -1756,7 +1752,7 @@ export default {
             text: 'Plugged is free and without ads. If you want to support its further development, you can make a voluntary contribution through PayPal. Thank you!',
             contribute: 'You can also help on GitHub: report a bug, suggest an idea or contribute code.',
             donate: 'Donate with PayPal',
-            notConfigured: 'Not set up yet: see plugged.donate.paypal-url',
+            notConfigured: 'Not set up yet: see PLUGGED_PAYPAL_URL',
         },
     },
     categories: {
@@ -2604,7 +2600,6 @@ export default {
         here: 'Sign now',
         link: 'Make a signing link',
         newLink: 'New signing link',
-        desktop: 'Signing through a link needs a Plugged server the client reaches from the internet, not the program on this computer.',
         saveFirst: 'Save the project to make a signing link.',
         mailLink: 'Mail the link',
         withdraw: 'Withdraw',
@@ -2750,10 +2745,6 @@ export default {
             deny: 'Deny',
             allow: 'Allow',
         },
-    },
-    desktop: {
-        title: 'Plugged is not signed in',
-        text: 'Plugged runs as a program on this computer. Click “Open in the browser” in the Plugged window, or start Plugged again: the browser then signs in by itself.',
     },
     drafts: {
         restored: 'Your unsaved work of {time} is back.',

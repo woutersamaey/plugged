@@ -1431,6 +1431,7 @@ export default {
             tagline: "Elektrische schema's volgens het AREI tekenen, controleren en delen, gewoon in je browser.",
             free: 'Gratis en vrije software (AGPL-3.0), zonder reclame.',
             source: 'Broncode op GitHub',
+            originalSource: 'Origineel project (Jeroen Pleysier)',
             donateHint: 'Plugged is gratis. Met een kleine bijdrage help je het verder te ontwikkelen.',
             visitorHint: 'Om te tekenen heb je een account nodig: registreer je, en zodra een beheerder je account goedkeurt, kan je je aanmelden.',
             visitorHintNoRegister: 'Om te tekenen heb je een account nodig van deze installatie.',
@@ -1448,11 +1449,10 @@ export default {
         },
         about: {
             title: 'Over Plugged',
-            desktopIntro: 'Plugged is een gratis programma om de elektrische installatie van een woning te tekenen volgens het Belgische AREI: het eendraadschema, het situatieschema op de plattegrond en alles wat daarbij hoort, van de controle van de regels tot de materiaallijst. Deze versie draait als programma op je eigen computer: zonder server en zonder account, je projecten blijven op deze computer.',
             paragraphs: [
                 "Plugged is een gratis programma om de elektrische installatie van een woning te tekenen volgens het Belgische AREI: het eendraadschema, het situatieschema op de plattegrond en alles wat daarbij hoort, van de controle van de regels en de materiaallijst tot een QR-code om op het verdeelbord te kleven. Het werkt in je browser; je projecten staan op de server van deze installatie, zodat je ze op elke computer terugvindt en met anderen kan delen.",
                 'De QR-code op het bord leidt naar het schema van die installatie. Wie hem scant met een smartphone, een elektricien of de keurder bijvoorbeeld, ziet de bladen en kan er een PDF van maken, ook zonder account bij Plugged. De code verwijst naar het project en niet naar een vaste PDF: pas je het schema aan en sla je het op, dan toont dezelfde geprinte code de nieuwe versie. Je hoeft hem dus maar één keer af te drukken.',
-                'Gemaakt door Jeroen Pleysier. Plugged is vrije software onder de GNU Affero General Public License v3.0: je mag het gebruiken, aanpassen en verspreiden, zolang elke aangepaste versie onder dezelfde licentie met broncode beschikbaar blijft. De broncode staat op **GitHub**.',
+                'Gebaseerd op Plugged van Jeroen Pleysier (aangepaste versie). Plugged is vrije software onder de GNU Affero General Public License v3.0: je mag het gebruiken, aanpassen en verspreiden, zolang elke aangepaste versie onder dezelfde licentie met broncode beschikbaar blijft. De broncode van deze versie en het originele project staan op **GitHub**.',
             ],
             note: 'Plugged is een hulpmiddel. De controles zijn richtwaarden en vervangen de keuring door een erkend organisme of de raadpleging van het AREI niet.',
         },
@@ -1544,12 +1544,12 @@ export default {
                 },
                 {
                     id: 'offline',
-                    title: 'Zonder verbinding, als app en als programma',
+                    title: 'Zonder verbinding en als app',
                     text: 'Plugged werkt ook **zonder internet**: bewaar je zonder verbinding, dan blijft je werk op je toestel en gaat het naar de server zodra de verbinding terug is. De bovenbalk toont dan **Offline** of **Wacht op verbinding**.',
                     points: [
-                        'Je browser biedt aan om Plugged te **installeren** als app (op de computer, een tablet of een smartphone); eens gebruikt opent ze ook zonder verbinding.',
-                        'Sloeg iemand anders het project intussen op, dan wordt niets overschreven: je werk van het toestel komt apart als nieuw project.',
-                        'Werk je alleen? Plugged bestaat ook als **programma** voor één computer (Windows, macOS, Linux): geen server, geen account, je gegevens blijven op je computer.',
+                        'Je browser biedt aan om Plugged te **installeren** als app (op een computer, tablet of smartphone). Eens gebruikt en aangemeld opent Plugged ook zonder verbinding, met je symbolen en de projecten die je eerder opende.',
+                        'Ook niet-opgeslagen tekenwerk blijft tijdens het werken als klad op dit toestel bewaard, zodat sluiten van het tabblad of een lege batterij je werk niet wist.',
+                        'Sloeg iemand anders het project intussen op, dan voegt Plugged beide wijzigingen samen waar dat kan; bij een conflict wordt niets overschreven en komt je werk apart als nieuw project.',
                     ],
                 },
                 {
@@ -1671,10 +1671,6 @@ export default {
         },
         faq: {
             title: 'Veelgestelde vragen',
-            desktopQr: {
-                question: 'Waar is de QR-code voor het verdeelbord?',
-                answer: 'Die bestaat niet in het programma voor één computer. Wie een QR-code scant, opent het schema op de server, en dit programma heeft geen server die van buiten bereikbaar is: je gegevens blijven op je computer. Wil je QR-codes op je borden, gebruik dan Plugged op een server (zie de README op GitHub).',
-            },
             questions: [
                 {
                     question: 'Wordt mijn werk automatisch bewaard?',
@@ -1758,7 +1754,7 @@ export default {
             text: 'Plugged is gratis en zonder reclame. Wil je de verdere ontwikkeling steunen, dan kan je een vrijwillige bijdrage doen via PayPal. Bedankt!',
             contribute: 'Je kan ook meehelpen op GitHub: meld een fout, stel iets voor of draag code bij.',
             donate: 'Doneer via PayPal',
-            notConfigured: 'Nog niet ingesteld: zie plugged.donate.paypal-url',
+            notConfigured: 'Nog niet ingesteld: zie PLUGGED_PAYPAL_URL',
         },
     },
     // the names of the categories of the standard symbols, keyed by the (Dutch) name the backend stores
@@ -2609,7 +2605,6 @@ export default {
         here: 'Nu laten tekenen',
         link: 'Tekenlink maken',
         newLink: 'Nieuwe tekenlink',
-        desktop: 'Tekenen via een link kan enkel met een Plugged-server die de klant vanaf het internet bereikt, niet met het programma op deze computer.',
         saveFirst: 'Sla het project op om een tekenlink te maken.',
         mailLink: 'Link mailen',
         withdraw: 'Intrekken',
@@ -2755,10 +2750,6 @@ export default {
             deny: 'Weigeren',
             allow: 'Toestaan',
         },
-    },
-    desktop: {
-        title: 'Plugged is niet aangemeld',
-        text: 'Plugged draait als programma op deze computer. Klik in het venster van Plugged op “Openen in de browser”, of start Plugged opnieuw: de browser wordt dan vanzelf aangemeld.',
     },
     drafts: {
         restored: 'Je niet-opgeslagen werk van {time} is teruggezet.',
