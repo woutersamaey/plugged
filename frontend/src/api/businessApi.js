@@ -1,7 +1,7 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// The professional features (backend business/BusinessController): the switch on the account, the clients, the issued invoices and the
-// offertes sent to sign; and the page of the link the client signs on (PublicSignController, without signing in).
+// The professional features (server/src/web/business-routes.js): the switch on the account, the clients, the issued invoices and the
+// offertes sent to sign; and the page of the link the client signs on (publicSignRoutes, without signing in).
 import {apiFetch, JSON_HEADERS} from './http.js'
 import {t} from '../i18n/translate.js'
 

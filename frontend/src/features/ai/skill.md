@@ -1,29 +1,33 @@
 ---
 name: plugged-drawings
-description: Turn an existing floor plan (PDF, photo, sketch) into Plugged drawings of a Belgian electrical installation (AREI), via the Plugged connector.
+description: Work in Plugged on Belgian electrical plans (AREI): turn floor plans into schemas, run checks, or map an existing house circuit by circuit via the Plugged connector.
 ---
 
-# Plugged drawings
+# Plugged
 
-Plugged ({{URL}}) draws the documents of a Belgian household installation after the AREI. This skill works through the Plugged
-connector (MCP tools `plugged_guide`, `list_projects`, `create_project`, `list_symbols`, `draw_floor_plan`, `get_project`,
-`save_project`). If those tools are not available, tell the user to add the connector first: in Plugged, Account → AI-assistent shows
-the address and the steps.
+Plugged ({{URL}}) draws the documents of a Belgian household electrical installation after the AREI: the situatieschema (floor plan), the eendraadschema (single-line diagram) and the bedradingsschema. This skill uses the Plugged MCP connector. If the Plugged tools are not available, tell the user to add the connector first under Account → AI-assistent in Plugged.
 
-## Steps
+Call `plugged_guide` once at the start of a conversation and follow it.
 
-1. Call `plugged_guide` once and follow it.
-2. Read the plan the user gave. Find the scale from dimension lines, a scale bar or known sizes (doors 0.8-1 m). Work in metres,
-   x to the right and y down from the top left corner of the building, the same origin for every floor.
-3. Ask before you guess: which floors, unreadable dimensions, and how the user wants the circuits grouped if he has a preference.
-4. `create_project` (name: address or client) unless the user names an existing project (`list_projects`).
-5. `list_symbols` with where `plan` for the symbol keys.
-6. `draw_floor_plan`: rooms as rectangles with their names, doors, windows, passages, and the electrical points with their marks
-   (`A1`, `A2`, ... - a switch and the lamps it switches share one mark). Follow the AREI groupings of the guide: at most 8 socket
-   outlets per circuit, lighting on its own circuits (at least two in a home of more than two rooms), a circuit of its own for cooking
-   plate, oven, washing machine, dryer, dishwasher and charging station.
-7. Report what you drew, per floor and per circuit, and what you were unsure about. Give the link from the answer: when the user opens
-   the project, Plugged offers to make the eendraadschema from the marks, and *Controleer* checks it against the AREI.
+## From a floor plan (PDF, photo, sketch)
 
-Never invent measurements, addresses, EAN numbers or measurement results. Answer in the language of the user. Every save keeps the
-previous version in the history of the project.
+1. Find the scale from dimension lines, a scale bar or known sizes (interior door 0.8–0.9 m, front door ~1 m). Work in metres, x to the right and y down from the top-left corner of the building, using the same origin for every floor.
+2. Ask before guessing: which floors, unreadable dimensions, or how the user wants circuits grouped.
+3. Call `create_project` (name: address or client) unless the user names an existing project (`list_projects`).
+4. Call `list_symbols` (`where: "plan"`) for symbol keys.
+5. Call `draw_floor_plan` with rooms (rectangles with names), extra walls, doors, windows, passages, and electrical symbols with circuit marks (`A1`, `A2`, ...; a switch and the lamps it switches share one mark). Follow AREI groupings: at most 8 socket points per circuit (2.5 mm², 20 A), dedicated lighting circuits (1.5 mm², 16 A; at least two in homes with more than two rooms), and a dedicated circuit each for cooking plate, oven, washing machine, dryer, dishwasher and charging station.
+6. Call `make_one_wire` (with `preview: true` first, then apply) to generate the eendraadschema from the marks, then run `check_project`.
+7. Report what you drew per floor and per circuit, list what `check_project` still asks for, note any uncertainties, and include the project link.
+
+## An existing house, circuit by circuit
+
+1. Call `get_overview` to see progress, open jobs and `next_to_test`.
+2. Use `get_circuit` and `find_points` to match what the user saw lose power when a breaker was switched off. Ask when a point is ambiguous.
+3. Update the drawing with `move_point`, `split_point`, `add_point` and `remove_point`, then record the result with `record_test` (or `confirm_circuit` if the user confirms a circuit directly). Never set `confirmed_by` or mark a circuit tested unless the user explicitly says so.
+4. Keep circuit notes with `write_notes` (`certain`, `ask`, `fix`, `done`), update breakers, cables and board positions with `update_circuits` and `update_differential`, and run `check_project`. Only assign circuit letters (`circuit_letters`) or edit `title_block` when the user asks.
+
+## Rules
+
+- Never invent measurements, addresses, EAN numbers, cables or breakers.
+- Answer in the language of the user.
+- Every save keeps the previous version in the project history (`project_history`).

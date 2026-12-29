@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Account → AI-assistent: connecting the user's own AI assistant (Claude, ChatGPT, Claude Code, ...) to Plugged, so it can draw for him,
 // for instance a situatieschema from the floor plan of an architect. Plugged itself has no AI: the assistant works with its own account
-// and calls the MCP endpoint of Plugged (backend McpController) as this user. Here: the address to enter, the steps, the skill to
+// and calls the MCP endpoint of Plugged (server/src/ai/mcp.js) as this user. Here: the address to enter, the steps, the skill to
 // download, the connections that exist (ended with one click) and personal keys for an assistant that is set up with a fixed key.
 import {useCallback, useEffect, useState} from 'react'
 import {strToU8, zipSync} from 'fflate'

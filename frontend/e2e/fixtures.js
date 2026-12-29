@@ -3,7 +3,7 @@
 // Shared fixtures of the end-to-end tests:
 //  - `backend`  the REST API of the application: an in-memory fake (default) or the real server (E2E_REAL_BACKEND=1).
 //               Either way the browser is signed in: the fake says so, against the real application the tests sign in as the
-//               administrator (created on the first test of the run, with the address of plugged.admin.email of the test profile).
+//               administrator (created on the first test of the run, with the address of TEST_SETTINGS in mode.js).
 //  - `request`  (real application) API calls of the tests themselves, signed in as that administrator and with the CSRF token.
 //  - `dialogs`  answers the alert / confirm / prompt dialogs of the browser and remembers what was said.
 //  - `app`      small helpers to drive the editor (open it, switch tabs, save, click inside the drawing sheet).
@@ -29,8 +29,7 @@ export const fromMenu = async (page, id) => {
 }
 
 export {REAL, testInfo}
-// the standard symbols of the backend catalog (generated from StandardSymbols.java), the same ones the unit tests use
-// the catalog that ships with the application (made with Beheer → Symbolen), as the stored copies of a new installation
+// the catalog that ships with the application (server/src/symbols/standard-symbols.json, made with Beheer → Symbolen), as the stored copies of a new installation
 const standard = JSON.parse(readFileSync(fileURLToPath(new URL('../../server/src/symbols/standard-symbols.json', import.meta.url)), 'utf8')).map(
     (symbol) => ({...symbol, v: 13, builtin: true, modified: false}),
 )
@@ -62,7 +61,7 @@ export class FakeBackend {
     priceLists = new Map() // id → {id, name, mine, owner, groups, updated, version, document}
     symbolsDown = false // /api/symbols is not reachable
     gate = null // a promise the first symbol request waits for (to look at the loading state)
-    info = {...testInfo} // GET /api/info: what the "test" profile of the real application says
+    info = {...testInfo} // GET /api/info: what TEST_SETTINGS of the real server says
     disabledRules = [] // the rules of Controleer the user switched off
     theme = 'marine' // the colours of the interface (Account → Mijn account)
     professional = true // the professional features (Mijn account): offerte, factuur, klanten
@@ -169,7 +168,7 @@ export class FakeBackend {
         }
         if (path === '/api/public/symbols') return json(this.symbols.filter((s) => s.builtin))
         if (path === '/api/auth/status') return json({setupRequired: false, adminEmail: testInfo.contactEmail, user: {...FAKE_USER, professional: this.professional}})
-        // the professional features (backend business/BusinessController)
+        // the professional features (server/src/web/business-routes.js)
         if (path === '/api/account/professional') {
             if (m === 'PUT') this.professional = !!JSON.parse(req.postData()).professional
             return json({professional: this.professional})
