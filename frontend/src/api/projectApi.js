@@ -263,14 +263,14 @@ export const versionNumber = (etag) => {
     return etag == null || Number.isNaN(number) ? null : number
 }
 
-/** {donateUrl, contactEmail, desktop} of this installation (empty strings when not configured or not reachable; desktop: the program for one computer). */
+/** {donateUrl, contactEmail} of this installation (empty strings when not configured or not reachable). */
 export const fetchInfo = async () => {
     try {
         const response = await apiFetch('/api/info')
         const info = response.ok ? await response.json() : null
-        return {donateUrl: info?.donateUrl || '', contactEmail: info?.contactEmail || '', desktop: !!info?.desktop}
+        return {donateUrl: info?.donateUrl || '', contactEmail: info?.contactEmail || ''}
     } catch {
-        return {donateUrl: '', contactEmail: '', desktop: false}
+        return {donateUrl: '', contactEmail: ''}
     }
 }
 

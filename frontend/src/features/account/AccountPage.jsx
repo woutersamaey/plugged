@@ -49,7 +49,6 @@ export default function AccountPage({
     initialSection = 'account',
     disabledRules = [],
     onRulesChange = () => {},
-    desktop = false,
     priceListId = null,
     professional = !!currentUser.professional,
     onProfessionalChange = () => {},
@@ -177,7 +176,7 @@ export default function AccountPage({
             {section === 'prices' && professional && <PricingPanel initialId={priceListId} />}
             {section === 'customers' && professional && <CustomersPanel />}
             {section === 'invoices' && professional && <InvoicesPanel />}
-            {section === 'ai' && !currentUser.restricted && <AiPanel desktop={desktop} />}
+            {section === 'ai' && !currentUser.restricted && <AiPanel />}
             {admin && !OWN_SECTIONS.includes(section) && message.text && (
                 <p id="admin-message" className={'authmsg ' + (message.kind === 'ok' ? 'info' : 'error')} role="status">
                     {message.text}

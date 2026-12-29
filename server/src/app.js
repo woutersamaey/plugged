@@ -51,7 +51,7 @@ export const createApp = (settings, {now = Date.now, log = createLog(settings.lo
         await next()
         if (c.req.path.startsWith('/api/')) log.debug(c.req.method + ' ' + c.req.path + ' ' + c.res.status + ' in ' + Math.round(performance.now() - begin) + ' ms' + (c.get('user') ? ' (user ' + c.get('user').id + ')' : ''))
     })
-    app.get('/api/info', (c) => c.json({donateUrl: settings.donateUrl, contactEmail: settings.adminEmail, desktop: false}))
+    app.get('/api/info', (c) => c.json({donateUrl: settings.donateUrl, contactEmail: settings.adminEmail}))
     app.route('/api/auth', authRoutes(parts))
     app.route('/api/account', accountRoutes(parts))
     app.route('/api/groups', groupRoutes(parts))

@@ -1430,6 +1430,7 @@ export default {
             tagline: 'Dessiner, contrôler et partager des schémas électriques selon le RGIE, directement dans votre navigateur.',
             free: 'Logiciel gratuit et libre (AGPL-3.0), sans publicité.',
             source: 'Code source sur GitHub',
+            originalSource: 'Projet original (Jeroen Pleysier)',
             donateHint: 'Plugged est gratuit. Une petite contribution aide à poursuivre son développement.',
             visitorHint: 'Pour dessiner, il faut un compte : inscrivez-vous, et dès qu’un administrateur approuve votre compte, vous pouvez vous connecter.',
             visitorHintNoRegister: 'Pour dessiner, il faut un compte de cette installation.',
@@ -1447,11 +1448,10 @@ export default {
         },
         about: {
             title: 'À propos de Plugged',
-            desktopIntro: 'Plugged est un programme gratuit pour dessiner l’installation électrique d’une habitation selon le RGIE belge : le schéma unifilaire, le schéma de situation sur le plan et tout ce qui va avec, du contrôle des règles à la liste de matériel. Cette version tourne comme programme sur votre propre ordinateur : sans serveur et sans compte, vos projets restent sur cet ordinateur.',
             paragraphs: [
                 'Plugged est un programme gratuit pour dessiner l’installation électrique d’une habitation selon le RGIE belge : le schéma unifilaire, le plan de position et tout ce qui va avec, du contrôle des règles et de la liste de matériel jusqu’à un code QR à coller sur le tableau électrique. Il fonctionne dans votre navigateur ; vos projets sont sur le serveur de cette installation, vous les retrouvez donc sur n’importe quel ordinateur et pouvez les partager.',
                 'Le code QR sur le tableau mène au schéma de cette installation. Toute personne qui le scanne avec un smartphone (un électricien ou l’organisme de contrôle, par exemple) voit les feuilles et peut en faire un PDF, même sans compte Plugged. Le code renvoie au projet et non à un PDF figé : si vous modifiez le schéma et l’enregistrez, le même code imprimé montre la nouvelle version. Il suffit donc de l’imprimer une seule fois.',
-                'Réalisé par Jeroen Pleysier. Plugged est un logiciel libre sous la GNU Affero General Public License v3.0 : vous pouvez l’utiliser, le modifier et le diffuser, à condition que toute version modifiée reste disponible avec son code source sous la même licence. Le code source est sur **GitHub**.',
+                'Basé sur Plugged de Jeroen Pleysier (version modifiée). Plugged est un logiciel libre sous la GNU Affero General Public License v3.0 : vous pouvez l’utiliser, le modifier et le diffuser, à condition que toute version modifiée reste disponible avec son code source sous la même licence. Le code source de cette version et le projet original sont sur **GitHub**.',
             ],
             note: 'Plugged est un outil. Les contrôles sont indicatifs et ne remplacent ni le contrôle par un organisme agréé ni la consultation du RGIE.',
         },
@@ -1543,12 +1543,12 @@ export default {
                 },
                 {
                     id: 'offline',
-                    title: 'Sans connexion, comme app et comme programme',
+                    title: 'Sans connexion et comme app',
                     text: 'Plugged fonctionne aussi **sans internet** : si vous enregistrez sans connexion, votre travail reste sur votre appareil et part vers le serveur dès le retour de la connexion. La barre du haut affiche alors **Hors ligne** ou **En attente de connexion**.',
                     points: [
-                        'Votre navigateur propose d’**installer** Plugged comme app (sur l’ordinateur, une tablette ou un smartphone) ; une fois utilisée, elle s’ouvre aussi sans connexion.',
-                        'Si quelqu’un d’autre a enregistré le projet entre-temps, rien n’est écrasé : votre travail de l’appareil devient un nouveau projet.',
-                        'Vous travaillez seul ? Plugged existe aussi comme **programme** pour un ordinateur (Windows, macOS, Linux) : pas de serveur, pas de compte, vos données restent sur votre ordinateur.',
+                        'Votre navigateur propose d’**installer** Plugged comme app (sur ordinateur, tablette ou smartphone). Une fois utilisée, l’app s’ouvre aussi sans connexion (si vous êtes connecté), avec vos symboles et les projets déjà ouverts.',
+                        'Le travail non enregistré reste aussi gardé en brouillon sur cet appareil pendant que vous dessinez, afin qu’un onglet fermé ou une batterie vide ne le perde pas.',
+                        'Si quelqu’un d’autre a enregistré le projet entre-temps, Plugged réunit les deux modifications lorsque c’est possible ; en cas de conflit, rien n’est écrasé et votre travail devient un nouveau projet.',
                     ],
                 },
                 {
@@ -1670,10 +1670,6 @@ export default {
         },
         faq: {
             title: 'Questions fréquentes',
-            desktopQr: {
-                question: 'Où est le code QR pour le tableau ?',
-                answer: 'Il n’existe pas dans le programme pour un ordinateur. Qui scanne un code QR ouvre le schéma sur le serveur, et ce programme n’a pas de serveur joignable de l’extérieur : vos données restent sur votre ordinateur. Pour des codes QR sur vos tableaux, utilisez Plugged sur un serveur (voir le README sur GitHub).',
-            },
             questions: [
                 {
                     question: 'Mon travail est-il enregistré automatiquement ?',
@@ -1757,7 +1753,7 @@ export default {
             text: 'Plugged est gratuit et sans publicité. Si vous souhaitez soutenir son développement, vous pouvez faire une contribution volontaire via PayPal. Merci !',
             contribute: 'Vous pouvez aussi aider sur GitHub : signaler une erreur, proposer une idée ou contribuer au code.',
             donate: 'Faire un don via PayPal',
-            notConfigured: 'Pas encore configuré : voir plugged.donate.paypal-url',
+            notConfigured: 'Pas encore configuré : voir PLUGGED_PAYPAL_URL',
         },
     },
     categories: {
@@ -2605,7 +2601,6 @@ export default {
         here: 'Faire signer maintenant',
         link: 'Créer un lien de signature',
         newLink: 'Nouveau lien de signature',
-        desktop: 'Signer par un lien demande un serveur Plugged que le client atteint depuis internet, pas le programme sur cet ordinateur.',
         saveFirst: 'Enregistrez le projet pour créer un lien de signature.',
         mailLink: 'Envoyer le lien',
         withdraw: 'Retirer',
@@ -2751,10 +2746,6 @@ export default {
             deny: 'Refuser',
             allow: 'Autoriser',
         },
-    },
-    desktop: {
-        title: 'Plugged n’est pas connecté',
-        text: 'Plugged tourne comme programme sur cet ordinateur. Cliquez dans la fenêtre de Plugged sur « Ouvrir dans le navigateur », ou relancez Plugged : le navigateur se connecte alors tout seul.',
     },
     drafts: {
         restored: 'Votre travail non enregistré du {time} est rétabli.',

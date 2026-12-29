@@ -1,7 +1,7 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 import {fireEvent, render, waitFor} from '@testing-library/react'
-import Info, {ContactForm, EDUCATIONAL_IMAGE, FEATURE_IMAGES, imageUrl, mailtoUrl, ROLE_ICONS, ROLE_IMAGE, SECTIONS, SOURCE_URL} from '../../../features/info/InfoPage.jsx'
+import Info, {ContactForm, EDUCATIONAL_IMAGE, FEATURE_IMAGES, imageUrl, mailtoUrl, ORIGINAL_SOURCE_URL, ROLE_ICONS, ROLE_IMAGE, SECTIONS, SOURCE_URL} from '../../../features/info/InfoPage.jsx'
 import {ExportDialog, EXPORT_TYPES, importKind} from '../../../features/project/ExportDialog.jsx'
 import {setLanguage, t, translation} from '../../../i18n/translate.js'
 import {byId, getById} from '../../utils.jsx'
@@ -14,18 +14,6 @@ const fill = (name = 'Jan', message = 'Mooie tool!') => {
 }
 
 describe('Info page', () => {
-    test('the program for one computer has no QR code: only the FAQ says why', async () => {
-        api({donateUrl: '', contactEmail: '', desktop: true})
-        render(<Info />)
-        await waitFor(() => expect(getById('info-faq').textContent).toContain(t('info.faq.desktopQr.question')))
-        expect(byId('feature-qr')).toBeNull()
-        expect(getById('info-sneltoetsen').textContent).not.toContain('Alt+Q')
-        expect(getById('info-over').textContent).toContain(t('info.about.desktopIntro'))
-        // apart from that one question nothing mentions it
-        const withoutFaq = getById('info-page').textContent.replace(getById('info-faq').textContent, '')
-        expect(withoutFaq).not.toMatch(/QR/)
-        expect([...getById('info-faq').querySelectorAll('details')].filter((item) => /QR/.test(item.textContent))).toHaveLength(1)
-    })
     test('shows every section, each in the navigation', async () => {
         api({donateUrl: 'https://www.paypal.com/donate/?hosted_button_id=ABC', contactEmail: 'me@example.be'})
         render(<Info />)
@@ -96,6 +84,7 @@ describe('Info page', () => {
         render(<Info />)
         await waitFor(() => getById('contact-disabled'))
         expect(byId('donate-button')).toBeDisabled()
+        expect(byId('donate-button')).toHaveAttribute('title', expect.stringContaining('PLUGGED_PAYPAL_URL'))
         expect(byId('contact-form')).toBeNull()
     })
     test('an unreachable or failing /api/info leaves the defaults', async () => {
@@ -129,8 +118,16 @@ describe('Info page', () => {
             expect(byId(id).getAttribute('rel')).toContain('noopener')
             expect(byId(id)).toHaveTextContent(t('info.hero.source'))
         }
-        expect(SOURCE_URL).toBe('https://github.com/Jerry911/plugged')
-        // and About says where the source code is
+        for (const id of ['original-source-link', 'original-source-link-bottom']) {
+            expect(byId(id)).toHaveAttribute('href', ORIGINAL_SOURCE_URL)
+            expect(byId(id)).toHaveAttribute('target', '_blank')
+            expect(byId(id).getAttribute('rel')).toContain('noopener')
+            expect(byId(id)).toHaveTextContent(t('info.hero.originalSource'))
+        }
+        expect(SOURCE_URL).toBe('https://github.com/woutersamaey/plugged')
+        expect(ORIGINAL_SOURCE_URL).toBe('https://github.com/Jerry911/plugged')
+        // and About credits the original author and says where the source code is
+        expect(getById('info-over').textContent).toContain('Jeroen Pleysier')
         expect(getById('info-over').textContent).toContain('GitHub')
     })
     test('every feature has its text and points, and its screenshots where it has them', () => {
@@ -211,6 +208,7 @@ describe('Info page', () => {
         render(<Info />)
         await waitFor(() => expect(global.fetch).toHaveBeenCalled())
         expect(byId('donate-button')).toBeDisabled()
+        expect(byId('donate-button')).toHaveAttribute('title', expect.stringContaining('PLUGGED_PAYPAL_URL'))
         expect(byId('contact-form')).toBeNull()
     })
 })

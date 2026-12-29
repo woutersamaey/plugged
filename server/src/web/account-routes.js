@@ -18,7 +18,7 @@ export const authRoutes = ({accounts, throttle, settings}) => {
         return c.json(accounts.editorView(user))
     }
     return new Hono()
-        .get('/status', (c) => c.json({setupRequired: accounts.setupRequired(), adminEmail: settings.adminEmail, user: c.get('user') ? accounts.editorView(c.get('user')) : null, desktop: false}))
+        .get('/status', (c) => c.json({setupRequired: accounts.setupRequired(), adminEmail: settings.adminEmail, user: c.get('user') ? accounts.editorView(c.get('user')) : null}))
         .post('/setup', async (c) => {
             const {address} = c.get('visitor'),
                 body = jsonOf(c)

@@ -4,9 +4,10 @@ import {test} from 'node:test'
 import {start} from './helpers.js'
 
 test('the first start, registering, approving and signing in', async () => {
-    const {visitor, plugged} = start()
+    const {visitor, plugged} = start({PLUGGED_PAYPAL_URL: 'https://paypal.example/donate'})
     const admin = visitor()
-    assert.equal((await admin.get('/api/auth/status')).body.setupRequired, true)
+    assert.deepEqual((await admin.get('/api/info')).body, {donateUrl: 'https://paypal.example/donate', contactEmail: 'admin@example.be'})
+    assert.deepEqual((await admin.get('/api/auth/status')).body, {setupRequired: true, adminEmail: 'admin@example.be', user: null})
     assert.equal((await admin.post('/api/auth/setup', {name: 'An', surname: 'Beheer', password: 'geheim123', setupKey: 'fout'})).status, 403)
     const made = await admin.post('/api/auth/setup', {name: 'An', surname: 'Beheer', password: 'geheim123', setupKey: 'sleutel'})
     assert.equal(made.status, 200)
