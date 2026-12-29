@@ -560,7 +560,7 @@ function Editor({library, user, desktop = false, onLogout, onAccountDeleted}) {
         fetchProjectSummaries()
             .then((summaries) => {
                 const groups = summaries.find((summary) => summary.id === projectId)?.groups || [],
-                    owned = new Set((user.ownedGroups || []).map((group) => group.id))
+                    owned = new Set(user.ownedGroups)
                 if (current && groups.length && !groups.some((group) => owned.has(group.id))) setSharedWork(projectId)
             })
             .catch(() => {})

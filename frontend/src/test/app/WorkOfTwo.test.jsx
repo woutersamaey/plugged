@@ -447,7 +447,7 @@ describe('a project of somebody else', () => {
         expect(await drawInSharedProject({summary: {mine: false, canManage: false, groups}})).toBe(1)
     })
     test('looked at by the owner of the group (a teacher) or an administrator: only saved by hand', async () => {
-        expect(await drawInSharedProject({summary: {mine: false, canManage: false, groups}, user: {ownedGroups: groups}})).toBe(0)
+        expect(await drawInSharedProject({summary: {mine: false, canManage: false, groups}, user: {ownedGroups: [7]}})).toBe(0)
     })
     test('looked at by an administrator: only saved by hand', async () => {
         expect(await drawInSharedProject({summary: {mine: false, canManage: true, groups}, user: {admin: true}})).toBe(0)
