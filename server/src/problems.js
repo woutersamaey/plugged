@@ -3,7 +3,7 @@
 import {readFileSync} from 'node:fs'
 
 const MESSAGES = Object.fromEntries(['nl', 'fr', 'en'].map((language) => [language, JSON.parse(readFileSync(new URL('./messages/' + language + '.json', import.meta.url), 'utf8'))]))
-const TITLES = {400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 413: 'Content Too Large', 423: 'Locked', 428: 'Precondition Required', 429: 'Too Many Requests', 500: 'Internal Server Error'}
+const TITLES = {400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 410: 'Gone', 413: 'Content Too Large', 423: 'Locked', 428: 'Precondition Required', 429: 'Too Many Requests', 500: 'Internal Server Error'}
 
 /** A refused request: the status and the key of its message with the values in it. A value can be a message itself ({key, values}). */
 export class Problem extends Error {

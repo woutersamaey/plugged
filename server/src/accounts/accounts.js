@@ -122,7 +122,7 @@ export const createAccounts = ({db, settings, log, throttle, now = Date.now}) =>
             const admin = settings.adminEmail && findByEmail(settings.adminEmail)
             if (!admin?.admin) return
             db.run('update projects set owner_id = ? where owner_id is null', admin.id)
-            db.run('update symbols set owner_id = ? where owner_id is null and builtin = 0', admin.id)
+            db.run("update symbols set owner_id = ? where owner_id is null and builtin = 0 and key not like 'std:%' and key not like 'del:%'", admin.id)
         },
         async register(details) {
             if (setupRequired()) throw new Problem(409, 'auth.setupRequired')

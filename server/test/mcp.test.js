@@ -2,13 +2,11 @@
 // The MCP endpoint as an assistant uses it: the protocol in its two generations, and the tools on a small house.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import {TOOLS} from '../src/ai/tools/index.js'
 import {start} from './helpers.js'
 
-const VERSION = '2026-07-28',
-    CATALOG = JSON.parse(readFileSync(new URL('../../backend/src/main/resources/catalog/standard-symbols.json', import.meta.url), 'utf8')).map((symbol) => ({...symbol, builtin: true}))
+const VERSION = '2026-07-28'
 const node = (id, type, children = [], extra = {}) => ({id, type, label: '', info: '', ...extra, children})
 const HOUSE = {
     name: 'Woning',
@@ -32,7 +30,6 @@ const HOUSE = {
 }
 const assistant = async () => {
     const world = start()
-    world.plugged.symbols ??= {list: () => CATALOG}
     const user = await world.signedIn(),
         {key} = (await user.post('/api/ai/keys', {name: 'proef', days: 30})).body,
         {id} = (await user.post('/api/projects', HOUSE)).body
