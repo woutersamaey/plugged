@@ -5,8 +5,8 @@ import {configure} from '@testing-library/react'
 import standard from './fixtures/standardSymbols.js'
 import {setLibrary} from '../symbols/symbolLibrary.js'
 import {loadAllLanguages, setLanguage} from '../i18n/translate.js'
-// The symbols come from the backend. The tests use the standard symbols of the backend catalog (generated from StandardSymbols.java,
-// see StandardSymbolsJson in the backend tests) as the active library.
+// The symbols come from the server. The tests use the standard symbols of the server catalog (server/src/symbols/standard-symbols.json)
+// as the active library.
 setLibrary(standard)
 // all languages at hand, so a test can switch the language and check the texts at once
 await loadAllLanguages()

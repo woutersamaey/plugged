@@ -1,6 +1,6 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// The AI link (backend com.pleysje.plugged.ai): the address an AI assistant connects to, the connections and personal keys of the user, and
+// The AI link (server/src/web/ai-routes.js): the address an AI assistant connects to, the connections and personal keys of the user, and
 // the page where he agrees that an assistant works in Plugged as him (OAuth).
 import {apiFetch, JSON_HEADERS} from './http.js'
 

@@ -3,7 +3,7 @@
 // What the page of a QR code needs (/api/public, GET only): it works without signing in.
 import {apiFetch} from './http.js'
 
-/** The header that carries the secret of the QR code (the server: PublicController#KEY_HEADER). */
+/** The header that carries the secret of the QR code (checked by GET /api/public/schemas/:id in server/src/app.js). */
 const KEY_HEADER = 'X-Schema-Key'
 
 /**

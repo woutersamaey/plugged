@@ -4,14 +4,10 @@ All notable changes to Plugged are written here, newest first. The format follow
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/): the last number for fixes, the middle one for new features, the first one for big changes.
 
-The version itself is the `<version>` in `backend/pom.xml`. Note every change under *Unreleased* while you work; when you raise the version,
+The version itself is `version` in `server/package.json`. Note every change under *Unreleased* while you work; when you raise the version,
 rename *Unreleased* to that version with the date and start a new, empty *Unreleased* above it.
 
 ## [Unreleased]
-
-### Security
-
-- Spring Boot 4.2.1 (was 4.2.0), which brings Tomcat 11.0.30 (was 11.0.27) with the fix for CVE-2026-118028. Plugged does not use the part of Tomcat it is about (the RewriteValve), so existing installations were not exposed to it.
 
 ### Added
 
@@ -52,6 +48,7 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ### Changed
 
+- Server rewritten in Node.js (Node 26, Hono, `node:sqlite`), replacing Java / Spring Boot: one language across server and frontend, a smaller Docker image, and one SQLite database file (`PLUGGED_DATABASE`, `/data/plugged.db` in Docker) instead of H2. Existing H2 databases are not read by the new version. The standalone desktop program is no longer built. The MCP endpoint now speaks the stateless `2026-07-28` protocol (while keeping support for older clients) and exposes 36 tools covering floor plans, single-line diagrams, AREI checks, circuit test rounds, cables, notes and project management.
 - A first visit starts a short tour of six cards (how to begin, the two schemas, *Controleer*, saving and the PDF). The full tour, which draws along, starts from its first card or from *Info*.
 - An empty project shows no warnings on its tabs yet; *Controleer* still lists what is missing.
 - *Eendraadschema maken* puts new circuits with sockets, lighting, a washing machine, dryer, dishwasher or car charger behind a differentieel of 30 mA, at most eight behind each and a car charger alone. They hung behind the 300 mA only, so *Controleer* gave an error for each of them right away. A tick per circuit in the dialog changes it.

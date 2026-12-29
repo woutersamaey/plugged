@@ -1,6 +1,6 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// The price lists of the offertes (backend pricing/PriceListController): own ones and those shared with a group of the user.
+// The price lists of the offertes (server/src/web/price-list-routes.js): own ones and those shared with a group of the user.
 import {apiFetch, JSON_HEADERS} from './http.js'
 
 const problem = async (response) => (await response.json().catch(() => null))?.detail || ''

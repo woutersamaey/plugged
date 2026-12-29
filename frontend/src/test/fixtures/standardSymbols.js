@@ -5,7 +5,7 @@
 // The tests use them as the active symbol library (src/test/setup.js), so they always test the symbols that ship.
 import catalog from '../../../../server/src/symbols/standard-symbols.json'
 
-// what StandardSymbols.VERSION gives the stored copies; nothing in the frontend depends on its value
+// what VERSION in server/src/symbols/catalog.js gives the stored copies; nothing in the frontend depends on its value
 export const STANDARD_VERSION = 17
 
 export default catalog.map((symbol) => ({...symbol, v: STANDARD_VERSION, builtin: true, modified: false}))

@@ -1,89 +1,74 @@
 # End-to-end tests (Playwright)
 
-Tests that drive the application in a real browser, the way a user does: clicking in the lists, drawing with the mouse on the
-sheets, dragging symbols from the palette, downloading PDFs. They complement the Vitest unit tests in `src/test`.
+Browser tests that drive Plugged like a user: clicking in lists, drawing on sheets, dragging symbols, signing in, and downloading exports. They complement the Vitest unit tests in `src/test`.
 
 ## Running
 
+From `frontend/` (with dependencies installed in both `frontend/` and `server/`):
+
+```bash
+npm ci
+npm run e2e:install     # once: downloads Chromium for Playwright
+npm run e2e             # Vite dev server (port 5173) + in-memory fake API (parallel)
+npm run build && npm run e2e:all   # builds ../server/web, starts the real Node server (port 18080), runs all specs
+npm run e2e:ui          # interactive Playwright UI
+npx playwright test verify         # one spec (e2e/verify.spec.js)
+npx playwright show-report         # HTML report of the last run
 ```
-npm install
-npm run e2e:install     # once: downloads the Chromium that Playwright uses
-npm run e2e             # starts the Vite dev server itself and runs everything against an in-memory fake of the REST API
-npm run e2e:all         # starts the real Spring Boot jar (profile "test") and runs ALL specs against it, api.spec.js included
-npm run e2e:ui          # the same in Playwright's interactive UI
-npx playwright test verify            # only e2e/verify.spec.js
-npx playwright show-report            # the HTML report of the last run
-```
 
-### In the Maven build
+On a Linux build machine, Chromium also needs system libraries: run `npx playwright install-deps chromium` once (as root). HTML reports are written to `frontend/playwright-report`, and failure screenshots/traces to `frontend/test-results`.
 
-`mvn clean install` runs them last, against the packaged application:
+## Fake mode vs. real server
 
-| phase | what runs |
-| --- | --- |
-| `test` | backend tests (surefire) and the frontend unit tests (`npm test`) |
-| `package` | the jar, with the built frontend inside |
-| `pre-integration-test` | `npm run e2e:install` (downloads Chromium once; a no-op when it is already there) |
-| `integration-test` | `npm run e2e` with `E2E_REAL_BACKEND=1`: Playwright starts the jar on port 18080 with the `test` profile and runs every spec, plus `api.spec.js` |
-| `verify` / `install` | JaCoCo check, install |
+`frontend/e2e/mode.js` selects the mode:
 
-A failing end-to-end test fails the build, so a broken jar is not installed. Reports end up in `frontend/playwright-report`
-(and screenshots/traces of failures in `frontend/test-results`).
+- **Default (`npm run e2e`)**: Playwright starts `npm run dev -- --port 5173 --strictPort`. Requests to `/api/*` are answered by `FakeBackend` in `e2e/fixtures.js`, so every test starts clean and specs run in parallel.
+- **Real server (`npm run e2e:all` or `E2E_REAL_BACKEND=1 npm run e2e`)**: `mode.js` detects `e2e:all` from `npm_lifecycle_event` (so it works in any shell without inline environment variables). Playwright checks that `../server/web/index.html` exists (`npm run build`), then starts `node ../server/src/main.js` on port `18080` and waits for `GET /api/info`. Specs run sequentially (`workers: 1`) against the shared server.
 
-* `-DskipTests` skips backend, frontend and end-to-end tests; `-Dfrontend.e2e.skip=true` skips only the end-to-end tests;
-  `-Dfrontend.skip=true` skips everything of the frontend. `mvn test` stops before the end-to-end tests (there is no jar yet).
-* Another port: `-De2e.port=19090`.
-* On a Linux build server Chromium needs a few system libraries: run `npx playwright install-deps chromium` once (needs root).
+The real server receives `TEST_SETTINGS` from `e2e/mode.js`:
 
-### Against the real backend by hand
+- `PLUGGED_DATABASE=:memory:` (empty SQLite database per run)
+- `PLUGGED_PAYPAL_URL=https://www.paypal.com/donate/?hosted_button_id=E2ETEST`
+- `PLUGGED_ADMIN_EMAIL=e2e@example.be`
+- `PLUGGED_SETUP_KEY=e2e-setup-key`
+- `PLUGGED_IP_MAX_ATTEMPTS=100000`
+- `PLUGGED_LOG_LEVEL=OFF` (`DEBUG` when `E2E_LOG=1`)
 
-```
-cd ../backend && mvn -DskipTests package       # builds target/plugged-<version>.jar with the frontend inside
-cd ../frontend
-npm run e2e:all                                 # works the same in every shell
-```
-(`E2E_REAL_BACKEND=1 npm run e2e` does the same; PowerShell: `$env:E2E_REAL_BACKEND=1; npm run e2e`.)
+Tests read `testInfo` from `mode.js` so expectations match those settings. Optional environment variables:
 
-Playwright starts the jar itself on port 18080 (`E2E_PORT`, `E2E_JAR` and `E2E_JAVA` change the port, the jar and the java), with
-`--spring.profiles.active=test --spring.config.additional-location=optional:file:./e2e/`. That loads **`e2e/application-test.properties`**, which
-overrides the settings inside the jar: an in-memory H2 database and a fixed PayPal link and contact address for the Info page (the tests read
-the same file to know what to expect), and no console logging (`logging.threshold.console=OFF`, so the Playwright output only shows the
-tests; `E2E_LOG=1` shows the log of the application). Add settings there when a test needs the application configured in a certain way.
+- `E2E_PORT`: port for the real server (default `18080`, leaving a dev server on `8080` untouched).
+- `E2E_LOG=1`: pipe server stdout and set `PLUGGED_LOG_LEVEL=DEBUG`.
+- `E2E_REUSE_SERVER=1`: talk to a server already listening on `E2E_PORT` instead of starting one. **Dangerous**: tests delete all projects and restore the symbol catalog on that server.
 
-The tests delete all projects and restore the symbol catalog of the server they talk to, so they never use a server that is already running
-unless you set `E2E_REUSE_SERVER=1`.
+## Mode differences and authentication
 
-### Nothing is skipped (apart from `api.spec.js` and `auth.spec.js` in the fake mode)
-
-Every test runs in both modes. A backend that breaks on purpose (`backend.failSave`, `backend.symbolsDown`, `backend.gate`, `backend.info`) is
-simulated in the real mode by answering those requests of the page in the browser (`page.route`, see `RealBackend` in `fixtures.js`), while the
-requests of the tests themselves still reach the application. The one test that changes the standard of a symbol ("Maak standaard") puts the
-original back afterwards (`backend.resetStandard`), because the application keeps that choice in a hidden row until it stops.
-
-The editor needs a signed-in user. The fake answers `/api/auth/status` with a signed-in user (`FAKE_USER`). Against the real application the
-`request` fixture signs in as the administrator (`ADMIN`, the address of `plugged.admin.email` in `application-test.properties`; the first test
-of a run creates it, like the first start of a real installation), sends the CSRF token with every change, and the browser of each test gets the
-same session cookies.
+- Specs that require the real server (skipped in fake mode): `api.spec.js`, `auth.spec.js`, `history.spec.js`, `two-devices.spec.js`, `ai.spec.js`, and the service-worker test in `offline.spec.js`.
+- One multi-user display test in `layout.spec.js` runs only in fake mode.
+- `info-screenshots.spec.js` is not a test: it regenerates Info page WebP screenshots against the fake backend when run with `INFO_SCREENSHOTS=1 npx playwright test info-screenshots` (requires Python with Pillow).
+- Deliberate server failures (`backend.failSave`, `backend.symbolsDown`, `backend.gate`, `backend.info`) are intercepted in the browser with `page.route` (`RealBackend` in `fixtures.js`), while direct `request` calls still hit the server. `backend.resetStandard` restores any symbol changed with "Maak standaard".
+- In fake mode, `/api/auth/status` returns `FAKE_USER`. Against the real server, the `request` fixture creates `ADMIN` on first use (using `TEST_SETTINGS.PLUGGED_ADMIN_EMAIL` and `PLUGGED_SETUP_KEY`), signs in, sends the CSRF token on mutations, and copies the session cookies into each browser context.
 
 ## Files
 
-| file | covers |
+Helpers:
+
+- `mode.js`: fake vs. real mode selection, `TEST_SETTINGS`, `testInfo`.
+- `fixtures.js`: `FakeBackend`, `RealBackend`, dialog handling (`alert`/`confirm`/`prompt`), and `app` editor helpers.
+- `data.js`: starter project documents for tests.
+- `texts.js`: lookup helper `t()` backed by the frontend translation dictionaries.
+
+Specs:
+
+| File | Covers |
 | --- | --- |
-| `project.spec.js` | start, load, save, project numbers, old format migration, undo/redo, JSON import/export, backend failures |
-| `pages.spec.js` | add, rename, copy, move, delete of sheets (eendraadschema) and plattegronden (situatieschema) |
-| `footer.spec.js` | the kader and the Kaderinfo dialog |
-| `eendraad.spec.js` | palette, hierarchy rules, properties, ordering, rotating, inserting, drag and drop, folding, zoom |
-| `verify.spec.js` | "Controleer" panel, jumping to elements (including the centring below the sticky popup) |
-| `situatie.spec.js` | walls, rooms, typed lengths, doors, windows, symbols, text, selection, hiding, waterproof, zoom, snapping |
-| `components.spec.js` | the symbol editor, and a new component used in both schemas |
-| `import-export.spec.js` | PDF, printing, `.eds` import |
-| `info.spec.js` | the Info tab (FAQ, donate button, contact form that opens the mail program) and the Importeren / Exporteren buttons |
-| `tour.spec.js` | the guided tour, step by step, and its cards in small windows |
-| `i18n.spec.js` | switching between Dutch, French and English, the language of the browser, `Accept-Language` on the requests |
-| `api.spec.js` | contract of the REST API (real backend only) |
-| `auth.spec.js` | registering, approval by the administrator, signing in and out, 401 without a session, CSRF, groups and sharing a project (real backend only) |
+| `project.spec.js`, `start.spec.js`, `pages.spec.js`, `footer.spec.js` | project lifecycle, start card, sheets/floors, title block |
+| `eendraad.spec.js`, `eigenschappen.spec.js`, `verify.spec.js`, `rules.spec.js` | single-line diagram, properties column, AREI checks, rule toggles |
+| `situatie.spec.js`, `planview.spec.js`, `underlay.spec.js`, `generate.spec.js` | floor plan drawing, view filters, PDF/image underlay, generating single-line diagram |
+| `wiring.spec.js`, `components.spec.js`, `duo.spec.js` | wiring diagram, DIN boards, symbol editor, side-by-side view |
+| `work.spec.js`, `inspection.spec.js`, `materials.spec.js` | existing-house overview, mobile test round, cable table, inspection checklist, bill of materials |
+| `quote.spec.js`, `professional.spec.js` | price lists, offertes, signing links, clients, invoices, Peppol |
+| `import-export.spec.js`, `qr.spec.js`, `offline.spec.js` | PDF/print/SVG/PNG/`.eds`, QR codes, offline queue and service worker |
+| `info.spec.js`, `tour.spec.js`, `i18n.spec.js`, `theme.spec.js`, `layout.spec.js`, `tablet.spec.js` | Info page, guided tour, languages, themes, responsive layout, tablet touch |
+| `api.spec.js`, `auth.spec.js`, `history.spec.js`, `two-devices.spec.js`, `ai.spec.js` | real-server only: REST contract, accounts/groups, history/trash, multi-device sync/merge, OAuth + MCP |
 
-`mode.js` decides between the fake and the real backend and reads `application-test.properties`; `fixtures.js` has the fake and the real backend, the dialog handling (`alert`/`confirm`/`prompt`) and the helpers for the drawing sheets;
-`data.js` has the project documents the tests start from; `texts.js` gives the texts of the application (`t('app.saved')`).
-
-The tests find elements by id (`page.locator('#eds-delete')`, `app.paletteButton('stopcontact')`, `app.treeRowById('K1')`), not by their text; a text is only checked against the dictionary with `t()`. See "Test conventions" in the main README.
+Tests locate elements by stable `id` attributes and check copy against `t()`. See the Tests section in the root `README.md`.

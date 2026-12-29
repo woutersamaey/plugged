@@ -257,8 +257,8 @@ const Points = ({items, className}) =>
     ) : null
 
 /**
- * The server tells what this installation offers: a PayPal link (plugged.donate.paypal-url) and the address of the contact form
- * (plugged.admin.email). onTour starts the guided tour. `visitor`: somebody who is not signed in (the page is public, #info): instead of
+ * The server tells what this installation offers: a PayPal link (PLUGGED_PAYPAL_URL) and the address of the contact form
+ * (PLUGGED_ADMIN_EMAIL). onTour starts the guided tour. `visitor`: somebody who is not signed in (the page is public, #info): instead of
  * the tour the top offers signing in and, when `onRegister` is given, registering.
  */
 export default function InfoPage({onTour, visitor, onLogin, onRegister}) {
