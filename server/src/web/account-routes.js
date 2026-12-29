@@ -66,7 +66,7 @@ export const accountRoutes = ({accounts, settings, exportOf, removeAccount}) =>
         .get('/rules', (c) => c.json({disabled: c.get('user').disabledRules}))
         .put('/rules', (c) => {
             const {disabled} = jsonOf(c)
-            if (!Array.isArray(disabled) || disabled.length > 200 || !disabled.every((rule) => RULE.test(rule))) throw new Problem(400, 'account.invalidRules')
+            if (!Array.isArray(disabled) || disabled.length > 200 || !disabled.every((rule) => typeof rule === 'string' && RULE.test(rule))) throw new Problem(400, 'account.invalidRules')
             return c.json({disabled: accounts.setPreferences(c.get('user').id, {disabledRules: disabled}).disabledRules})
         })
         .get('/theme', (c) => c.json({theme: c.get('user').theme || THEMES[0]}))
@@ -79,7 +79,7 @@ export const accountRoutes = ({accounts, settings, exportOf, removeAccount}) =>
         .put('/professional', (c) => c.json({professional: accounts.setPreferences(c.get('user').id, {professional: jsonOf(c).professional === true}).professional}))
         .delete('/', async (c) => {
             await removeAccount(c.get('user'), jsonOf(c).password)
-            deleteCookie(c, SESSION_COOKIE, {path: '/', secure: settings.secureCookies})
+            deleteCookie(c, SESSION_COOKIE, {path: '/', secure: settings.secureCookies || c.get('visitor').secure})
             return c.body(null, 204)
         })
 

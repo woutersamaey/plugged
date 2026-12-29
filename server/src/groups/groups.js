@@ -3,11 +3,20 @@
 // administrator switches the educational mode.
 import {Problem} from '../problems.js'
 
+const compareIgnoreCase = (a, b) => {
+    const left = a.toLowerCase(),
+        right = b.toLowerCase()
+    return left < right ? -1 : left > right ? 1 : 0
+}
+
 export const createGroups = ({db, log, accounts, now = Date.now}) => {
-    const people = (table, id) => db.all(`select u.id, u.name, u.surname, u.email from ${table} t join users u on u.id = t.user_id where t.group_id = ? order by u.surname, u.name, u.id`, id),
+    const people = (table, id) =>
+            db
+                .all(`select u.id, u.name, u.surname, u.email from ${table} t join users u on u.id = t.user_id where t.group_id = ?`, id)
+                .sort((a, b) => compareIgnoreCase(a.name, b.name) || compareIgnoreCase(a.surname, b.surname) || a.id - b.id),
         view = (group) => {
             const owners = new Set(people('group_owners', group.id).map((user) => user.id))
-            return {id: group.id, name: group.name, educational: !!group.educational, members: people('group_members', group.id).map((user) => ({...user, owner: owners.has(user.id)}))}
+            return {id: group.id, name: group.name, created: group.created, members: people('group_members', group.id).map((user) => ({...user, owner: owners.has(user.id)})), educational: !!group.educational}
         },
         find = (id) => {
             const group = db.get('select * from groups where id = ?', id)
@@ -27,15 +36,17 @@ export const createGroups = ({db, log, accounts, now = Date.now}) => {
         /** The groups whose educational mode this user may switch, with their members. */
         manageableBy: (user) => (user.admin ? all() : db.all('select g.* from groups g join group_owners o on o.group_id = g.id where o.user_id = ? order by g.name', user.id)).map(view),
         create(name) {
-            nameTaken(name)
-            const id = Number(db.run('insert into groups (name, created) values (?, ?)', name, new Date(now()).toISOString()).lastInsertRowid)
+            const clean = name.trim()
+            nameTaken(clean)
+            const id = Number(db.run('insert into groups (name, created) values (?, ?)', clean, new Date(now()).toISOString()).lastInsertRowid)
             log.info('Group ' + id + ' created')
             return view(find(id))
         },
         rename(id, name) {
             find(id)
-            nameTaken(name, id)
-            db.run('update groups set name = ? where id = ?', name, id)
+            const clean = name.trim()
+            nameTaken(clean, id)
+            db.run('update groups set name = ? where id = ?', clean, id)
             return view(find(id))
         },
         /** Its projects and symbols stay with their owners; they are no longer shared with it. */
@@ -72,5 +83,14 @@ export const createGroups = ({db, log, accounts, now = Date.now}) => {
             db.run('update groups set educational = ? where id = ?', +educational, id)
             return view(find(id))
         },
+        /** The groups this user is a member of, for account export. */
+        ofUser: (userId) =>
+            db
+                .all(
+                    'select g.name, g.educational, exists (select 1 from group_owners o where o.group_id = g.id and o.user_id = ?) as owner from groups g join group_members m on m.group_id = g.id where m.user_id = ? order by g.name',
+                    userId,
+                    userId,
+                )
+                .map((row) => ({name: row.name, owner: !!row.owner, educational: !!row.educational})),
     }
 }

@@ -190,6 +190,18 @@ export const createProjects = ({db, settings, log, accounts, now = Date.now}) =>
             return db.get('select document from projects where id = ?', id).document
         },
         ownedBy: (userId) => db.all('select id, name, updated, document from projects where owner_id = ? and deleted_at is null order by id', userId),
+        /** All projects of a user (including those in the trash), with their shared group names, for account export. */
+        exportOwnedBy: (userId) =>
+            db.all('select id, name, updated, deleted_at, document from projects where owner_id = ? order by id', userId).map((project) => ({
+                number: project.id,
+                name: project.name,
+                updated: project.updated,
+                ...(project.deleted_at ? {inTrashSince: project.deleted_at} : {}),
+                sharedWith: groupsOfProject(project.id).map((group) => group.name),
+                document: JSON.parse(project.document),
+            })),
+        /** Removes all projects of a user (including those in the trash and their history), for account deletion. */
+        removeOwnedBy: (userId) => db.run('delete from projects where owner_id = ?', userId).changes,
     }
     return projects
 }

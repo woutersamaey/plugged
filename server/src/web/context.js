@@ -78,7 +78,7 @@ export const session = ({accounts, settings}) => async (c, next) => {
     if (!token) setCookie(c, CSRF_COOKIE, randomText(), {path: '/', secure, sameSite: 'Lax'})
     const user = accounts.userOfSession(getCookie(c, SESSION_COOKIE))
     c.set('user', user)
-    if (UNSAFE.has(c.req.method) && !sameSecret(token || null, c.req.header(CSRF_HEADER) || null)) throw new Problem(user || path.startsWith('/api/auth/') ? 403 : 401, 'auth.signInRequired')
+    if (UNSAFE.has(c.req.method) && !sameSecret(token || null, c.req.header(CSRF_HEADER) || null)) throw new Problem(user || path.startsWith('/api/auth/') || path.startsWith('/api/public/sign/') ? 403 : 401, 'auth.signInRequired')
     // a temporary password only allows to choose a new one
     if (user?.mustChangePassword && path.startsWith('/api/') && !path.startsWith('/api/auth/') && path !== '/api/info') throw new Problem(403, 'auth.passwordChangeRequired')
     await next()
@@ -100,8 +100,8 @@ export const answerProblem = (log) => (error, c) => {
     return c.body(JSON.stringify(problemBody(known, c.get('language') || 'en')), known.status, {'Content-Type': 'application/problem+json'})
 }
 /** A number in the address; anything else does not exist (404). */
-export const idOf = (c, name = 'id') => {
+export const idOf = (c, name = 'id', key = 'project.notFound') => {
     const text = c.req.param(name)
-    if (!/^\d{1,15}$/.test(text)) throw new Problem(404, 'project.notFound', text)
+    if (!/^\d{1,15}$/.test(text)) throw new Problem(404, key, text)
     return Number(text)
 }
