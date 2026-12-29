@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The settings of the server: environment variables (PLUGGED_*), each with its default. The README lists them all.
 
+import {readFileSync} from 'node:fs'
+
 const DEFAULT_CSP =
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
@@ -53,7 +55,7 @@ export const readSettings = (env = process.env) => {
         publicUrl: text('PLUGGED_PUBLIC_URL').trim().replace(/\/+$/, ''),
         /** Whether an assistant may say who it is with a document on the internet (OAuth Client ID Metadata Documents): the server has to reach it. */
         clientDocuments: text('PLUGGED_CLIENT_DOCUMENTS', String(text('PLUGGED_PUBLIC_URL').startsWith('https:'))) === 'true',
-        version: text('PLUGGED_VERSION', 'dev'),
+        version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
         logLevel: text('PLUGGED_LOG_LEVEL', 'INFO').toUpperCase(),
     }
 }

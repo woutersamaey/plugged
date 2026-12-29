@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {test as base, expect} from '@playwright/test'
-import {REAL, testInfo, testProperties} from './mode.js'
+import {REAL, TEST_SETTINGS, testInfo} from './mode.js'
 
 // the requests to the REST API: only paths that start with /api/ (not the source modules under /src/api/ the Vite dev server serves)
 const API_REQUEST = (url) => url.pathname.startsWith('/api/')
@@ -403,7 +403,7 @@ export const signInAsAdmin = async (context) => {
     const status = await (await context.get('/api/auth/status')).json()
     const headers = {'X-XSRF-TOKEN': await csrfOf(context)}
     const response = status.setupRequired
-        ? await context.post('/api/auth/setup', {data: {name: ADMIN.name, surname: ADMIN.surname, password: ADMIN.password, setupKey: testProperties['plugged.setup.key']}, headers})
+        ? await context.post('/api/auth/setup', {data: {name: ADMIN.name, surname: ADMIN.surname, password: ADMIN.password, setupKey: TEST_SETTINGS.PLUGGED_SETUP_KEY}, headers})
         : await context.post('/api/auth/login', {data: {email: ADMIN.email, password: ADMIN.password}, headers})
     expect(response.ok(), 'sign in as the administrator: ' + (await response.text())).toBeTruthy()
     return (await context.storageState()).cookies

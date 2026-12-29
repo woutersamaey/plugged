@@ -21,21 +21,13 @@ const serviceWorker = () => ({
     },
 })
 
-// The version of Plugged: the <version> of the project in backend/pom.xml (the only place it is written), built into the page as
-// __PLUGGED_VERSION__ (src/app/version.js). 'dev' when the pom cannot be read.
-const pluggedVersion = () => {
-    try {
-        const pom = readFileSync(new URL('../backend/pom.xml', import.meta.url), 'utf8')
-        // the first <version> after the project's own artifactId (the one before it is the version of the Spring Boot parent)
-        return pom.match(/<artifactId>plugged<\/artifactId>[\s\S]*?<version>([^<]+)<\/version>/)?.[1].trim() || 'dev'
-    } catch {
-        return 'dev'
-    }
-}
+// The version of Plugged: the `version` of server/package.json (the only place it is written), built into the page as __PLUGGED_VERSION__
+// (src/app/version.js).
+const pluggedVersion = () => JSON.parse(readFileSync(new URL('../server/package.json', import.meta.url), 'utf8')).version
 
 // Ports for `npm run dev` (environment variables, or in frontend/.env.local):
 //   DEV_PORT     port of the Vite dev server (default 5173)
-//   BACKEND_PORT port of the Spring Boot backend that /api is proxied to (default 8080)
+//   BACKEND_PORT port of the server that /api is proxied to (default 8080)
 const ports = (mode) => {
     const env = loadEnv(mode, process.cwd(), ['DEV_PORT', 'BACKEND_PORT'])
     return {dev: Number(env.DEV_PORT) || 5173, backend: Number(env.BACKEND_PORT) || 8080}
@@ -48,7 +40,7 @@ export default defineConfig(({mode}) => ({
     // the libraries that are imported only when they are used (an export, a PDF as plan): prepared when the dev server starts, so the first
     // use does not make it prepare them and reload the page
     optimizeDeps: {include: ['pdfjs-dist', 'jspdf', 'svg2pdf.js', 'fflate', 'qrcode', 'pako']},
-    build: {outDir: '../backend/src/main/resources/static', emptyOutDir: true},
+    build: {outDir: '../server/web', emptyOutDir: true},
     test: {
         include: ['src/**/*.test.{js,jsx}'], // the Playwright tests in /e2e are run by `npm run e2e`
         environment: 'jsdom', globals: true, testTimeout:20000, setupFiles: './src/test/setup.js', restoreMocks: true,
