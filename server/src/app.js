@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The server: the parts put together, and which address belongs to which. `createApp(settings)` answers {app, start, close, ...parts}; the tests use
+// it without a network.
+import {Hono} from 'hono'
+import {createAccounts} from './accounts/accounts.js'
+import {createThrottle} from './accounts/throttle.js'
+import {openDatabase} from './database.js'
+import {createGroups} from './groups/groups.js'
+import {createLog} from './log.js'
+import {Problem} from './problems.js'
+import {createPresence} from './projects/presence.js'
+import {createProjects} from './projects/projects.js'
+import {accountRoutes, adminRoutes, authRoutes, groupRoutes} from './web/account-routes.js'
+import {answerProblem, bodyLimit, idOf, securityHeaders, session} from './web/context.js'
+import {projectRoutes} from './web/project-routes.js'
+import {staticFiles} from './web/static.js'
+
+const DAY = 86_400_000
+
+export const createApp = (settings, {now = Date.now, log = createLog(settings.logLevel)} = {}) => {
+    const db = openDatabase(settings.database),
+        throttle = createThrottle(settings, now),
+        base = {db, settings, log, now},
+        accounts = createAccounts({...base, throttle}),
+        groups = createGroups({...base, accounts}),
+        projects = createProjects({...base, accounts}),
+        presence = createPresence(settings.presenceTimeout, now),
+        parts = {...base, throttle, accounts, groups, projects, presence}
+    const app = new Hono()
+    app.onError(answerProblem(log))
+    app.use(securityHeaders(settings), bodyLimit(settings), session(parts))
+    app.use(async (c, next) => {
+        const begin = performance.now()
+        await next()
+        if (c.req.path.startsWith('/api/')) log.debug(c.req.method + ' ' + c.req.path + ' ' + c.res.status + ' in ' + Math.round(performance.now() - begin) + ' ms' + (c.get('user') ? ' (user ' + c.get('user').id + ')' : ''))
+    })
+    app.get('/api/info', (c) => c.json({donateUrl: settings.donateUrl, contactEmail: settings.adminEmail, desktop: false}))
+    app.route('/api/auth', authRoutes(parts))
+    app.route('/api/groups', groupRoutes(parts))
+    app.route('/api/admin', adminRoutes(parts))
+    app.route('/api/projects', projectRoutes(parts))
+    // the page of a QR code, for everybody with its secret; never cached, so every scan shows the newest version
+    app.get('/api/public/schemas/:id', (c) => c.body(projects.publicDocument(idOf(c), c.req.header('x-schema-key')), 200, {'Content-Type': 'application/json'}))
+    app.all('/api/*', (c) => {
+        if (!c.get('user')) throw new Problem(401, 'auth.signInRequired')
+        throw new Problem(404, 'request.notFound')
+    })
+    app.use(staticFiles(settings.web))
+    app.notFound((c) => c.text('Not found', 404))
+
+    // what has to happen at the start and every day
+    const housekeeping = () => {
+        projects.purgeExpired()
+        accounts.removeExpiredSessions()
+    }
+    let timer
+    return {
+        app,
+        ...parts,
+        start() {
+            accounts.claimOwnerlessWork()
+            accounts.announceSetup()
+            housekeeping()
+            timer = setInterval(housekeeping, DAY)
+            timer.unref()
+        },
+        close() {
+            clearInterval(timer)
+            db.close()
+        },
+    }
+}
+export {accountRoutes}
