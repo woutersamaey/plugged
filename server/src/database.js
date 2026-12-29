@@ -153,7 +153,7 @@ const MIGRATIONS = [
     ) strict;
     create table ai_tokens (
         hash text primary key,
-        kind text not null check (kind in ('ACCESS', 'REFRESH', 'PERSONAL')),
+        kind text not null check (kind in ('ACCESS', 'REFRESH', 'SPENT', 'PERSONAL')),
         user_id integer not null references users(id) on delete cascade,
         grant_id text not null,
         client_id text,

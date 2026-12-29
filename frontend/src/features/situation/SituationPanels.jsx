@@ -9,7 +9,7 @@ import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {forwardRef} from 'react'
 import {toDomId} from '../../components/domId.js'
 import Icon from '../../components/Icon.jsx'
-import {SYMBOL_SCALE} from './SituationSheet.jsx'
+import {SYMBOL_SCALE} from '../../model/pageItems.js'
 
 /** One component as a button: symbol, name on the left, marking (e.g. A7) aligned right. */
 export const ComponentButton = ({project, node, name, mark, id, active, title, onClick}) => (

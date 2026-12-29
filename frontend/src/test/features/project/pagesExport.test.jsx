@@ -4,7 +4,7 @@
 import {render} from '@testing-library/react'
 import {strFromU8, unzipSync} from 'fflate'
 import {pagesZipName, pngSize, safeFileName, sheetFileNames, sheetsPngZip, sheetsSvgZip, sheetToSvg, standaloneSvg, zipFiles} from '../../../features/project/pagesExport.js'
-import {AllSheets} from '../../../features/project/pdfExport.jsx'
+import {AllSheets} from '../../../features/project/AllSheets.jsx'
 import {sheetPlan} from '../../../model/boardLayout.js'
 import {setLanguage, t} from '../../../i18n/translate.js'
 import {baseProject, node} from '../../utils.jsx'

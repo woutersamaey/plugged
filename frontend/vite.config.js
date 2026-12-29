@@ -27,20 +27,23 @@ const pluggedVersion = () => JSON.parse(readFileSync(new URL('../server/package.
 
 // Ports for `npm run dev` (environment variables, or in frontend/.env.local):
 //   DEV_PORT     port of the Vite dev server (default 5173)
-//   BACKEND_PORT port of the server that /api is proxied to (default 8080)
+//   BACKEND_PORT port of the server that /api and the addresses for AI assistants are proxied to (default 8080)
 const ports = (mode) => {
     const env = loadEnv(mode, process.cwd(), ['DEV_PORT', 'BACKEND_PORT'])
     return {dev: Number(env.DEV_PORT) || 5173, backend: Number(env.BACKEND_PORT) || 8080}
 }
 
-export default defineConfig(({mode}) => ({
-    plugins: [react(), serviceWorker()],
+// Two builds (npm run build): the pages into server/web, and with --ssr the drawing of the sheets for the server (sheetDrawing.jsx, one file that
+// needs no packages) into server/drawing.
+export default defineConfig(({mode, isSsrBuild}) => ({
+    plugins: [react(), ...(isSsrBuild ? [] : [serviceWorker()])],
     define: {__PLUGGED_VERSION__: JSON.stringify(pluggedVersion())},
-    server: {port: ports(mode).dev, proxy: {'/api': `http://localhost:${ports(mode).backend}`}},
+    server: {port: ports(mode).dev, proxy: Object.fromEntries(['/api', '/mcp', '/oauth/token', '/oauth/register', '/.well-known'].map((path) => [path, `http://localhost:${ports(mode).backend}`]))},
     // the libraries that are imported only when they are used (an export, a PDF as plan): prepared when the dev server starts, so the first
     // use does not make it prepare them and reload the page
     optimizeDeps: {include: ['pdfjs-dist', 'jspdf', 'svg2pdf.js', 'fflate', 'qrcode', 'pako']},
-    build: {outDir: '../server/web', emptyOutDir: true},
+    build: {outDir: isSsrBuild ? '../server/drawing' : '../server/web', emptyOutDir: true, copyPublicDir: !isSsrBuild, target: isSsrBuild ? 'node26' : undefined},
+    ssr: isSsrBuild ? {noExternal: true} : undefined,
     test: {
         include: ['src/**/*.test.{js,jsx}'], // the Playwright tests in /e2e are run by `npm run e2e`
         environment: 'jsdom', globals: true, testTimeout:20000, setupFiles: './src/test/setup.js', restoreMocks: true,

@@ -54,7 +54,7 @@ export const authRoutes = ({accounts, throttle, settings}) => {
             return c.json(accounts.editorView(user))
         })
         .post('/logout', (c) => {
-            accounts.endSession(deleteCookie(c, SESSION_COOKIE))
+            accounts.endSession(deleteCookie(c, SESSION_COOKIE, {path: '/', secure: settings.secureCookies || c.get('visitor').secure}))
             return c.body(null, 204)
         })
 }

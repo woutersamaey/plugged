@@ -6,5 +6,7 @@ import {circuitTools} from './circuits.js'
 import {planTools} from './plan.js'
 import {projectTools} from './projects.js'
 import {schemaTools} from './schema.js'
+import {viewTools} from './view.js'
+import {wiringTools} from './wiring.js'
 
-export const TOOLS = [...projectTools, ...circuitTools, ...schemaTools, ...planTools]
+export const TOOLS = [...projectTools, ...circuitTools, ...schemaTools, ...planTools, ...wiringTools, ...viewTools]

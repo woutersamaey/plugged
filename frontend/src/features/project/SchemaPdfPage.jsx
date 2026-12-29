@@ -8,7 +8,8 @@ import {fetchPublicSchema, fetchPublicSymbols} from '../../api/publicApi.js'
 import {setLibrary} from '../../symbols/symbolLibrary.js'
 import {normalizeProject} from '../../app/projectDocument.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
-import {AllSheets, makePdf} from './pdfExport.jsx'
+import {AllSheets} from './AllSheets.jsx'
+import {makePdf} from './pdfExport.jsx'
 
 export default function SchemaPdfPage({id, secret}) {
     const {t} = useTranslation()

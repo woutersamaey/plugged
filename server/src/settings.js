@@ -2,6 +2,7 @@
 // The settings of the server: environment variables (PLUGGED_*), each with its default. The README lists them all.
 
 import {readFileSync} from 'node:fs'
+import {LEVELS} from './log.js'
 
 const DEFAULT_CSP =
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -27,6 +28,11 @@ export const readSettings = (env = process.env) => {
             const value = Number(text(name, String(fallback)))
             if (!Number.isInteger(value) || value < 0) throw new Error(name + ' is not a number')
             return value
+        },
+        choice = (name, fallback, values) => {
+            const value = values.find((one) => one.toLowerCase() === text(name, fallback).trim().toLowerCase())
+            if (!value) throw new Error(`${name} is one of ${values.join(', ')}`)
+            return value
         }
     return {
         port: number('PORT', 8080),
@@ -41,7 +47,7 @@ export const readSettings = (env = process.env) => {
         sessionTimeout: duration(text('PLUGGED_SESSION_TIMEOUT', '8h')),
         secureCookies: text('PLUGGED_SECURE_COOKIES', 'false') === 'true',
         /** Trust the X-Forwarded-* headers of a proxy on an internal address. */
-        forwardHeaders: text('PLUGGED_FORWARD_HEADERS', 'native') !== 'none',
+        forwardHeaders: choice('PLUGGED_FORWARD_HEADERS', 'native', ['native', 'none']) === 'native',
         contentSecurityPolicy: text('PLUGGED_CSP', DEFAULT_CSP).trim(),
         maxFailedLogins: number('PLUGGED_MAX_FAILED_LOGINS', 5),
         lockout: duration(text('PLUGGED_LOCKOUT', '15m')),
@@ -54,8 +60,8 @@ export const readSettings = (env = process.env) => {
         presenceTimeout: duration(text('PLUGGED_PRESENCE_TIMEOUT', '90s')),
         publicUrl: text('PLUGGED_PUBLIC_URL').trim().replace(/\/+$/, ''),
         /** Whether an assistant may say who it is with a document on the internet (OAuth Client ID Metadata Documents): the server has to reach it. */
-        clientDocuments: text('PLUGGED_CLIENT_DOCUMENTS', String(text('PLUGGED_PUBLIC_URL').startsWith('https:'))) === 'true',
+        clientDocuments: text('PLUGGED_CLIENT_DOCUMENTS', String(text('PLUGGED_PUBLIC_URL').trim().startsWith('https:'))) === 'true',
         version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
-        logLevel: text('PLUGGED_LOG_LEVEL', 'INFO').toUpperCase(),
+        logLevel: choice('PLUGGED_LOG_LEVEL', 'INFO', LEVELS),
     }
 }

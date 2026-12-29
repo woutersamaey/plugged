@@ -1,7 +1,8 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 import {render} from '@testing-library/react'
-import {AllSheets, makePdf, pdfFileName} from '../../../features/project/pdfExport.jsx'
+import {AllSheets} from '../../../features/project/AllSheets.jsx'
+import {makePdf, pdfFileName} from '../../../features/project/pdfExport.jsx'
 import {PDF_FONT} from '../../../features/project/pdfFonts.js'
 import {defaultTree} from '../../../model/boardLayout.js'
 import {t} from '../../../i18n/translate.js'

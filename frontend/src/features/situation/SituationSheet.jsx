@@ -15,10 +15,10 @@ import {isCurved, nearestOnWall, wallLength, wallMiddle, wallPath} from '../../m
 import {centredTextBox, MIN_LABEL_FONT_SIZE, placeLabels, symbolExtent} from '../../model/labelPlacement.js'
 import {unionBounds} from '../../symbols/shapeHit.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
-import {endResolver, pinPosition, symbolPins} from '../../model/wiring.js'
+import {endResolver} from '../../model/wiring.js'
 import {BoxesLayer, WiresLayer} from '../wiring/WiringLayers.jsx'
 import {BoardsLayer} from '../wiring/BoardLayer.jsx'
-import {behindBands, boardEndPoint, boardItemPins, boardsById, isBoardKind, withBoardBoxes} from '../../model/dinBoard.js'
+import {behindBands, boardEndPoint, isBoardKind} from '../../model/dinBoard.js'
 import {linkPath, linksOf} from '../../model/symbolLinks.js'
 import {colourOfKind, kindOfType, showsColours} from '../../model/planKinds.js'
 import {
@@ -28,10 +28,10 @@ import {
     PLAN_DEFAULT_SIZE,
     PLAN_FACTOR,
     PLAN_STROKE_WIDTH,
-    PLAN_SYMBOL_SCALE_DEFAULT,
     PLAN_WALL_WIDTH as WALL_WIDTH,
     PLAN_WEIGHT,
 } from '../../model/planItems.js'
+import {pagePins, shownItems, showsLengths, showsLinks, sizeOfItem} from '../../model/pageItems.js'
 import {planForPaper} from '../../model/planPaper.js'
 import {sheetLegendFor} from '../../model/legend.js'
 import {PlanLegend} from '../project/LegendSheet.jsx'
@@ -54,50 +54,6 @@ export const FOCUS_COLOUR = '#c2185b'
 const MARK_PAPER = 0.2
 
 const LENGTH_FONT_SIZE = 2.4
-
-/** Are the lengths of walls (and wires) written? On a plan unless switched off, on a page of the bedradingsschema only when switched on. */
-export const showsLengths = (page) => (page.wires ? page.dims === true : page.dims !== false)
-// the connections between symbols (Verbinden) are shown unless the sheet hides them (the button Verbindingen); printing and the PDF follow it
-export const showsLinks = (page) => !page.wires && page.hideLinks !== true
-
-/**
- * The symbols of a plan are drawn bigger than their own size by the symbol size of the page (the slider "Symbolen" under the plan): they do not
- * follow the scale of the drawing, they have to be easy to see and to pick. A page without its own size has the default. A page of the
- * bedradingsschema (with wires) draws its symbols at their own size: there they connect to wires.
- */
-export const SYMBOL_SCALE = {min: 0.5, max: 4, step: 0.1, default: PLAN_SYMBOL_SCALE_DEFAULT}
-export const symbolScaleOf = (page) => (page.wires ? 1 : Number(page.symScale) || SYMBOL_SCALE.default)
-/** The items of a page as they are drawn: the symbols at their size times the symbol size of the page. */
-export const shownItems = (page) => {
-    const factor = symbolScaleOf(page)
-    // the distribution boards of the bedradingsschema: their devices and rails get their box on the sheet (model/dinBoard.js)
-    if (page.wires) return withBoardBoxes(page.items)
-    return factor === 1
-        ? page.items
-        : page.items.map((item) => (item.kind === 'sym' ? {...item, s: Math.round((item.s || DEFAULT_ITEM_SIZE.sym) * factor * 100) / 100} : item))
-}
-
-/** The size of an item on the sheet (mm). */
-export const sizeOfItem = (item) => item.s || item.w || DEFAULT_ITEM_SIZE[item.kind]
-
-/**
- * The connection points of the symbols of a page on the sheet: pinsOf(item) = [{x, y}] (see model/wiring.js). `items` = the items of the page:
- * the devices and rails of a distribution board find their board there (model/dinBoard.js).
- */
-export const pagePins = (project, nodes = placeableNodes(project), items = []) => {
-    const cache = new Map(),
-        boards = boardsById(items)
-    return (item) => {
-        if (isBoardKind(item)) return boardItemPins(item, boards)
-        const key = `${item.id}:${item.x},${item.y},${item.r},${item.s},${item.type}`
-        if (!cache.has(key))
-            cache.set(
-                key,
-                symbolPins(itemTypeOf(project, item, nodes)).map((pin) => pinPosition(item, pin, sizeOfItem(item))),
-            )
-        return cache.get(key)
-    }
-}
 
 /** Where the length of a segment is written: {x, y, angle, text}, or null for a segment too short to label. */
 const lengthLabelOf = (from, to, scale, offset = 3) => {

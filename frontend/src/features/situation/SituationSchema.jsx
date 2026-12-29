@@ -10,7 +10,7 @@ import ZoomPane from '../../components/ZoomPane.jsx'
 import ZoomControls from '../../components/ZoomControls.jsx'
 import {circuitMarks, hiddenNodes, nodeName, placeableNodes, setNodeProperties, unplacedNodes} from '../../model/project.js'
 import {newId} from '../../model/tree.js'
-import {connect, linksOf, linksWithout, markGroup, sameMarkLinks} from '../../model/symbolLinks.js'
+import {connect, linksOf, markGroup, sameMarkLinks} from '../../model/symbolLinks.js'
 import {pageNumbering} from '../../model/boardLayout.js'
 import {
     directionTo,
@@ -27,7 +27,6 @@ import {
     unionBox,
     wallBox,
 } from '../../model/geometry.js'
-import {rescaledPage} from '../../model/pageScale.js'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {DEFAULT_ITEM_SIZE, SituationSheet} from './SituationSheet.jsx'
 import TemplateDialog from './TemplateDialog.jsx'
@@ -42,7 +41,7 @@ import {useFillHeight, useNarrowScreen} from '../../hooks/useFillHeight.js'
 import {useSelectionReport} from '../../hooks/useSelectionReport.js'
 import {usePhoneView} from './usePhoneView.js'
 import {ComponentPalette, matchesSearch, UnplacedPanel} from './SituationPanels.jsx'
-import {pagePins, shownItems, showsLengths, showsLinks, symbolScaleOf} from './SituationSheet.jsx'
+import {newWire, pagePins, shownItems, showsLengths, showsLinks, symbolScaleOf, withoutElements, withPlanCopied} from '../../model/pageItems.js'
 import PlanViewBar from './PlanViewBar.jsx'
 import {itemsOfKinds, itemTypeOf} from '../../model/planItems.js'
 import {currentView, isInFocus, planPoints, WHOLE_PLAN} from '../../model/planView.js'
@@ -51,7 +50,6 @@ import {
     boxBox,
     boxHitsBox,
     DEFAULT_PEN,
-    detachFrom,
     endResolver,
     inWiring,
     lengthOf,
@@ -63,7 +61,7 @@ import {
     wireHitsBox,
     wirePoints,
 } from '../../model/wiring.js'
-import {CopyPlanDialog, copyPlan, LineStyleFields} from '../wiring/WiringPanels.jsx'
+import {CopyPlanDialog, LineStyleFields} from '../wiring/WiringPanels.jsx'
 import Icon from '../../components/Icon.jsx'
 import GenerateOneWireDialog, {counted, planSummary} from './GenerateOneWireDialog.jsx'
 import {CONTROL_TYPES, LIGHT_TYPES, generateOneWire, isCircuitElement, planOneWire} from '../../model/generateOneWire.js'
@@ -454,26 +452,7 @@ export default function SituationSchema({
     }
     const selectedIds = new Set(selection.map((entry) => entry.id))
     const listOf = (kind) => ({wall: walls, item: items, wire: wires, box: boxes, link: links})[kind]
-    // the page without the elements with these ids: wires on deleted symbols keep their end where it was
-    const withoutIds = (given) => {
-        // a board goes with its devices and rails
-        const ids = new Set([...given, ...contentsOf(items, given)])
-        const deletedItems = new Set(items.filter((item) => ids.has(item.id)).map((item) => item.id))
-        return {
-            walls: walls.filter((wall) => !ids.has(wall.id)),
-            items: items.filter((item) => !ids.has(item.id)),
-            ...(wiring
-                ? {
-                      wires: detachFrom(
-                          wires.filter((wire) => !ids.has(wire.id)),
-                          deletedItems,
-                          resolve,
-                      ),
-                      boxes: boxes.filter((box) => !ids.has(box.id)),
-                  }
-                : {links: linksWithout(links, ids)}),
-        }
-    }
+    const withoutIds = (ids) => withoutElements({...page, walls, items, links}, ids, resolve)
     const deleteOne = (kind, id) => updatePage(withoutIds(new Set([id])))
     const deleteSelection = () => {
         if (!selection.length) return
@@ -984,12 +963,7 @@ export default function SituationSchema({
             end = resolve(b)
         setWireDraft(null)
         if (!start || !end || (samePoint(start, end) && !points.length)) return
-        // a wire from (or to) a rail takes the colour and thickness of its bar: it continues it
-        // the colour (and on a rail the thickness) of the conductor it is on: from a rail first, else from a terminal L, N, ...
-        const fromRail = railWireStyle(items, a) || railWireStyle(items, b) || terminalWireStyle(items, a) || terminalWireStyle(items, b) || {},
-            // from the top of a device to the bottom of one in the same row: straight, behind the DIN rail
-            ortho = pen.ortho && !(!points.length && crossesRow(items, a, b))
-        updatePage({wires: [...wires, {id: newId(), a, b, points, style: pen.style, color: pen.color, w: pen.w, ortho, ...fromRail}]})
+        updatePage({wires: [...wires, newWire(items, {id: newId(), a, b, points}, pen)]})
     }
     // ends the wire being drawn at its last bend (right click, Enter); a wire without bends is dropped
     const endWireAtLastPoint = () => {
@@ -1793,16 +1767,7 @@ export default function SituationSchema({
         plansToCopy = project.sit.some((sitPage) => sitPage.walls.length || sitPage.items.length)
     // Plattegrond overnemen: the walls, doors, windows, texts (and symbols) of a situatieschema page are added to this page
     const insertPlan = (sitPageIndex, withSymbols) => {
-        const source = project.sit[sitPageIndex],
-            sourceScale = pageScaleOf(project, source)
-        let copied = copyPlan(project, source, withSymbols)
-        // the plan of a page at another scale: an empty page takes over its scale, else the plan is redrawn at the scale of this page
-        if (sourceScale !== scale && !pageEmpty) copied = rescaledPage(copied, sourceScale / scale)
-        updatePage({
-            walls: [...walls, ...copied.walls],
-            items: [...items, ...copied.items],
-            ...(sourceScale !== scale && pageEmpty ? {schaal: '1:' + sourceScale} : {}),
-        })
+        updatePage(withPlanCopied(project, page, project.sit[sitPageIndex], withSymbols))
         setCopyPlanOpen(false)
         setSelection([])
         setTool('select')

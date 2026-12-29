@@ -123,16 +123,27 @@ export const createAssistants = ({db, settings, log, accounts, now = Date.now, f
             log.info('User ' + granted.userId + ' connected an AI assistant')
             return db.transaction(() => issue(granted.userId, randomText(16), assistant))
         },
-        /** New keys for a refresh key; the old ones of this connection stop. */
+        /**
+         * New keys for a refresh key; the old ones of this connection stop. A refresh key works once: when a used one comes back later, somebody has a
+         * copy of it, and the connection ends. (Within a minute it is the assistant itself, asking twice at the same time: only refused.)
+         */
         refresh(key, id) {
-            const token = db.get("select * from ai_tokens where hash = ? and kind = 'REFRESH'", sha256(key || ''))
+            const token = db.get("select * from ai_tokens where hash = ? and kind in ('REFRESH', 'SPENT')", sha256(key || ''))
             if (!token || (id && id !== token.client_id)) throw new OAuthError('invalid_grant', 'not a refresh token of this client')
+            if (token.kind === 'SPENT') {
+                if (Date.parse(token.created) < now() - MINUTE) {
+                    endGrant(token.grant_id)
+                    log.warn('A used refresh key of user ' + token.user_id + ' came back: that connection has ended')
+                }
+                throw new OAuthError('invalid_grant', 'this refresh token was used already')
+            }
             if (Date.parse(token.expires) < now() || !isActive(token.user_id)) {
                 endGrant(token.grant_id)
                 throw new OAuthError('invalid_grant', 'the connection has ended')
             }
             return db.transaction(() => {
-                endGrant(token.grant_id)
+                db.run("delete from ai_tokens where grant_id = ? and kind <> 'SPENT'", token.grant_id)
+                addToken(key, 'SPENT', token.user_id, token.grant_id, {id: token.client_id, name: token.name}, REFRESH_LIFETIME)
                 return issue(token.user_id, token.grant_id, client(token.client_id) || {id: token.client_id, name: token.name})
             })
         },
@@ -146,13 +157,13 @@ export const createAssistants = ({db, settings, log, accounts, now = Date.now, f
         /** The connections and personal keys of the user, newest first. */
         connections: (userId) =>
             db
-                .all("select t.*, (select max(last_used) from ai_tokens u where u.grant_id = t.grant_id) as used from ai_tokens t where t.user_id = ? and t.kind <> 'ACCESS' and t.expires > ? order by t.created desc", userId, iso())
+                .all("select t.*, (select max(last_used) from ai_tokens u where u.grant_id = t.grant_id) as used from ai_tokens t where t.user_id = ? and t.kind in ('REFRESH', 'PERSONAL') and t.expires > ? order by t.created desc", userId, iso())
                 .map((token) => ({id: token.grant_id, kind: token.kind === 'PERSONAL' ? 'personal' : 'oauth', name: token.name, created: token.created, lastUsed: token.used, expires: token.expires})),
         /** Ends a connection or key of the user; false when it is not his. */
         end: (userId, grant) => db.run('delete from ai_tokens where grant_id = ? and user_id = ?', grant, userId).changes > 0,
         /** The user of an access or personal key, or null; notes when it was last used (by the minute). */
         userOf(key) {
-            const token = key && db.get("select * from ai_tokens where hash = ? and kind <> 'REFRESH'", sha256(key))
+            const token = key && db.get("select * from ai_tokens where hash = ? and kind in ('ACCESS', 'PERSONAL')", sha256(key))
             if (!token || Date.parse(token.expires) < now()) return null
             const user = accounts.findOrNull(token.user_id)
             if (!user?.approved) return null

@@ -27,7 +27,6 @@
     "shape.invalidText": "text: the text is missing or too long",
     "shape.invalidFontSize": "text: invalid font size",
     "auth.setupDone": "There already is an administrator",
-    "auth.desktopOnly": "Plugged runs here as a program on this computer: there are no other accounts",
     "auth.adminEmailMissing": "No (valid) email address is configured for the administrator (PLUGGED_ADMIN_EMAIL)",
     "auth.setupRequired": "The administrator has not been created yet",
     "auth.nameRequired": "Enter your first name",
@@ -106,5 +105,7 @@
     "auth.adminOnly": "For administrators only",
     "request.invalidJson": "This is not valid JSON",
     "request.notFound": "This does not exist",
-    "request.failed": "Something went wrong on the server"
+    "request.failed": "Something went wrong on the server",
+    "request.tooLarge": "This is too large to save (at most {0} MB)",
+    "ai.notAllowed": "This account is in educational mode: the teacher does not allow an AI assistant"
 }

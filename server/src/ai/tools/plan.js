@@ -4,14 +4,18 @@
 // sheet (x to the right, y down), as get_plan gives them.
 import {defaultTree} from '../../../../frontend/src/model/boardLayout.js'
 import {withoutFeeds} from '../../../../frontend/src/model/boardFeeds.js'
-import {pageScaleOf, scaleNumberOf} from '../../../../frontend/src/model/geometry.js'
+import {pageScaleOf, rectangleWalls, scaleNumberOf} from '../../../../frontend/src/model/geometry.js'
 import {billOfMaterials} from '../../../../frontend/src/model/materials.js'
 import {PAGE_SCALES, rescaledPage} from '../../../../frontend/src/model/pageScale.js'
-import {bestScaleForTemplate, fitsAt, PLAN_TEMPLATES, roomWalls, TEMPLATE_AREA, templatePages, TEXT_WIDTH_FACTOR} from '../../../../frontend/src/model/planTemplates.js'
+import {bestScaleForTemplate, fitsAt, PLAN_TEMPLATES, roomLabel, roomWalls, TEMPLATE_AREA, templatePages, TEXT_WIDTH_FACTOR} from '../../../../frontend/src/model/planTemplates.js'
 import {circuitMarks, hiddenNodes, nodeName, placeableNodes, unplacedNodes} from '../../../../frontend/src/model/project.js'
+import {REQUIRED_FOOTER_FIELDS} from '../../../../frontend/src/model/rules.js'
 import {formatArea, itemRooms, roomArea, roomAt, roomFaces} from '../../../../frontend/src/model/rooms.js'
-import {connect, linksWithout} from '../../../../frontend/src/model/symbolLinks.js'
+import {SYMBOL_SCALE, withoutElements} from '../../../../frontend/src/model/pageItems.js'
+import {rotatedDrawing} from '../../../../frontend/src/model/rotateDrawing.js'
+import {connect, linksOf, markGroup, sameMarkLinks} from '../../../../frontend/src/model/symbolLinks.js'
 import {newId, withNewIds} from '../../../../frontend/src/model/tree.js'
+import {calibratedUnderlay, fittedUnderlay, imageBytes, MAX_IMAGE_BYTES, MAX_PROJECT_IMAGE_BYTES, movedUnderlay, projectImageBytes} from '../../../../frontend/src/model/underlay.js'
 import {emptyWiringPage} from '../../../../frontend/src/model/wiring.js'
 import {allTypes, symbolName, typeOf} from '../../../../frontend/src/symbols/symbolLibrary.js'
 import {Refused} from '../work.js'
@@ -100,6 +104,25 @@ const freeSpot = (items, wanted) => {
         }
     return wanted
 }
+const backgroundView = ({x, y, w, h, opacity, print, name}, scale) => ({...filled({name}), x: metres(x, scale), y: metres(y, scale), width: metres(w, scale), height: metres(h, scale), opacity, printed: print !== false})
+/** A picture given as base64 (or as a data URL): {src, width, height}; only what the editor can show and store. */
+export const pictureOf = (given) => {
+    const bytes = Buffer.from(text(given).replace(/^data:[^,]*,/, ''), 'base64')
+    let type, width, height
+    if (bytes.length > 24 && bytes.readUInt32BE(0) === 0x89504e47) [type, width, height] = ['png', bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
+    else if (bytes.length > 4 && bytes.readUInt16BE(0) === 0xffd8) {
+        // the size of a JPEG stands in its frame header (SOF); the segments before it are skipped by their length
+        for (let at = 2; at + 9 < bytes.length && bytes[at] === 0xff; at += 2 + bytes.readUInt16BE(at + 2))
+            if (bytes[at + 1] >= 0xc0 && bytes[at + 1] <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(bytes[at + 1])) {
+                ;[type, height, width] = ['jpeg', bytes.readUInt16BE(at + 5), bytes.readUInt16BE(at + 7)]
+                break
+            }
+    }
+    if (!width || !height) throw new Refused('picture: a JPEG or PNG in base64 (make a picture of a PDF page first)')
+    const src = `data:image/${type};base64,${bytes.toString('base64')}`
+    if (imageBytes(src) > MAX_IMAGE_BYTES) throw new Refused(`picture: at most ${MAX_IMAGE_BYTES / 1024} kB; make it smaller (2400 pixels wide is plenty)`)
+    return {src, width, height}
+}
 const LISTS = {one_wire: 'een', plan: 'sit', wiring: 'wire'}
 
 export const planTools = [
@@ -130,6 +153,7 @@ export const planTools = [
                 page: sheet.name,
                 page_id: sheet.id,
                 scale: '1:' + scale,
+                ...(sheet.underlay ? {background: backgroundView(sheet.underlay, scale)} : {}),
                 rooms: faces.map((face) => ({names: sheet.items.filter((item) => item.kind === 'text' && roomAt(faces, {x: item.x + (item.txt.length * item.s * TEXT_WIDTH_FACTOR) / 2, y: item.y - item.s / 3}) === face).map((item) => item.txt), area: formatArea(roomArea(face, scale))})).filter((room) => room.names.length),
                 names: sheet.items.filter((item) => item.kind === 'text').map((item) => ({id: item.id, text: item.txt, ...place(item)})),
                 symbols: sheet.items
@@ -207,7 +231,7 @@ export const planTools = [
         name: 'edit_plan',
         title: 'Change a floor of the situatieschema',
         description:
-            "Changes what is on a sheet of the situatieschema, one or many things in one go (all or none). Places are in metres on the sheet, as get_plan gives them. op: place {element: id of the eendraadschema, or type (a loose symbol, with mark)} with x and y, or room (somewhere free near the name of that room); update {id, and what changes: x, y, rotation, mark, size, width, flip, mirror, text}; delete {ids}; wall {x1, y1, x2, y2, bend}; door / window {x, y, rotation, width, flip, mirror}; text {text, x, y, size, area}; connect {a, b} (a line between two symbols); hide / show {element}: it does not have to be on a plan. A symbol of the plan is something else than its element: deleting it leaves the element in the eendraadschema.",
+            "Changes what is on a sheet of the situatieschema, one or many things in one go (all or none). Places are in metres on the sheet, as get_plan gives them. op: place {element: id of the eendraadschema, or type (a loose symbol, with mark)} with x and y, or room (somewhere free near the name of that room); update {id, and what changes: x, y, rotation, mark, size, width, flip, mirror, text}; delete {ids}; room {x, y (its top left corner), width, height, text (its name)}; wall {x1, y1, x2, y2, bend}; door / window {x, y, rotation, width, flip, mirror}; text {text, x, y, size, area}; connect {a, b} (a line between two symbols); connect_same_marks (all symbols with the same mark); turn {ids or everything, rotation: 90 | 180 | 270}; show_on_sheet {lengths, lines, symbol_scale} (what is printed: the lengths of the walls, the lines between symbols, how big the symbols are); hide / show {element}: it does not have to be on a plan. A symbol of the plan is something else than its element: deleting it leaves the element in the eendraadschema.",
         input: {
             properties: {
                 ...PROJECT,
@@ -218,7 +242,7 @@ export const planTools = [
                     maxItems: 500,
                     items: {
                         type: 'object',
-                        properties: {op: {type: 'string', enum: ['place', 'update', 'delete', 'wall', 'door', 'window', 'text', 'connect', 'hide', 'show']}, id: ID, ids: {type: 'array', items: {type: 'string'}}, element: ID, type: {type: 'string'}, room: {type: 'string'}, x: NUMBER, y: NUMBER, rotation: {type: 'integer'}, mark: {type: 'string'}, size: {type: 'number', minimum: 2, maximum: 40}, width: LENGTH, flip: {type: 'boolean'}, mirror: {type: 'boolean'}, text: {type: 'string', maxLength: 200}, area: {type: 'boolean'}, x1: NUMBER, y1: NUMBER, x2: NUMBER, y2: NUMBER, bend: {type: 'number'}, a: ID, b: ID},
+                        properties: {op: {type: 'string', enum: ['place', 'update', 'delete', 'wall', 'door', 'window', 'room', 'text', 'connect', 'connect_same_marks', 'turn', 'show_on_sheet', 'hide', 'show']}, id: ID, ids: {type: 'array', items: {type: 'string'}}, element: ID, type: {type: 'string'}, room: {type: 'string'}, x: NUMBER, y: NUMBER, rotation: {type: 'integer'}, mark: {type: 'string'}, size: {type: 'number', minimum: 2, maximum: 40}, width: LENGTH, height: LENGTH, lengths: {type: 'boolean'}, lines: {type: 'boolean'}, symbol_scale: {type: 'number', minimum: SYMBOL_SCALE.min, maximum: SYMBOL_SCALE.max}, flip: {type: 'boolean'}, mirror: {type: 'boolean'}, text: {type: 'string', maxLength: 200}, area: {type: 'boolean'}, x1: NUMBER, y1: NUMBER, x2: NUMBER, y2: NUMBER, bend: {type: 'number'}, a: ID, b: ID},
                         required: ['op'],
                         additionalProperties: false,
                     },
@@ -269,10 +293,11 @@ export const planTools = [
                         const moved = Object.fromEntries(['x', 'y', 'x1', 'y1', 'x2', 'y2'].filter((field) => step[field] !== undefined && (wall ? field.length === 2 : field.length === 1)).map((field) => [field, sheet(step[field])]))
                         if (wall) change(({walls}) => ({walls: walls.map((candidate) => (candidate.id === step.id ? {...candidate, ...moved, ...(step.bend !== undefined ? {b: sheet(step.bend)} : {})} : candidate))}))
                         else
-                            change(({items}) => ({
-                                items: items.map((item) =>
+                            change(({items, links}) => ({
+                                // a new mark goes to everything it is connected with, as in the editor
+                                items: (step.mark === undefined ? items : markGroup({items, links: links || []}, step.id, markOf(step.mark))).map((item) =>
                                     item.id === step.id
-                                        ? {...item, ...moved, ...(step.rotation !== undefined ? {r: turned(step.rotation)} : {}), ...(step.mark !== undefined ? {mark: markOf(step.mark)} : {}), ...(size ? {s: size} : {}), ...(step.width ? {w: sheet(step.width)} : {}), ...(step.flip !== undefined ? {f: step.flip} : {}), ...(step.mirror !== undefined ? {m: step.mirror} : {}), ...(step.text !== undefined ? {txt: step.text} : {}), ...(step.area !== undefined ? {area: step.area} : {})}
+                                        ? {...item, ...moved, ...(step.rotation !== undefined ? {r: turned(step.rotation)} : {}), ...(size ? {s: size} : {}), ...(step.width ? {w: sheet(step.width)} : {}), ...(step.flip !== undefined ? {f: step.flip} : {}), ...(step.mirror !== undefined ? {m: step.mirror} : {}), ...(step.text !== undefined ? {txt: step.text} : {}), ...(step.area !== undefined ? {area: step.area} : {})}
                                         : item,
                                 ),
                             }))
@@ -283,7 +308,30 @@ export const planTools = [
                         if (!gone.size) refuse('ids is missing')
                         const missing = [...gone].filter((one) => ![...entry.items, ...entry.walls].some((candidate) => candidate.id === one))
                         if (missing.length) refuse(`nothing with id ${missing.join(', ')} on this sheet`)
-                        return change((was) => ({items: was.items.filter((item) => !gone.has(item.id)), walls: was.walls.filter((wall) => !gone.has(wall.id)), ...(was.links ? {links: linksWithout(was.links, gone)} : {})}))
+                        return change((was) => {
+                            const {links, ...left} = withoutElements(was, gone)
+                            return was.links ? {...left, links} : left
+                        })
+                    }
+                    if (step.op === 'room') {
+                        need('x', 'y', 'width', 'height')
+                        const [corner, opposite] = [{x: sheet(step.x), y: sheet(step.y)}, {x: sheet(step.x + step.width), y: sheet(step.y + step.height)}],
+                            walls = rectangleWalls(corner, opposite).map((wall) => ({id: newId(), ...wall})),
+                            name = limited(step.text, 60)
+                        change((was) => ({walls: [...was.walls, ...walls]}))
+                        ids.push(...walls.map((wall) => wall.id))
+                        return name ? add(roomLabel(name, corner, opposite, newId())) : undefined
+                    }
+                    if (step.op === 'connect_same_marks') {
+                        const links = sameMarkLinks(entry.items, linksOf(entry), labelOf, newId)
+                        ids.push(...links.map((link) => link.id))
+                        return change((was) => ({links: [...linksOf(was), ...links]}))
+                    }
+                    if (step.op === 'turn') return change((was) => rotatedDrawing(was, step.ids ? new Set(step.ids) : null, (step.rotation ?? 90) / 90).page)
+                    if (step.op === 'show_on_sheet') {
+                        const {lengths, lines, symbol_scale: symbols} = step
+                        if ([lengths, lines, symbols].every((value) => value === undefined)) refuse('give lengths, lines or symbol_scale')
+                        return change(() => ({...(lengths === undefined ? {} : {dims: lengths}), ...(lines === undefined ? {} : {hideLinks: !lines}), ...(symbols === undefined ? {} : {symScale: symbols})}))
                     }
                     if (step.op === 'wall') {
                         need('x1', 'y1', 'x2', 'y2')
@@ -314,6 +362,53 @@ export const planTools = [
                 return {document: current, ids}
             })
             return {version: result.version, ids: result.ids, not_on_a_plan: unplacedNodes(result.after.document).length}
+        },
+    },
+    {
+        name: 'plan_background',
+        title: 'A plan behind a sheet, to draw on',
+        description: 'The existing plan (of the architect) behind a sheet of the situatieschema, to draw the points on: picture puts one there (a JPEG or PNG in base64, at most 800 kB, instead of the one that is there); without picture it changes the one that is there. measured: two places on the sheet (metres, as get_plan gives them) and how many metres apart they really are: the plan grows or shrinks to that size. move_x, move_y: metres. opacity: 0.1 to 1. printed: also on paper and in the PDF. remove: true takes it away. Look at the result with view_sheet.',
+        input: {
+            properties: {
+                ...PROJECT,
+                page: {type: 'string', description: 'The name or id of the sheet'},
+                picture: {type: 'string'},
+                name: {type: 'string', maxLength: 120, description: 'The name of the file'},
+                measured: {type: 'object', properties: {x1: NUMBER, y1: NUMBER, x2: NUMBER, y2: NUMBER, metres: LENGTH}, required: ['x1', 'y1', 'x2', 'y2', 'metres'], additionalProperties: false},
+                move_x: NUMBER,
+                move_y: NUMBER,
+                opacity: {type: 'number', minimum: 0.1, maximum: 1},
+                printed: {type: 'boolean'},
+                remove: {type: 'boolean'},
+            },
+            required: ['project_id'],
+        },
+        annotations: DESTROY,
+        run({project_id: id, page, picture, name, measured, move_x: dx = 0, move_y: dy = 0, opacity, printed, remove}, work) {
+            const result = work.change(id, (document) => {
+                const index = pageOf(document, 'sit', page),
+                    sheet = document.sit[index],
+                    scale = pageScaleOf(document, sheet),
+                    mm = (value) => (value * 1000) / scale,
+                    save = (underlay) => {
+                        const {underlay: _old, ...rest} = sheet
+                        return {document: {...document, sit: document.sit.map((entry, number) => (number === index ? {...rest, ...(underlay ? {underlay} : {})} : entry))}, index}
+                    }
+                if (remove) return save(null)
+                let underlay = sheet.underlay
+                if (picture) {
+                    const {src, width, height} = pictureOf(picture)
+                    if (projectImageBytes(document, sheet.id) + imageBytes(src) > MAX_PROJECT_IMAGE_BYTES) throw new Refused('the plans of this project together are too large: make this one smaller, or remove another')
+                    underlay = fittedUnderlay(src, width, height, limited(name, 120) || undefined)
+                }
+                if (!underlay) throw new Refused('there is no plan behind this sheet: give picture')
+                if (measured) underlay = calibratedUnderlay(underlay, {x: mm(measured.x1), y: mm(measured.y1)}, {x: mm(measured.x2), y: mm(measured.y2)}, measured.metres, scale)
+                if (dx || dy) underlay = movedUnderlay(underlay, mm(dx), mm(dy))
+                const {print, ...rest} = underlay
+                return save({...rest, ...(opacity ? {opacity} : {}), ...((printed ?? print !== false) ? {} : {print: false})})
+            })
+            const sheet = result.after.document.sit[result.index]
+            return {version: result.version, page: sheet.name, background: sheet.underlay ? backgroundView(sheet.underlay, pageScaleOf(result.after.document, sheet)) : null}
         },
     },
     {
@@ -378,7 +473,7 @@ export const planTools = [
         input: {properties: {...PROJECT, fields: {type: 'object', propertyNames: {enum: TITLE_BLOCK}, additionalProperties: {type: 'string', maxLength: 200}}, measurements: {type: 'object', propertyNames: {enum: MEASUREMENTS}, additionalProperties: {type: 'string', maxLength: 40}}, colours: {type: 'boolean'}, paper: {type: 'string', enum: ['a4', 'duplex', 'a3']}}, required: ['project_id']},
         annotations: WRITE,
         run({project_id: id, fields = {}, measurements = {}, colours, paper}, work) {
-            const view = ({document, version}) => ({version, fields: filled(Object.fromEntries(TITLE_BLOCK.map((field) => [field, document.footer?.[field]]))), measurements: filled(Object.fromEntries(MEASUREMENTS.map((field) => [field, document.footer?.[field]]))), scale: document.footer?.schaal, colours: document.planStyle?.colours !== false, paper: document.planStyle?.paper || 'a4'})
+            const view = ({document, version}) => ({version, fields: filled(Object.fromEntries(TITLE_BLOCK.map((field) => [field, document.footer?.[field]]))), measurements: filled(Object.fromEntries(MEASUREMENTS.map((field) => [field, document.footer?.[field]]))), scale: document.footer?.schaal, colours: document.planStyle?.colours !== false, paper: document.planStyle?.paper || 'a4', missing: [...REQUIRED_FOOTER_FIELDS, ...MEASUREMENTS].filter((field) => !text(document.footer?.[field]))})
             const nothing = !Object.keys(fields).length && !Object.keys(measurements).length && colours === undefined && !paper
             if (nothing) return view(work.project(id))
             const {after} = work.change(id, (document) => {

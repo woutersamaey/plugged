@@ -1,43 +1,8 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
-// PDF export and printing: every sheet of the project (eendraadschema and situatieschema), numbered continuously.
-import {BoardSheet} from '../oneWire/BoardSheet.jsx'
-import {SituationSheet} from '../situation/SituationSheet.jsx'
-import {LegendSheet} from './LegendSheet.jsx'
-import {sheetPlan} from '../../model/boardLayout.js'
+// PDF export: every sheet of the project (AllSheets.jsx) as a page of a vector PDF.
 import {svgSheetSize} from '../../model/planPaper.js'
 import {addPdfFont, inPdfFont} from './pdfFonts.js'
-
-/** All sheets of the project, rendered for the PDF and for printing (see styles/print.css). `className`: where they are (off screen by default). */
-export const AllSheets = ({project, className = 'export'}) => (
-    <div className={className}>
-        {sheetPlan(project).map((sheet, index) => {
-            if (sheet.kind === 'een')
-                return <BoardSheet key={sheet.number} project={project} page={sheet.page} board={sheet.board} slice={sheet.slice} number={sheet.number} total={sheet.total} />
-            if (sheet.kind === 'blank')
-                return (
-                    <svg key={'blank-' + index} className="sheet sheet-blank" viewBox="0 0 297 210" aria-hidden="true">
-                        <rect width="297" height="210" fill="#fff" />
-                    </svg>
-                )
-            if (sheet.kind === 'legend') return <LegendSheet key={sheet.number} project={project} entries={sheet.entries} number={sheet.number} total={sheet.total} />
-            if (sheet.kind === 'sit')
-                return (
-                    <SituationSheet
-                        key={sheet.number}
-                        project={project}
-                        page={sheet.page}
-                        paper={sheet.paper}
-                        kinds={sheet.kinds}
-                        title={sheet.title}
-                        number={sheet.number}
-                        total={sheet.total}
-                    />
-                )
-            return <SituationSheet key={sheet.number} project={project} page={sheet.page} number={sheet.number} total={sheet.total} />
-        })}
-    </div>
-)
 
 /** Turns the rendered sheets under `container` into a vector PDF (supporting mixed A4/A3 landscape sheets and blank duplex alignment pages); resolves to the jsPDF document. */
 export async function buildPdf(container) {

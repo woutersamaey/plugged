@@ -91,3 +91,13 @@ test('the code of the QR sticker: only with its secret, and only the newest one'
     assert.equal((await scan(key)).status, 404)
     assert.equal((await scan(next)).status, 200)
 })
+
+test('a setting with a typing error stops the server at the start, and a request that is too large says how much fits', async () => {
+    assert.throws(() => start({PLUGGED_LOG_LEVEL: 'WARNING'}), /PLUGGED_LOG_LEVEL is one of DEBUG, INFO/)
+    assert.throws(() => start({PLUGGED_FORWARD_HEADERS: 'off'}), /native, none/)
+    assert.throws(() => start({PLUGGED_SESSION_TIMEOUT: 'lang'}), /not a duration/)
+    const {signedIn} = start({PLUGGED_MAX_REQUEST_SIZE: '1MB'}),
+        user = await signedIn(),
+        {status, body} = await user.post('/api/projects', {name: 'x'.repeat(1_100_000)}, {'Accept-Language': 'nl'})
+    assert.deepEqual([status, body.messageKey, body.detail, body.maxBytes], [413, 'request.tooLarge', 'Dit is te groot om te bewaren (hoogstens 1 MB)', 1024 * 1024])
+})

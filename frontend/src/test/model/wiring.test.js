@@ -21,7 +21,7 @@ import {
 import {sheetPlan, pageNumbering} from '../../model/boardLayout.js'
 import {isProjectEmpty, newProject, normalizeProject} from '../../app/projectDocument.js'
 import {embedSymbols, setLibrary, typeOf} from '../../symbols/symbolLibrary.js'
-import {copyPlan} from '../../features/wiring/WiringPanels.jsx'
+import {copyPlan} from '../../model/pageItems.js'
 import {sheetFileNames} from '../../features/project/pagesExport.js'
 import standard from '../fixtures/standardSymbols.js'
 import {baseProject, node} from '../utils.jsx'

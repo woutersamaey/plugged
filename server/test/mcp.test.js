@@ -4,47 +4,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {test} from 'node:test'
 import {TOOLS} from '../src/ai/tools/index.js'
+import {assistant, HOUSE, VERSION} from './assistant.js'
 import {start} from './helpers.js'
-
-const VERSION = '2026-07-28'
-const node = (id, type, children = [], extra = {}) => ({id, type, label: '', info: '', ...extra, children})
-const HOUSE = {
-    name: 'Woning',
-    een: [
-        {
-            id: 'e1',
-            name: 'Kast berging',
-            tree: [
-                node('a', 'aansluiting', [
-                    node('b', 'bord', [
-                        node('k1', 'kring', [node('s1', 'stopcontact_pekid', [], {label: 'spoelbak'}), node('s2', 'stopcontact_pekid', [], {label: 'eiland'})], {p: {tekst: 'Keuken', amp: 20, curve: 'C', polen: 2}}),
-                        node('k2', 'kring', [node('o', 'oven', [], {label: 'oven'}), node('r', 'relais', [node('l', 'lichtpunt', [], {label: 'lamp'})], {label: 'VR1'})], {p: {tekst: 'Oven', amp: 20, curve: 'C', polen: 2}}),
-                    ]),
-                ]),
-            ],
-        },
-    ],
-    sit: [{id: 'p1', name: 'Gelijkvloers', walls: [], items: [{id: 'x1', kind: 'sym', type: 'stopcontact_pekid', x: 50, y: 50, r: 0, s: 7}]}],
-    wire: [],
-    footer: {},
-}
-const assistant = async () => {
-    const world = start()
-    const user = await world.signedIn(),
-        {key} = (await user.post('/api/ai/keys', {name: 'proef', days: 30})).body,
-        {id} = (await user.post('/api/projects', HOUSE)).body
-    let number = 0
-    const modern = async (method, params = {}, headers = {}) => {
-        const response = await world.plugged.app.request('http://plugged.test/mcp', {
-            method: 'POST',
-            headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': VERSION, 'Mcp-Method': method, ...(params.name ? {'Mcp-Name': params.name} : {}), ...headers},
-            body: JSON.stringify({jsonrpc: '2.0', id: ++number, method, params: {...params, _meta: {'io.modelcontextprotocol/protocolVersion': VERSION, 'io.modelcontextprotocol/clientCapabilities': {}}}}),
-        })
-        return {status: response.status, body: await response.json()}
-    }
-    const call = async (name, args) => (await modern('tools/call', {name, arguments: {project_id: id, ...args}})).body.result
-    return {...world, user, key, id, modern, call, value: async (name, args) => (await call(name, args)).structuredContent}
-}
 
 test('the stateless protocol: every request stands on its own', async () => {
     const {modern} = await assistant(),
@@ -169,6 +130,8 @@ test('somebody else sees nothing of it, and a student in educational mode has no
     await admin.put(`/api/admin/groups/${group}/members/${els.id}`, {})
     await admin.put(`/api/groups/${group}/educational`, {educational: true})
     assert.match(plugged.mcp.run(account(), 'list_projects').content[0].text, /educational mode/)
+    assert.equal((await els.post('/api/ai/keys', {name: 'proef', days: 30})).status, 403)
+    assert.equal((await els.get('/api/ai')).status, 403)
 })
 test('signing in: the user agrees, the code works once, and a used refresh key does not', async () => {
     const {user, plugged, visitor} = await assistant(),
@@ -189,10 +152,29 @@ test('signing in: the user agrees, the code works once, and a used refresh key d
     assert.equal(plugged.assistants.userOf(keys.refresh_token), null)
     const next = (await token({grant_type: 'refresh_token', refresh_token: keys.refresh_token, client_id: client})).body
     assert.equal(plugged.assistants.userOf(keys.access_token), null)
+    // asked twice at the same moment: refused, but the connection stays
     assert.equal((await token({grant_type: 'refresh_token', refresh_token: keys.refresh_token})).body.error, 'invalid_grant')
+    assert.ok(plugged.assistants.userOf(next.access_token))
     // he ends it himself
     const {connections} = (await user.get('/api/ai')).body,
         connection = connections.find((entry) => entry.name === 'Proef')
     assert.equal((await user.delete('/api/ai/connections/' + connection.id)).status, 204)
     assert.equal(plugged.assistants.userOf(next.access_token), null)
+})
+test('a used refresh key that comes back later ends the connection: somebody has a copy of it', async () => {
+    let moment = Date.parse('2026-12-29T10:00:00Z')
+    const {plugged, signedIn} = start({}, {now: () => moment}),
+        {id: user} = await signedIn(),
+        verifier = 'v'.repeat(50),
+        redirect = 'http://127.0.0.1/callback',
+        {id: client} = plugged.assistants.register('Proef', [redirect], '10.0.0.1'),
+        code = await plugged.assistants.approve(user, client, redirect, createHash('sha256').update(verifier).digest('base64url'), 'S256'),
+        first = plugged.assistants.exchange(code, verifier, client, redirect),
+        second = plugged.assistants.refresh(first.refresh_token, client)
+    moment += 5 * 60_000
+    assert.ok(plugged.assistants.userOf(second.access_token))
+    assert.equal(plugged.assistants.connections(user).length, 1)
+    assert.throws(() => plugged.assistants.refresh(first.refresh_token, client), /used already/)
+    assert.equal(plugged.assistants.userOf(second.access_token), null)
+    assert.throws(() => plugged.assistants.refresh(second.refresh_token, client), /not a refresh token/)
 })

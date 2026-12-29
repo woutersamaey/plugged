@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {newProject} from '../../../../frontend/src/app/projectDocument.js'
 import {loadAllLanguages, setLanguage} from '../../../../frontend/src/i18n/translate.js'
 import {exportEds, importEds} from '../../../../frontend/src/model/eds.js'
+import {RULE_CATALOG, RULE_IDS} from '../../../../frontend/src/model/rules.js'
 import {allTypes, symbolName} from '../../../../frontend/src/symbols/symbolLibrary.js'
 import {Refused} from '../work.js'
 import {filled, PROJECT, READ, text, WRITE} from './circuits.js'
@@ -100,16 +101,30 @@ export const projectTools = [
     {
         name: 'share_project',
         title: 'Share a project',
-        description: 'Shares a project with groups the user is in: everybody in them can open and change it. Without groups: which groups there are, and with which it is shared now. groups: the names it is shared with from now on (an empty list: with nobody).',
-        input: {properties: {...PROJECT, groups: {type: 'array', items: {type: 'string'}}}, required: ['project_id']},
+        description: 'Shares a project with groups the user is in: everybody in them can open and change it. Without groups: which groups there are, and with which it is shared now. groups: the names it is shared with from now on (an empty list: with nobody). public_page: the address behind the QR code on the board, where anybody who has it sees the newest sheets and makes the PDF, without signing in. show: that address; renew: a new one, so the QR codes that are printed already stop working. Only when the user asks for it.',
+        input: {properties: {...PROJECT, groups: {type: 'array', items: {type: 'string'}}, public_page: {type: 'string', enum: ['show', 'renew']}}, required: ['project_id']},
         annotations: DESTROY,
-        run({project_id: id, groups: names}, {user, projects, groups}) {
+        run({project_id: id, groups: names, public_page: page}, {user, projects, groups, base}) {
+            if (page) return {public_page: `${base}/?schema=${id}&key=${page === 'renew' ? projects.renewPublicKey(user, id) : projects.publicKey(user, id)}`}
             const possible = groups.shareableBy(user)
             if (!names) return {shared_with: projects.summary(user, id).groups.map((group) => group.name), possible: possible.map((group) => group.name)}
             const chosen = names.map((name) => possible.find((group) => group.name.toLowerCase() === text(name).toLowerCase()) || name),
                 unknown = chosen.filter((group) => typeof group === 'string')
             if (unknown.length) throw new Refused(`no such group: ${unknown.join(', ')}. There is: ${possible.map((group) => group.name).join(', ') || 'no group'}`)
             return {shared_with: projects.share(user, id, chosen.map((group) => group.id)).groups.map((group) => group.name)}
+        },
+    },
+    {
+        name: 'inspection_rules',
+        title: 'The rules of Controleer',
+        description: 'The rules that check_project follows, with the article of the AREI behind each. off / on: the ids of rules to stop or start checking. It is a choice of the user for all his projects: only when he asks for it. A rule that is off is not in order, it is only not said any more.',
+        input: {properties: {off: {type: 'array', items: {type: 'string', enum: RULE_IDS}}, on: {type: 'array', items: {type: 'string', enum: RULE_IDS}}}},
+        annotations: WRITE,
+        run({off = [], on = []}, {user, accounts, t}) {
+            const now = new Set(user.disabledRules),
+                wanted = [...new Set([...now, ...off])].filter((rule) => !on.includes(rule)),
+                disabled = new Set(off.length || on.length ? accounts.setPreferences(user.id, {disabledRules: wanted}).disabledRules : now)
+            return {rules: RULE_CATALOG.flatMap(({group, rules}) => rules.map(({id, level, article}) => filled({id, group, name: t('verify.catalog.rules.' + id), level, article, off: disabled.has(id)})))}
         },
     },
     {

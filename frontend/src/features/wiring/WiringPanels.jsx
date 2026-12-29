@@ -5,10 +5,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {colourOf, dashArray, EARTH_YELLOW, WIRE_COLOURS, WIRE_STYLES, WIRE_WIDTHS} from '../../model/wiring.js'
-import {circuitMarks, placeableNodes} from '../../model/project.js'
-import {newId} from '../../model/tree.js'
 import Icon from '../../components/Icon.jsx'
-import {shownItems} from '../situation/SituationSheet.jsx'
 
 /** A small sample of a line style for the style buttons. */
 const StyleSample = ({style, color = 'black'}) => (
@@ -88,26 +85,6 @@ export function LineStyleFields({value, onChange, idPrefix, withOrtho}) {
             )}
         </div>
     )
-}
-
-/**
- * A copy of the drawing of a situatieschema page for the bedradingsschema: walls, doors, windows and texts, and (withSymbols) its symbols as
- * loose symbols with the marking they have there (A7). New ids, nothing points to the situatieschema afterwards.
- */
-export const copyPlan = (project, sitPage, withSymbols) => {
-    const nodes = placeableNodes(project),
-        marks = circuitMarks(project)
-    // the symbols as big as they are drawn on the plan
-    const items = shownItems(sitPage).flatMap((item) => {
-        if (item.kind !== 'sym') return [{...item, id: newId()}]
-        if (!withSymbols) return []
-        if (!item.node) return [{...item, id: newId()}]
-        const node = nodes.find((candidate) => candidate.id === item.node)
-        if (!node) return []
-        const {node: _node, ...rest} = item
-        return [{...rest, id: newId(), type: node.type, mark: item.mark ?? marks.get(node.id) ?? '', ...(node.p?.h ? {h: true} : {})}]
-    })
-    return {walls: sitPage.walls.map((wall) => ({...wall, id: newId()})), items}
 }
 
 /** The dialog "Plattegrond overnemen": choose a page of the situatieschema; onCopy(sitPageIndex, withSymbols), onClose(). */

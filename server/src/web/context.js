@@ -39,10 +39,10 @@ export const securityHeaders = (settings) => async (c, next) => {
     if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store')
 }
 
-/** Refuses a body that is larger than allowed (413), before it is read into memory as a whole. `c.get('text')()` reads it. */
+/** Refuses a body that is larger than allowed (413), before it is read into memory as a whole. `textOf(c)` reads it. */
 export const bodyLimit = (settings) => async (c, next) => {
     const maximum = settings.maxRequestSize,
-        tooLarge = () => c.json({status: 413, messageKey: 'request.tooLarge', maxBytes: maximum}, 413, {'Content-Type': 'application/problem+json'})
+        tooLarge = () => c.json({...problemBody(new Problem(413, 'request.tooLarge', Math.floor(maximum / 1024 / 1024)), languageOf(c.req.header('accept-language'))), maxBytes: maximum}, 413, {'Content-Type': 'application/problem+json'})
     if (Number(c.req.header('content-length')) > maximum) return tooLarge()
     if (UNSAFE.has(c.req.method) && c.req.raw.body) {
         const parts = []
@@ -86,6 +86,11 @@ export const session = ({accounts, settings}) => async (c, next) => {
 /** Only for who is signed in (401), or for an administrator (403). */
 export const signedIn = async (c, next) => {
     if (!c.get('user')) throw new Problem(401, 'auth.signInRequired')
+    await next()
+}
+/** Not for a student in educational mode (403): what the teacher does not allow. */
+export const unrestricted = (accounts) => async (c, next) => {
+    if (c.get('user') && accounts.isRestricted(c.get('user'))) throw new Problem(403, 'ai.notAllowed')
     await next()
 }
 export const administrator = async (c, next) => {

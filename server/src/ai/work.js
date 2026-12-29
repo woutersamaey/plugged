@@ -67,6 +67,7 @@ export const createWork = ({user, projects, symbolsOf, disabledRules = user.disa
     return {
         user,
         projects,
+        language,
         t,
         today: () => new Date(now()).toLocaleDateString('sv-SE', {timeZone: 'Europe/Brussels'}),
         prepare,
@@ -116,7 +117,7 @@ export const createWork = ({user, projects, symbolsOf, disabledRules = user.disa
             const untold = newlyTested(current, document).filter((circuit) => !confirmed.includes(circuit))
             if (untold.length) throw new Refused(`these circuits would count as tested: ${untold.join(', ')}. Only the user can say that. Use record_test with what he told you, or name them in confirmed_tested when he said so himself.`)
             checkedDocument(JSON.stringify(document))
-            return projects.save(user, id, newest.version, JSON.stringify(document), document.name ?? projects.summary(user, id).name)
+            return projects.save(user, id, newest.version, JSON.stringify(embedSymbols(document)), document.name ?? projects.summary(user, id).name)
         },
     }
 }

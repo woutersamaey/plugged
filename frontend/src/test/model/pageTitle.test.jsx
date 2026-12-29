@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The name of a page on its printed sheets.
 import {render} from '@testing-library/react'
-import {AllSheets} from '../../features/project/pdfExport.jsx'
+import {AllSheets} from '../../features/project/AllSheets.jsx'
 import {SituationSheet} from '../../features/situation/SituationSheet.jsx'
 import {loadAllLanguages} from '../../i18n/translate.js'
 import {pageTitle} from '../../model/pageTitle.js'

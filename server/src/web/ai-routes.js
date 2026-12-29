@@ -3,11 +3,11 @@
 import {Hono} from 'hono'
 import {OAuthError, PERSONAL_DAYS} from '../ai/assistants.js'
 import {Problem} from '../problems.js'
-import {jsonOf, signedIn, textOf} from './context.js'
+import {jsonOf, signedIn, textOf, unrestricted} from './context.js'
 
 const SCOPE = 'plugged'
 
-export const aiRoutes = ({assistants, mcp, settings}) => {
+export const aiRoutes = ({accounts, assistants, mcp, settings}) => {
     const base = (c) => c.get('visitor').base,
         routes = new Hono(),
         kept = {'Cache-Control': 'public, max-age=3600'}
@@ -55,13 +55,15 @@ export const aiRoutes = ({assistants, mcp, settings}) => {
         if (get('grant_type') === 'refresh_token') return c.json(assistants.refresh(get('refresh_token'), get('client_id')), 200, {'Cache-Control': 'no-store'})
         throw new OAuthError('unsupported_grant_type', 'grant_type must be authorization_code or refresh_token')
     })
+    routes.use('/api/ai', signedIn, unrestricted(accounts))
+    routes.use('/api/ai/*', signedIn, unrestricted(accounts))
     // the page of agreeing (the editor shows it at /oauth/authorize) asks who wants to connect, and sends the answer of the user
-    routes.get('/api/ai/authorize', signedIn, async (c) => {
+    routes.get('/api/ai/authorize', async (c) => {
         const uri = c.req.query('redirect_uri'),
             client = await assistants.checkRequest(c.req.query('client_id'), uri)
         return c.json({client: client.name, redirectHost: new URL(uri).hostname})
     })
-    routes.post('/api/ai/authorize', signedIn, async (c) => {
+    routes.post('/api/ai/authorize', async (c) => {
         const body = jsonOf(c),
             {client_id: id, redirect_uri: uri, state} = body
         await assistants.checkRequest(id, uri)
@@ -72,13 +74,13 @@ export const aiRoutes = ({assistants, mcp, settings}) => {
         target.searchParams.set('iss', base(c))
         return c.json({redirect: target.href})
     })
-    routes.get('/api/ai', signedIn, (c) => c.json({url: base(c) + '/mcp', connections: assistants.connections(c.get('user').id), keyDays: PERSONAL_DAYS}))
-    routes.post('/api/ai/keys', signedIn, (c) => {
+    routes.get('/api/ai', (c) => c.json({url: base(c) + '/mcp', connections: assistants.connections(c.get('user').id), keyDays: PERSONAL_DAYS}))
+    routes.post('/api/ai/keys', (c) => {
         const {name, days} = jsonOf(c)
         if (!PERSONAL_DAYS.includes(days)) throw new Problem(400, 'request.invalid')
         return c.json({key: assistants.createPersonalKey(c.get('user').id, name, days)}, 201)
     })
-    routes.delete('/api/ai/connections/:id', signedIn, (c) => c.body(null, assistants.end(c.get('user').id, c.req.param('id')) ? 204 : 404))
+    routes.delete('/api/ai/connections/:id', (c) => c.body(null, assistants.end(c.get('user').id, c.req.param('id')) ? 204 : 404))
     routes.all('/mcp', async (c) => {
         const origin = c.req.header('origin')
         // a web page of another site does not get to the endpoint
