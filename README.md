@@ -150,16 +150,21 @@ in educational mode.
   Metadata Documents (`PLUGGED_CLIENT_DOCUMENTS`), and consent at `/oauth/authorize`. Access tokens last 1 h;
   refresh tokens last 60 days and rotate on use. Personal bearer keys (30, 90 or 365 days) are also supported.
   Only SHA-256 hashes are stored; password changes revoke all tokens.
-- **Tools** (`server/src/ai/tools/`, 36 tools):
+- **Tools** (`server/src/ai/tools/`):
   - `projects.js`: guide, list/trash projects, read/save full document (3-way merge), create, copy/rename/
-    delete/untrash, history/restore, share, list symbols, `.eds` import/export.
+    delete/untrash, history/restore, share, the page of the QR code, list symbols, rules of Controleer on/off, `.eds` import/export.
   - `circuits.js`: overview, AREI check, list/read circuits, find points, record breaker tests and user
     confirmations (never marks tested without user confirmation), notes, move/split/add/remove points, update
     circuits and board positions, list/update differentials.
   - `schema.js`: read/edit eendraadschema tree, board feeds, generate eendraadschema (`make_one_wire`),
     circuit letters and board labels.
   - `plan.js`: read/draw/edit floor plans (rooms, walls, openings, symbols, links, templates), manage pages
-    and scales, title block/measurements/print style, bill of materials.
+    and scales, a plan behind a sheet, title block/measurements/print style, bill of materials.
+  - `wiring.js`: read/edit the bedradingsschema: symbols, wires, distribution boards with DIN devices and busbars.
+  - `view.js`: a printed sheet as a picture (PNG) or SVG.
+- **Rule**: an assistant can do everything the pages can, except what only the user decides (his account, deleting for good,
+  own symbols, quotes and invoices). `server/test/like-the-web.test.js` reads from the code what the pages can do and fails
+  when a tool is missing, so a new feature comes with its tool.
 - **Skill**: *Account → AI-assistent* offers `plugged-drawings.zip` (built from `frontend/src/features/ai/skill.md`).
 
 ## Project layout
@@ -194,7 +199,8 @@ frontend/
 The server runs the same model code as the editor directly from `frontend/src/model` (plus
 `frontend/src/app/projectDocument.js`, `frontend/src/i18n` and `frontend/src/symbols`), so AREI checks,
 circuit rows, test rounds, 3-way merges and `.eds` handling stay identical in browser and MCP.
-`frontend/vite.config.js` embeds the version from `server/package.json` into the built output (`server/web`).
+`frontend/vite.config.js` embeds the version from `server/package.json` into the built output (`server/web`). The same build
+makes `server/drawing`: the code that draws the sheets, so the server can show them to an assistant.
 
 ## Tests
 
