@@ -501,6 +501,7 @@ export default {
         openCircuit: 'Open the circuit',
         way: 'From the main switch to here',
         behind: 'What hangs on it',
+        fedBy: 'What it hangs on',
         nothingBehind: 'Nothing hangs on it yet.',
         noModules: 'There are no modules with outputs in this board.',
         allCabinets: 'All boards',

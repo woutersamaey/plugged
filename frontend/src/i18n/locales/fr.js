@@ -501,6 +501,7 @@ export default {
         openCircuit: 'Ouvrir le circuit',
         way: 'De l’interrupteur général jusqu’ici',
         behind: 'Ce qui y est raccordé',
+        fedBy: 'Ce qui l’alimente',
         nothingBehind: 'Rien n’y est encore raccordé.',
         noModules: 'Il n’y a pas de modules avec sorties dans ce coffret.',
         allCabinets: 'Tous les coffrets',

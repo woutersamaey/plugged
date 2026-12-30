@@ -287,6 +287,16 @@
     background: var(--surface-2)
 }
 
+.deviceform .pair, #cabinet-setup .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+}
+
+.deviceform .pair input, #cabinet-setup .pair input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0
+}
+
 .deviceform select, .overlay select {
     width: 100%;
     min-width: 0

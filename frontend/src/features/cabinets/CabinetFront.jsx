@@ -12,7 +12,7 @@ const DRAG_FROM = 6
 
 /**
  * part: {from, to} shows only those modules; hits: a Set of ids (device, 'device:output') that a search found; onPick({device, output} or null);
- * edit: {onDrop(id, row, mod), onPlace({row, mod})}, or null to look only; onPart(mod): a tap on the whole board on a small screen goes to that part.
+ * edit: {onDrop(id, row, mod), onPlace({row, mod})}, or null to look only; onPart(mod, row): a tap on the whole board on a small screen goes to that part.
  */
 export default function CabinetFront({world, cabinet, mode, part = null, selected, hits = null, onPick, edit = null, onPart = null}) {
     const {t} = useTranslation(),
@@ -29,7 +29,8 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
             return {x: (event.clientX - e) / a, y: (event.clientY - f) / d}
         },
         pick = (device, output) => {
-            if (onPart) return onPart(cabinet.devices.find((one) => one.id === device)?.mod ?? 0)
+            const tapped = cabinet.devices.find((one) => one.id === device)
+            if (onPart) return onPart(tapped?.mod ?? 0, tapped?.loose ? 'loose' : tapped?.row)
             onPick(selected?.device === device && (selected.output || null) === (output || null) ? null : {device, output: output || null})
         }
     const start = (event, device) => {
@@ -90,7 +91,7 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
     }
     const onBackground = (event) => {
         const {row, mod} = placeAt(pointOf(event))
-        if (onPart) return onPart(mod)
+        if (onPart) return onPart(mod, Math.min(cabinet.rows - 1, Math.max(0, row)))
         if (edit && row >= 0 && row < cabinet.rows && mod >= 0 && mod < modulesOf(cabinet)) return edit.onPlace({row, mod: Math.floor(mod)})
         onPick(null)
     }

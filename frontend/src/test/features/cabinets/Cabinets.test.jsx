@@ -106,9 +106,16 @@ describe('looking something up', () => {
     it('on a phone a tap on the whole board goes to that part, and a device opens over it', () => {
         vi.stubGlobal('innerWidth', 390)
         open({narrow: true})
-        choose('mcb')
+        const shown = []
+        SVGElement.prototype.scrollIntoView = function () {
+            shown.push(this.getAttribute('data-row'))
+        }
+        choose('mod')
         expect(byId('device-panel')).toBeNull()
         expect(getById('cabinet-part-1').getAttribute('aria-pressed')).toBe('true')
+        // the row that was tapped stays in sight
+        expect(shown).toEqual(['1'])
+        delete SVGElement.prototype.scrollIntoView
         choose('mcb')
         expect(getById('device-panel').getAttribute('role')).toBe('dialog')
         clickId('device-panel-close')

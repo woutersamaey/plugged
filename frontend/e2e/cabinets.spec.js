@@ -131,5 +131,7 @@ for (const [name, width, height] of [
             await page.locator('#cabinet-front').evaluate((svg) => scrollBy(0, svg.getBoundingClientRect().top - 130))
             await drag(await slot(page, 0, 0.5), await slot(page, 1, 8.5))
             expect(deviceIn(await app.save(backend), 'mcb')).toMatchObject({row: 1, mod: 8})
+            // the board stays in sight for the next one
+            if (narrow) await expect(page.locator('#device-panel')).toHaveCount(0)
         })
     })

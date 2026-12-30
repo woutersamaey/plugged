@@ -502,6 +502,7 @@ export default {
         openCircuit: 'Kring openen',
         way: 'Van de hoofdschakelaar tot hier',
         behind: 'Wat eraan hangt',
+        fedBy: 'Waar het aan hangt',
         nothingBehind: 'Hier hangt nog niets aan.',
         noModules: 'In deze kast zitten geen modules met uitgangen.',
         allCabinets: 'Alle kasten',

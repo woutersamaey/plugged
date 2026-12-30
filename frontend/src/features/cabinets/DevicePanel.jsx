@@ -4,7 +4,7 @@
 import Icon from '../../components/Icon.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {CABINET_LIMITS, cabinetsOf, changedDevice, changedOutput, CONTROL_ELEMENTS, countedPlace, DEVICE_KIND_ORDER, DEVICE_KINDS, deviceWidth, droppedDevice, MAX_OUTPUTS, MODULE_TYPES, newDevice, outputsOf, PHASES, placedDevice, withCabinet, withDeviceToCabinet, withoutDevices} from '../../model/cabinets.js'
-import {CABINET_COLOURS, deviceView, linkChoices, pathTo} from '../../model/cabinetView.js'
+import {branchesOf, CABINET_COLOURS, deviceView, linkChoices, pathTo} from '../../model/cabinetView.js'
 import {LineField, TextField} from '../circuits/CircuitDetail.jsx'
 import {StatusChip} from '../circuits/parts.jsx'
 import {DeviceDiagramPicture, placeName} from './DeviceDiagram.jsx'
@@ -266,7 +266,7 @@ export default function DevicePanel({world, cabinet, device, output: outputId, e
             )}
             {editing && <DeviceForm key={device.id} world={world} cabinet={cabinet} device={device} setProject={setProject} onStatus={onStatus} onSelect={onSelect} />}
             <section className="stack">
-                <h3>{t('cabinets.behind')}</h3>
+                <h3>{t(branchesOf(world, view).length || !view.circuits.length ? 'cabinets.behind' : 'cabinets.fedBy')}</h3>
                 {view.outputs.length || view.loads.length || view.circuits.length || view.drivers.length || device.node ? <DeviceDiagramPicture world={world} cabinet={cabinet} device={device} selected={outputId ? {device: device.id, output: outputId} : null} onPick={pick} /> : <p className="soft">{t('cabinets.nothingBehind')}</p>}
             </section>
             {way.length > 1 && (

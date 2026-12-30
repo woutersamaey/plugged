@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Kasten: the distribution boards as they hang on the wall. Look something up (which breaker is the dining table on, and where is it?), see what hangs on
 // every output of a relay module, and put the devices where they are.
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import Icon from '../../components/Icon.jsx'
 import Overlay from '../../components/Overlay.jsx'
 import ZoomControls from '../../components/ZoomControls.jsx'
@@ -94,6 +94,8 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
         [adding, setAdding] = useState(null),
         [setup, setSetup] = useState(null),
         [everywhere, setEverywhere] = useState(false),
+        // the row to bring into sight once the board is shown (a number, or 'loose')
+        rowToShow = useRef(null),
         cabinet = cabinets.find((one) => one.id === cabinetId) || cabinets[0] || null,
         parts = cabinet ? partsOf(cabinet) : [],
         shownPart = part !== null && parts.length > 1 ? parts[part] || null : null,
@@ -106,8 +108,15 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
         setPart(null)
         setZoom(1)
     }
-    // a device, in whichever board it is; on a small screen the part of the board it is in
-    const select = (next, holder = null) => {
+    useEffect(() => {
+        const row = rowToShow.current === null ? null : document.querySelector(`#cabinet-front [data-row="${rowToShow.current}"]`)
+        if (!row) return
+        rowToShow.current = null
+        const {top, bottom} = row.getBoundingClientRect()
+        if (top < 60 || bottom > innerHeight - 60) row.scrollIntoView?.({block: 'center'})
+    })
+    // a device, in whichever board it is; on a small screen the part of the board it is in. `show`: also its row, when it was not clicked in the board
+    const select = (next, holder = null, show = false) => {
         setSelected(next)
         const id = holder || (next && world.devices.get(next.device)?.cabinet.id)
         if (!next || !id) return
@@ -115,6 +124,7 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
         if (id !== cabinet?.id) open(id)
         const device = home?.devices.find((one) => one.id === next.device),
             pieces = home ? partsOf(home) : []
+        if (show && device) rowToShow.current = device.loose ? 'loose' : device.row
         if (small && pieces.length > 1) setPart(device && !device.loose ? Math.max(0, pieces.findIndex((piece) => device.mod < piece.to)) : 0)
     }
     // from a circuit or the test round (App.jsx, navigate): {to: 'cabinets', device, output} shows a device, {element} puts a circuit in a board
@@ -122,7 +132,7 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
         if (target?.to !== 'cabinets') return
         setSearch('')
         setView('front')
-        if (target.device && world.devices.has(target.device)) return select({device: target.device, output: target.output || null})
+        if (target.device && world.devices.has(target.device)) return select({device: target.device, output: target.output || null}, null, true)
         if (!target.element) return
         const sheet = world.nodes.get(target.element)?.page.id,
             home = cabinets.find((one) => one.sheets?.includes(sheet)) || cabinet
@@ -143,7 +153,8 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
     const drop = (id, row, mod) => {
         if (!droppedDevice(cabinet, id, row, mod)) return onStatus(t('cabinets.noRoom'))
         setProject((current) => withCabinet(current, cabinet.id, (one) => droppedDevice(one, id, row, mod) || one))
-        setSelected({device: id, output: null})
+        // (on a small screen its panel would cover the board, while somebody is putting it in order)
+        setSelected(narrow ? null : {device: id, output: null})
     }
     const dialogs = (
         <>
@@ -193,7 +204,7 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
                 {dialogs}
             </main>
         )
-    const panel = chosen && <DevicePanel key={chosen.device.id} world={world} cabinet={chosen.cabinet} device={chosen.device} output={selected.output} editing={editing} setProject={setProject} onSelect={select} onNavigate={onNavigate} onStatus={onStatus} />,
+    const panel = chosen && <DevicePanel key={chosen.device.id} world={world} cabinet={chosen.cabinet} device={chosen.device} output={selected.output} editing={editing} setProject={setProject} onSelect={(next, holder) => select(next, holder, true)} onNavigate={onNavigate} onStatus={onStatus} />,
         title = chosen && [deviceView(world, chosen.cabinet, chosen.device).name || t('cabinets.kinds.' + chosen.device.kind), (chosen.device.outputs || []).find((output) => output.id === selected.output)?.code].filter(Boolean).join(' '),
         model = modelOf(cabinet),
         addButton = (
@@ -262,7 +273,7 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
                             onClick={() => {
                                 setSearch('')
                                 setView('front')
-                                select({device: hit.device.id, output: hit.output}, hit.cabinet.id)
+                                select({device: hit.device.id, output: hit.output}, hit.cabinet.id, true)
                             }}
                         >
                             <b>{hit.name || t('cabinets.kinds.' + hit.device.kind)}</b>
@@ -280,7 +291,7 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
                             {t('cabinets.allCabinets')}
                         </label>
                     )}
-                    <Modules world={world} cabinets={everywhere ? cabinets : [cabinet]} selected={selected} onPick={(next) => (setView('front'), select({device: next.device, output: next.output || null}))} onShow={(place) => (setView('front'), select({device: place.device.id, output: null}, place.cabinet.id))} />
+                    <Modules world={world} cabinets={everywhere ? cabinets : [cabinet]} selected={selected} onPick={(next) => (setView('front'), select({device: next.device, output: next.output || null}, null, true))} onShow={(place) => (setView('front'), select({device: place.device.id, output: null}, place.cabinet.id, true))} />
                 </>
             ) : (
                 <div className="cabinet-work">
@@ -321,7 +332,7 @@ export default function CabinetsPage({project, setProject, narrow, restricted, t
                                         hits={lit}
                                         onPick={select}
                                         edit={editing ? {onDrop: drop, onPlace: setAdding} : null}
-                                        onPart={small && parts.length > 1 && !shownPart && zoom <= 1 ? (mod) => setPart(Math.max(0, parts.findIndex((piece) => mod < piece.to))) : null}
+                                        onPart={small && parts.length > 1 && !shownPart && zoom <= 1 ? (mod, row) => ((rowToShow.current = row), setPart(Math.max(0, parts.findIndex((piece) => mod < piece.to)))) : null}
                                     />
                                 </div>
                             </ZoomPane>
