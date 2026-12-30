@@ -97,6 +97,8 @@ const DRAWN = 'how it is drawn: view_sheet gives the picture',
 const NOT_USED = {
     'boardFeeds.js': {'in get_circuit': 'feedOf'},
     'boardLayout.js': {[DRAWN]: 'busPosition detailLines differentialSpecs hasPlacement placementLabel sheetPlan sheetScale pageNumbering isDiffCircuit isDiffGroup', 'no letter that nobody asked for (circuit_letters)': 'nextCircuitLetter'},
+    'cabinets.js': {[POINTED]: 'droppedDevice nearestPlace', 'in placedDevice': 'firstPlace', [SHOWN]: 'partsOf'},
+    'cabinetView.js': {'how it is drawn: view_cabinet gives the picture': 'colourIn groupSpans legendOf', 'get_cabinets says it in words (way, behind)': 'relatedTo'},
     'cables.js': {'in cable_problem': 'largestBreaker'},
     'circuitPoints.js': {'placing by hand, one after the other: add_point and edit_plan do it in one go': '*'},
     'customers.js': {[PRICES]: '*'},

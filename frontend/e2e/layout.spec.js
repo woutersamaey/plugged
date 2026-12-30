@@ -80,7 +80,7 @@ test.describe('a phone', () => {
         expect((await page.locator('#top-bar').boundingBox()).height).toBeLessThan(64)
         const places = await page.locator('.bottomnav').boundingBox()
         expect(places.y + places.height).toBeCloseTo(844, -1)
-        for (const id of ['home', 'circuits', 'een', 'sit', 'inspect']) await expect(page.locator('#tab-' + id)).toBeInViewport()
+        for (const id of ['home', 'circuits', 'cabinets', 'een', 'sit', 'inspect']) await expect(page.locator('#tab-' + id)).toBeInViewport()
         await expect(page.locator('#tab-account')).toBeHidden()
         // nothing is wider than the screen
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
@@ -207,7 +207,7 @@ test('the top bar keeps every button on the screen with all its labels, from a p
     backend.offline = true
     await page.keyboard.press('Alt+s')
     await expect(page.locator('#offline-status')).toHaveText(t('offline.pending', {count: 1}))
-    for (const width of [390, 768, 1024, 1100, 1141, 1280, 1321, 1440, 1600]) {
+    for (const width of [390, 768, 1024, 1100, 1141, 1241, 1280, 1321, 1421, 1440, 1600]) {
         await page.setViewportSize({width, height: 800})
         for (const id of ['#btn-undo', '#btn-redo', '#btn-more']) {
             await expect.poll(async () => page.locator(id).evaluate((button) => button.getBoundingClientRect().right), {message: id + ' ' + width, timeout: 3000}).toBeLessThanOrEqual(width)

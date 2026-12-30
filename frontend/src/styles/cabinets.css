@@ -1,0 +1,410 @@
+/* The page Kasten: the front of a board, the panel of a device and the cards of the modules. The drawings themselves are black on white in every theme, as
+   the sheets are: what is on paper and on the screen is the same. */
+.page.cabinets {
+    max-width: 1680px
+}
+
+.page.cabinets .pagehead > * {
+    min-width: 0;
+    max-width: 100%
+}
+
+.segments.scrolls {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none
+}
+
+.segments.scrolls button {
+    flex: none;
+    white-space: nowrap
+}
+
+.cabinet-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px
+}
+
+.cabinet-bar .searchfield {
+    flex: 1 1 280px
+}
+
+.colourchoice {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted)
+}
+
+.colourchoice select {
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius);
+    background-color: var(--input-bg);
+    color: var(--input-text);
+    font: inherit
+}
+
+.cabinet-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 410px);
+    align-items: start;
+    gap: 18px
+}
+
+.cabinet-window {
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    background: #fbfcfd;
+    box-shadow: var(--shadow-card)
+}
+
+.cabinet-front {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-select: none
+}
+
+.cabinet-front .cab-device, .cabinet-front .cab-output {
+    cursor: pointer;
+    transition: opacity .15s;
+    outline: none
+}
+
+.cabinet-front .cab-device:focus-visible > rect:first-child {
+    stroke: #0a6cff;
+    stroke-width: 2.4
+}
+
+.cabinet-front .cab-device:hover > path:first-of-type {
+    filter: brightness(1.18)
+}
+
+.cabinet-front.editing {
+    cursor: copy
+}
+
+.cabinet-front.dragging, .cabinet-front.dragging .cab-device {
+    cursor: grabbing
+}
+
+.cab-diagram {
+    display: block;
+    width: 100%;
+    max-width: 460px;
+    border-radius: var(--radius);
+    background: #fff
+}
+
+.cab-link {
+    cursor: pointer;
+    outline: none
+}
+
+.cab-link:hover > rect:first-child, .cab-link:focus-visible > rect:first-child {
+    fill: #0a6cff;
+    fill-opacity: .1
+}
+
+/* the zoom of the board stands in the row under it */
+.zoomrow {
+    display: inline-flex;
+    gap: 2px
+}
+
+.zoomrow button {
+    min-width: 34px;
+    min-height: 32px;
+    border: 1px solid var(--btn-border);
+    border-radius: var(--radius);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer
+}
+
+.zoomrow button:disabled {
+    opacity: .5
+}
+
+.cabinet-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--text-2)
+}
+
+.cabinet-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px
+}
+
+.cabinet-legend i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px
+}
+
+/* (black and dark blue would not show on a dark page) */
+[data-theme="werkbank"] .cabinet-legend i {
+    box-shadow: 0 0 0 1px var(--border-strong)
+}
+
+.cabinet-legend i.round {
+    box-sizing: border-box;
+    border: 2px solid #b45309;
+    border-radius: 50%;
+    background: #fff
+}
+
+.cabinet-legend i.round.tested {
+    border-color: #166534;
+    background: #166534
+}
+
+.chip.kindchip {
+    background: var(--kind);
+    color: #fff
+}
+
+.searchhits {
+    gap: 4px;
+    margin-bottom: 14px
+}
+
+.hit {
+    display: grid;
+    grid-template-columns: minmax(70px, 190px) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 14px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer
+}
+
+.hit:hover {
+    background: var(--hover)
+}
+
+.modulecards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    align-items: start;
+    gap: 14px;
+    margin-top: 6px
+}
+
+.modulecard {
+    display: grid;
+    gap: 8px;
+    padding: 12px
+}
+
+.modulecard .linklike, .way .linklike {
+    display: grid;
+    gap: 1px;
+    text-align: left
+}
+
+.way {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none
+}
+
+.way li {
+    position: relative;
+    padding: 5px 0 5px 24px
+}
+
+.way li::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 12px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--border-strong)
+}
+
+.way li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 22px;
+    bottom: -12px;
+    width: 1px;
+    background: var(--border-strong)
+}
+
+.way li.here::before {
+    background: var(--primary)
+}
+
+.editbar {
+    padding: 8px 12px;
+    border: 1px solid var(--accent-soft-border);
+    border-radius: var(--radius);
+    background: var(--accent-soft)
+}
+
+[data-theme="werkbank"] .editbar {
+    border-color: var(--border-strong);
+    background: var(--surface-2)
+}
+
+.editbar p {
+    flex: 1 1 260px
+}
+
+.deviceform {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2)
+}
+
+.deviceform select, .overlay select {
+    width: 100%;
+    min-width: 0
+}
+
+.outputfields {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 6px 8px;
+    margin: 0;
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border)
+}
+
+.outputfields > input:nth-of-type(2), .outputfields > .checkfield {
+    grid-column: 2
+}
+
+.outputfields input:not([type="checkbox"]), .outputfields select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius);
+    background-color: var(--input-bg);
+    color: var(--input-text);
+    font: inherit
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px
+}
+
+.choices .btn {
+    justify-content: flex-start;
+    white-space: normal;
+    text-align: left
+}
+
+.sheetchoice {
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0
+}
+
+.sheetchoice legend {
+    padding: 0 0 6px;
+    color: var(--text-2)
+}
+
+.btn.danger {
+    color: var(--danger)
+}
+
+.btn.danger .ico {
+    color: inherit
+}
+
+/* which breaker is it: its row in the board, with a circuit and in the test round */
+.inboard {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    margin: 0
+}
+
+.cabinet-strip {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: #fbfcfd;
+    cursor: pointer
+}
+
+@media (max-width: 900px) {
+    .cabinet-work {
+        grid-template-columns: minmax(0, 1fr)
+    }
+
+    .cabinet-bar .searchfield {
+        flex-basis: 100%
+    }
+
+    .hit {
+        grid-template-columns: minmax(0, 1fr) auto
+    }
+
+    .hit > span {
+        grid-column: 1 / -1;
+        grid-row: 2
+    }
+
+    .cabinet-window {
+        margin: 0 -8px
+    }
+
+    .page.cabinets .pagehead {
+        margin-bottom: 12px
+    }
+
+    .cabinet-bar {
+        flex-wrap: wrap;
+        justify-content: space-between
+    }
+
+    .colourchoice > span, #cabinets-edit:not(.go) > span {
+        display: none
+    }
+
+    #cabinets-edit:not(.go) {
+        min-width: 44px;
+        padding: 0
+    }
+}

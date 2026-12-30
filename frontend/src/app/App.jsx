@@ -48,6 +48,7 @@ import Toast, {useToast} from '../components/Toast.jsx'
 import {useHistory} from '../hooks/useHistory.js'
 import {useAutoSave} from '../hooks/useAutoSave.js'
 import {isSound, mergeProjects, same} from '../model/merge.js'
+import {cabinetsOf} from '../model/cabinets.js'
 import {circuitRows} from '../model/circuitRows.js'
 import {findNode} from '../model/tree.js'
 import {readiness, workList} from '../model/workList.js'
@@ -77,6 +78,8 @@ const SymbolEditor = lazyComponent(() => import('../features/symbolEditor/Symbol
     InvoiceDialog = lazyComponent(() => import('../features/invoice/InvoiceDialog.jsx').then((module) => module.default)),
     OverviewPage = lazyComponent(() => import('../features/overview/OverviewPage.jsx').then((module) => module.default)),
     CircuitsPage = lazyComponent(() => import('../features/circuits/CircuitsPage.jsx').then((module) => module.default)),
+    CabinetsPage = lazyComponent(() => import('../features/cabinets/CabinetsPage.jsx').then((module) => module.default)),
+    CabinetSheets = lazyComponent(() => import('../features/cabinets/CabinetSheet.jsx').then((module) => module.CabinetSheets)),
     InspectionPage = lazyComponent(() => import('../features/inspection/InspectionPage.jsx').then((module) => module.default)),
     SignPage = lazyComponent(() => import('../features/quote/SignPage.jsx').then((module) => module.default)),
     QrDialog = lazyComponent(() => import('../features/project/QrDialog.jsx').then((module) => module.QrDialog)),
@@ -94,11 +97,13 @@ const ONE_WIRE_TAB = 0,
     TEACHER_TAB = 6,
     HOME_TAB = 7,
     CIRCUITS_TAB = 8,
-    INSPECT_TAB = 9
+    INSPECT_TAB = 9,
+    CABINETS_TAB = 10
 // the places of the navigation, in the order of the work; the others are in the menu at the right (TopBar)
 const PLACES = [
     {id: 'home', tab: HOME_TAB, icon: 'home', label: 'nav.home', short: 'nav.home'},
     {id: 'circuits', tab: CIRCUITS_TAB, icon: 'list', label: 'nav.circuits', short: 'nav.circuits'},
+    {id: 'cabinets', tab: CABINETS_TAB, icon: 'board', label: 'cabinets.nav', short: 'cabinets.nav'},
     {id: 'een', tab: ONE_WIRE_TAB, icon: 'schema', label: 'tabs.oneWire', short: 'tabs.oneWireShort'},
     {id: 'sit', tab: SITUATION_TAB, icon: 'plan', label: 'tabs.situation', short: 'tabs.situationShort'},
     {id: 'inspect', tab: INSPECT_TAB, icon: 'clipboard', label: 'nav.inspect', short: 'nav.inspectShort'},
@@ -624,7 +629,10 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
         const job = printJob
         ;(async () => {
             try {
-                if (job === 'pdf') await makePdf(project, printArea.current)
+                // (the sheets of a board come from a part that is loaded when it is first used)
+                if (job.cabinet) while (!printArea.current?.querySelector('svg.sheet')) await new Promise((resolve) => setTimeout(resolve, 20))
+                if (job.kind === 'pdf') await makePdf(project, printArea.current, cabinetsOf(project).find((one) => one.id === job.cabinet)?.name)
+                else if (job === 'pdf') await makePdf(project, printArea.current)
                 else if (job === 'png' || job === 'svg') {
                     // every sheet as a drawing (SVG) or a picture (PNG): the sheets are rendered off screen (AllSheets below) and zipped
                     const {pagesZipName, sheetsPngZip, sheetsSvgZip} = await import('../features/project/pagesExport.js'),
@@ -1224,8 +1232,8 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
         setOneWirePage(page)
         setFocus({id, requestedAt: Date.now()})
     }
-    // A step of the work list or a circuit leads somewhere: {to: 'circuits' | 'schema' | 'plan' | 'inspect' | 'footer' | 'verify', circuit, filter,
-    // view, node, page, field, section}. The pages read what is for them from `target`.
+    // A step of the work list or a circuit leads somewhere: {to: 'circuits' | 'cabinets' | 'schema' | 'plan' | 'inspect' | 'footer' | 'verify', circuit,
+    // filter, view, node, page, field, section, device, output, element}. The pages read what is for them from `target`.
     const navigate = (next) => {
         setTarget({...next, at: Date.now()})
         if (next.to === 'footer') return openFooter(next.field)
@@ -1241,7 +1249,7 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
             if (next.page != null) setOneWirePage(next.page)
             if (next.node) setFocus({id: next.node, requestedAt: Date.now()})
         }
-        goToTab({circuits: CIRCUITS_TAB, schema: ONE_WIRE_TAB, plan: SITUATION_TAB, inspect: INSPECT_TAB, home: HOME_TAB}[next.to])
+        goToTab({circuits: CIRCUITS_TAB, schema: ONE_WIRE_TAB, plan: SITUATION_TAB, inspect: INSPECT_TAB, home: HOME_TAB, cabinets: CABINETS_TAB}[next.to])
     }
     // a place of the bar: it opens as it was left; the one that is open already starts again (from a test round back to the list of the circuits)
     const openPlace = (next) => {
@@ -1637,6 +1645,7 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
                 )}
                 {tab === HOME_TAB && <OverviewPage {...pageProps} />}
                 {tab === CIRCUITS_TAB && <CircuitsPage {...pageProps} />}
+                {tab === CABINETS_TAB && <CabinetsPage {...pageProps} onPrint={(kind, cabinet, colours) => setPrintJob({kind, cabinet, colours})} />}
                 {tab === INSPECT_TAB && <InspectionPage {...pageProps} readiness={restricted ? undefined : inspectionState()} onFooter={openFooter} onPdf={() => setPrintJob('pdf')} onPrint={() => setPrintJob('print')} onQr={projectId == null ? undefined : () => openQr()} />}
                 {tab === INFO_TAB && <InfoPage onTour={startTour} />}
                 {tab === ACCOUNT_TAB && (
@@ -1678,7 +1687,7 @@ function Editor({library, user, onLogout, onAccountDeleted}) {
             )}
             {printJob && (
                 <div ref={printArea}>
-                    <AllSheets project={project} />
+                    {printJob.cabinet ? <CabinetSheets project={project} only={printJob.cabinet} mode={printJob.colours} /> : <AllSheets project={project} />}
                 </div>
             )}
         </>

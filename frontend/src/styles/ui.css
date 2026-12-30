@@ -207,13 +207,13 @@ body:has(.bottomnav) {
     padding-bottom: calc(var(--bottomnav-height) + env(safe-area-inset-bottom))
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1420px) {
     .topnav .tab > .ico, .savestate span {
         display: none
     }
 }
 
-@media (max-width: 1140px) {
+@media (max-width: 1240px) {
     .topbar {
         padding: 0 8px;
         gap: 3px

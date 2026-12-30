@@ -2,6 +2,7 @@
 // The circuits as a list to work through: per board, with what hangs on each, in which rooms, its breaker and cable, and how certain it is. The
 // page Kringen, the test round and the work list all read this. Pure.
 import {circuitProperties, missingSpecs} from './cables.js'
+import {countedPlace, placesOf} from './cabinets.js'
 import {circuitStatus, checkOf, notesOf} from './checks.js'
 import {itemRooms} from './rooms.js'
 import {isFixedAppliance} from './rules.js'
@@ -46,11 +47,12 @@ export const pointsOf = (project, circuit) => {
 /**
  * Every circuit: [{id, node, name, letter, title (letter and name), page (index), board (its name), feeder, points, rooms: [names], placed: the
  * number of points on a plan, unprotected (no breaker of its own), behind: the id of the circuit whose cable it goes on in when it has none itself, amp, curve, poles, cable, placement, conduit, group (the differential in front of it, or null), check,
- * asks, fixes: the open notes of each kind, rail, slot: where its breaker sits in the board (0 = not known), status, date, by, added, stayedOn}] in the order of the eendraadschema.
+ * asks, fixes: the open notes of each kind, inBoard: {cabinet, device} on the page Kasten or null, rail, slot: where its breaker sits in the board (0 = not known), status, date, by, added, stayedOn}] in the order of the eendraadschema.
  */
 export const circuitRows = (project) => {
     const roomOf = itemRooms(project),
         marks = circuitMarks(project),
+        inBoards = placesOf(project),
         places = new Map()
     project.sit.forEach((plan, page) => plan.items.forEach((item) => item.kind === 'sym' && item.node && places.set(item.node, [...(places.get(item.node) || []), {item: item.id, page, room: roomOf.get(item.id) || ''}])))
     const rows = [],
@@ -64,6 +66,8 @@ export const circuitRows = (project) => {
                         unprotected = p.bescherming === 'geen',
                         letter = node.label?.trim() || '',
                         name = String(p.tekst || '').trim(),
+                        inBoard = inBoards.get(node.id) || null,
+                        {row: boardRow, place: boardPlace} = inBoard ? countedPlace(inBoard.device) : {},
                         {status, date, by, added, on} = circuitStatus(project, node, points.map((point) => point.id))
                     rows.push({
                         id: node.id,
@@ -89,8 +93,9 @@ export const circuitRows = (project) => {
                         check: checkOf(project, node.id),
                         asks: notesOf(checkOf(project, node.id), 'ask'),
                         fixes: notesOf(checkOf(project, node.id), 'fix'),
-                        rail: Number(p.rij) || 0,
-                        slot: Number(p.plaats) || 0,
+                        inBoard,
+                        rail: inBoard ? boardRow || 0 : Number(p.rij) || 0,
+                        slot: inBoard ? boardPlace || 0 : Number(p.plaats) || 0,
                         status,
                         date,
                         by,

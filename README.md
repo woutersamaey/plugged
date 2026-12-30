@@ -124,6 +124,10 @@ the limits on signing in.
   per-page scale, colour coding by kind, A4 / duplex / A3 printing, and AREI legend.
 - **Bedradingsschema**: wiring diagrams with IEC 60617 symbols, attached wires, DIN boards and comb rails;
   side-by-side view links eendraadschema and floor plan.
+- **Boards (*Kasten*)**: the distribution boards as they hang on the wall, from a list of models (ABB ComfortLine and Fix-O-Rail, IDE) or your own
+  rows and fields. Every device on its place, coloured by what it is for, by differential, by test or by phase; names, ratings, rooms and status come
+  from the eendraadschema. Relay, dimmer and shutter modules (Velbus) with what every output switches, also through a contactor; search from a
+  lamp or a room to its place; the way of the current across the boards; drag to edit; a PDF for in the door.
 - **Existing houses**: *Overzicht* (open jobs until inspection), *Kringen* (circuit list, mobile *Testen*
   round with point splitting and notes, *Kabels* table), and *Naar keuring* (letters, sticker CSV, measurements).
 - **Verification (*Controleer*)**: AREI Book 1 checks with installation-date transitional rules, indicative
@@ -157,6 +161,7 @@ in educational mode.
   - `circuits.js`: overview, AREI check, list/read circuits, find points, record breaker tests and user
     confirmations (never marks tested without user confirmation), notes, move/split/add/remove points, update
     circuits and board positions, list/update differentials.
+  - `cabinets.js`: read, search, edit and look at the boards on the page Kasten: devices on their rails, what every output switches.
   - `schema.js`: read/edit eendraadschema tree, board feeds, generate eendraadschema (`make_one_wire`),
     circuit letters and board labels.
   - `plan.js`: read/draw/edit floor plans (rooms, walls, openings, symbols, links, templates), manage pages
@@ -188,10 +193,10 @@ server/
 frontend/
   src/
     app/, api/, hooks/, i18n/, components/, offline/, styles/, fonts/, test/
-    model/        pure logic (AREI rules, layout, circuits, test round, merge, cables, letters,
+    model/        pure logic (AREI rules, layout, circuits, boards, test round, merge, cables, letters,
                   materials, quotes, UBL, templates, .eds)
     symbols/      symbol shapes, library helpers, renderer
-    features/     UI pages and panels (overview, circuits, inspection, oneWire, situation, wiring,
+    features/     UI pages and panels (overview, circuits, cabinets, inspection, oneWire, situation, wiring,
                   symbolEditor, verify, footer, quote, invoice, business, pricing, ai, auth, account,
                   admin, info, tour, merge, project, start)
   e2e/            Playwright browser tests (see frontend/e2e/README.md)

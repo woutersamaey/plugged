@@ -476,7 +476,7 @@ export class App {
         // work that is under way opens with the overview; the tests start on the eendraadschema
         if (doc) await this.page.locator('#tab-een').click()
     }
-    /** opens a place: 'home', 'circuits', 'een' (eendraadschema), 'sit' (situatieschema), 'inspect', or from the menu 'wire', 'comp' (componenten), 'info' */
+    /** opens a place: 'home', 'circuits', 'cabinets' (kasten), 'een' (eendraadschema), 'sit' (situatieschema), 'inspect', or from the menu 'wire', 'comp' (componenten), 'info' */
     tab(id) {
         return IN_MENU.has('tab-' + id) ? fromMenu(this.page, 'tab-' + id) : this.page.locator('#tab-' + id).click()
     }

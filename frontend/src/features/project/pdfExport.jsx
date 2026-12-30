@@ -33,8 +33,8 @@ export const pdfFileName = (project) => {
     return (name.replace(/[. ]+$/, '') || 'schema') + '.pdf'
 }
 
-/** Turns the rendered sheets under `container` into a vector PDF (one A4 landscape page per sheet) and downloads it. */
-export async function makePdf(project, container) {
+/** Turns the rendered sheets under `container` into a vector PDF (one landscape page per sheet) and downloads it; `name`: of something else than the whole project. */
+export async function makePdf(project, container, name = '') {
     const pdf = await buildPdf(container)
-    pdf.save(pdfFileName(project))
+    pdf.save(name ? pdfFileName({name}) : pdfFileName(project))
 }

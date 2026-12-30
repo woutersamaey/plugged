@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // One circuit: how certain it is, its breaker and cable, what hangs on it and in which room, what Controleer says about it, and the notes of the
 // user. Everything can be changed here, without looking for it in the drawing.
-import {useState} from 'react'
+import {useMemo, useState} from 'react'
 import Icon from '../../components/Icon.jsx'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {CABLE_PLACEMENTS, hasPlacement, placementLabel} from '../../model/boardLayout.js'
 import {cableProblem, largestBreaker, proposedCable, readBreaker, withCircuitProperties} from '../../model/cables.js'
 import {ASSUMED, TESTED, withCertainty, withCheck} from '../../model/checks.js'
+import {cabinetsOf} from '../../model/cabinets.js'
+import {cabinetWorld} from '../../model/cabinetView.js'
 import {CABLES} from '../../model/generateOneWire.js'
 import {withoutPoint} from '../../model/testRound.js'
+import {CabinetStrip} from '../cabinets/CabinetFront.jsx'
 import {breakerOf, KIND_ICONS, NoteList, plainType, positionOf, StatusChip, today} from './parts.jsx'
 
 /** A text that is written to the project when the field is left, so typing a sentence is one step to undo. */
@@ -105,6 +108,22 @@ export function CableFields({row, onChange, prefix = 'circuit'}) {
     )
 }
 
+/** Which one in the board is it: its row, with this breaker lit. A click opens the board. */
+export function InBoard({project, row, onNavigate}) {
+    const {t} = useTranslation(),
+        world = useMemo(() => cabinetWorld(project), [project]),
+        show = () => onNavigate({to: 'cabinets', device: row.inBoard.device.id})
+    if (!row.inBoard) return null
+    return (
+        <figure className="inboard" id="circuit-in-board">
+            <CabinetStrip world={world} place={row.inBoard} onClick={show} />
+            <button id="circuit-to-cabinet" type="button" className="btn small quiet" onClick={show}>
+                <Icon name="board" /> {t('cabinets.show')}
+            </button>
+        </figure>
+    )
+}
+
 export default function CircuitDetail({project, setProject, row, issues, onNavigate, onTest, userName}) {
     const {t} = useTranslation(),
         ids = new Set([row.id, ...row.points.map((point) => point.id)]),
@@ -189,14 +208,23 @@ export default function CircuitDetail({project, setProject, row, issues, onNavig
                     {t('cables.breaker')}
                     <BreakerField id="circuit-breaker" row={row} onChange={change} />
                 </label>
-                <div className="pair">
-                    {[['rij', 'rail'], ['plaats', 'slot']].map(([key, name]) => (
-                        <label key={key} className="field">
-                            {t('circuits.' + name + 'Label')}
-                            <LineField id={'circuit-' + name} inputMode="numeric" value={row[name] ? String(row[name]) : ''} placeholder={t('circuits.' + name + 'Hint')} onDone={(text) => change({[key]: Number(text.replace(/\D/g, '').slice(0, 2)) || ''})} />
-                        </label>
-                    ))}
-                </div>
+                {row.inBoard ? (
+                    <InBoard project={project} row={row} onNavigate={onNavigate} />
+                ) : (
+                    <div className="pair">
+                        {[['rij', 'rail'], ['plaats', 'slot']].map(([key, name]) => (
+                            <label key={key} className="field">
+                                {t('circuits.' + name + 'Label')}
+                                <LineField id={'circuit-' + name} inputMode="numeric" value={row[name] ? String(row[name]) : ''} placeholder={t('circuits.' + name + 'Hint')} onDone={(text) => change({[key]: Number(text.replace(/\D/g, '').slice(0, 2)) || ''})} />
+                            </label>
+                        ))}
+                        {cabinetsOf(project).length > 0 && (
+                            <button id="circuit-place" type="button" className="btn small" onClick={() => onNavigate({to: 'cabinets', element: row.id})}>
+                                <Icon name="board" /> {t('cabinets.placeIt')}
+                            </button>
+                        )}
+                    </div>
+                )}
                 <CableFields row={row} onChange={change} />
             </section>
 

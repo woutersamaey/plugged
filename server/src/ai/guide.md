@@ -26,7 +26,7 @@ The user walks around; you do the administration. One breaker at a time:
    this yourself.** "It went off" about some points is not "this circuit is done": ask whether anything else went off, and whether that was all.
    Points that are drawn later make it untested again, until they were seen too.
 6. Write down what he says in the notes: `certain`, `ask` (still to look up), `fix` (still to put right in the house or the board). Tick a note
-   off (`write_notes`, `done`) only when he says it is settled. When he tells where a breaker sits in the board, keep it (`update_circuits`, `row`, `place`).
+   off (`write_notes`, `done`) only when he says it is settled. When he tells where a breaker sits in the board, keep it: `edit_cabinets` when the board is on the page Kasten, else `update_circuits` (`row`, `place`).
 7. Say in a sentence or two what you changed and what is next.
 
 At the desk: `list_circuits` with `no_cable`, `update_circuits` for breaker, cable and placement (what he read or knows, for many circuits at once),
@@ -109,11 +109,26 @@ The mark is the circuit letter(s) and the number of the point: `A1`, `A2`, ..., 
 - Say what you drew (floors, rooms, number of points per circuit) and what you were unsure about, and give the link.
 - What `check_project` still asks (measurements, title block, protections) is for the user.
 
+## The boards on the wall (page Kasten)
+
+What is clipped where in the real distribution boards, and what every output of a relay, dimmer or shutter module switches. `get_cabinets` lists the
+boards; with `cabinet` one of them row by row; with `find` it answers "where is the breaker (or the relay) of the dining table?" with the place and the
+way of the current to it; `view_cabinet` shows the front, or the diagram of one device.
+
+- A board: `edit_cabinets`, `add_cabinet` with the model he bought (or its rows and the modules of each field), and the sheets of the eendraadschema in it.
+- A device: `place` with its `element` (the id of the circuit, differential, connection or relay). Its name, rating, rooms and status then come from
+  there; do not write them a second time. Only what has no element gets a `name` and `spec` of its own. Rows and places count from 1, from the top left.
+- A relay module: `place` with `kind: module` and its `type`; then per output what it switches: the `element` behind it (the relay, dimmer or shutter of the
+  eendraadschema), or the `contactor` in the board when it only drives that one. Place the contactors first, so the outputs can point at them.
+- From a photo: count the modules from the left (a breaker of two poles is two wide, a compact one takes one), and look at the result beside the photo with
+  `view_cabinet`. What you cannot read or only suppose gets `unsure: true` and a `note` that says why. **Never invent what an output switches.**
+- `unplaced: true` tells which circuits of its sheets have no place yet, and which relays no output yet.
+
 ## The bedradingsschema and the board
 
 `edit_pages` (schema `wiring`) makes a sheet, `edit_wiring` draws on it in millimetres: symbols with wires from terminal to terminal, or a board with rows
 of DIN rail, its devices, comb busbars and the wires between them. Give what you make a `ref`, so the next steps can use it. `get_wiring` without a
-page lists the devices and their poles. The place of a breaker in a real board (`update_circuits`, `row`, `place`) says where its device goes.
+page lists the devices and their poles. This is a drawing of its own, not linked to the circuits: the real boards are on the page Kasten.
 
 ## The project document (only for get_project / save_project)
 
@@ -134,4 +149,6 @@ JSON, owned by the editor: keep what you do not understand exactly as it is.
 - `checks`: what is known about the circuits, by the id of the circuit: `{status: tested | assumed | unknown, date, by, sure, notes, off,
   on, known, empty}` (`off` / `on`: the ids of the points that lost or kept their power; `known`: the ids that were on the circuit when the
   user said it is right). Do not write it by hand: record_test, confirm_circuit and write_notes do.
+- `cabinets`: the boards on the wall (`get_cabinets` and `edit_cabinets` read and change them): `{id, name, place, model, rows, fields, sheets, note,
+  devices: [{id, kind, row, mod, w, node, name, spec, type, outputs: [{id, code, name, node, device}], ...}]}`; `row` and `mod` count from 0 here.
 - `wire`: pages of the bedradingsschema (`get_wiring` and `edit_wiring` read and change them).

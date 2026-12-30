@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure helpers for assigning circuit letters at the end of a project (never automatically) and generating breaker sticker labels per board.
 // Letters follow the order of the boards (project.een), keep every existing letter, produce no duplicates, and explain every skipped letter.
+import {countedPlace, placesOf} from './cabinets.js'
 import {circuitLetter, isDifferentialProtection, nextCircuitLetter} from './boardLayout.js'
 import {circuitRoomNames} from './rooms.js'
 import {parseSpecs} from './rules.js'
@@ -202,7 +203,13 @@ export function applyLetters(project, proposal) {
  * `[{pageIndex, pageId, kast, labels: [{nodeId, letter, naam, ampère, plaats}]}]`.
  */
 export function boardLabels(project) {
-    const pages = project?.een || []
+    const pages = project?.een || [],
+        inBoards = placesOf(project),
+        // on the page Kasten, else what was written with the circuit
+        placeInBoard = (circuit) => {
+            const {row, place} = inBoards.has(circuit.id) ? countedPlace(inBoards.get(circuit.id).device) : {row: Number(circuit.p?.rij), place: Number(circuit.p?.plaats)}
+            return {rij: row || '', positie: place || ''}
+        }
     return pages
         .map((page, pageIndex) => {
             const circuits = flatten(page.tree || []).filter((node) => node.type === 'kring')
@@ -217,8 +224,7 @@ export function boardLabels(project) {
                     ampère: circuitAmps(circuit),
                     plaats: circuitRoomNames(project, circuit),
                     // where its breaker sits in the board
-                    rij: Number(circuit.p?.rij) || '',
-                    positie: Number(circuit.p?.plaats) || '',
+                    ...placeInBoard(circuit),
                 })),
             }
         })

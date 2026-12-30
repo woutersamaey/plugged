@@ -9,6 +9,22 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
+### Added
+
+- *Kasten*: the distribution boards as they hang on the wall. Choose which board it is (ABB ComfortLine and Fix-O-Rail, IDE, or your own rows and fields) and put every device on its rail. A device is linked to its circuit, differential or relay in the eendraadschema: its name, rating, rooms and test come from there and stay right when those change.
+- What every output of a relay, dimmer or shutter module (Velbus) switches, on the front of the module and as a diagram: the lamp or socket, and the contactor in between. All modules of a board, or of all boards, next to each other.
+- *Waar zit …*: from a lamp, a room, a circuit or a module to its place in the board. What belongs together is lit and joined with a line, and the way of the current from the main switch is listed, also from one board to another.
+- Colours by kind, by differential, by test or by phase, with a legend. A device or output that is not certain has a question mark.
+- Dragging the devices with a mouse or a finger, or moving them with the arrow keys. A PDF or print of a board, with the list of its outputs, for in its door.
+- On the page of a circuit and in the test round: the row of the board with its breaker lit.
+- An assistant reads, searches, changes and looks at the boards: `get_cabinets`, `edit_cabinets`, `view_cabinet`.
+
+### Changed
+
+- The place of a breaker (row and place) comes from *Kasten* when the circuit is there, also in the list for the stickers.
+
 ## [2.1.0] - 2026-12-29
 
 ### Added

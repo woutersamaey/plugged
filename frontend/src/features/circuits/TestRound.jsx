@@ -10,6 +10,7 @@ import {ASSUMED, TESTED, withCheck, withTest} from '../../model/checks.js'
 import {nextToTest, perBoard, testProgress, testReason} from '../../model/circuitRows.js'
 import {controlsOf, otherCandidates, typeOfNew, withLoosePoint, withMovedPoint, withNewPoint, withSplitPoint, withUnplugged} from '../../model/testRound.js'
 import {allTypes, symbolName} from '../../symbols/symbolLibrary.js'
+import {InBoard} from './CircuitDetail.jsx'
 import {Bar, breakerOf, contentsOf, counted, KIND_ICONS, MiniPlan, NoteList, plainType, positionOf, StatusChip, today} from './parts.jsx'
 
 const APPLIANCES = ['Toestellen', 'Energie'],
@@ -237,6 +238,7 @@ function Circuit({project, setProject, rows, row, userName, onStatus, onRound, o
                         {t('testing.whereInBoard', {board: row.board, place: positionOf(t, row)})}
                     </p>
                 )}
+                <InBoard project={project} row={row} onNavigate={onNavigate} />
                 {finished ? <StatusChip row={row} withDate /> : <Safety />}
             </header>
             {!finished && (

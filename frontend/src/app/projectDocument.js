@@ -1,6 +1,7 @@
 // Copyright 2026 Pleysier Jeroen
 // SPDX-License-Identifier: AGPL-3.0-only
 // A new project and the conversion of stored or imported documents (also of older formats) to the current format.
+import {cabinetsOf} from '../model/cabinets.js'
 import {circuitInfo, defaultProperties, defaultTree, nextCircuitLetter} from '../model/boardLayout.js'
 import {newGroup} from '../model/differentials.js'
 import {flatten, newId, updateNode} from '../model/tree.js'
@@ -26,7 +27,8 @@ export const newProject = () => ({
 export const isProjectEmpty = (project) =>
     !project.een.some((page) => flatten(page.tree).some((node) => node.type === 'kring')) &&
     !project.sit.some((page) => page.walls.length || page.items.length || page.underlay) &&
-    !(project.wire || []).some((page) => page.walls.length || page.items.length || page.wires.length || page.boxes.length)
+    !(project.wire || []).some((page) => page.walls.length || page.items.length || page.wires.length || page.boxes.length) &&
+    !cabinetsOf(project).length
 
 /**
  * An empty project with something to go on from on its board: a differentieel of 30 mA with a first circuit behind it, as most circuits of a

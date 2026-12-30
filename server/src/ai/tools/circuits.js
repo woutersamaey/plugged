@@ -414,6 +414,7 @@ export const circuitTools = [
             const result = work.change(id, (document, project) => {
                 const rows = circuits.map((circuit) => findCircuit(project, circuit)),
                     patch = {...rating, ...(name !== undefined ? {tekst: text(name)} : {}), ...(poles ? {polen: poles} : {}), ...(cable !== undefined ? {kabel: text(cable)} : {}), ...(placement !== undefined ? {plaatsing: placement} : {}), ...(conduit !== undefined ? {inbuis: conduit} : {}), ...(length ? {lengte: length} : {}), ...(rail ? {rij: rail} : {}), ...(place ? {plaats: place} : {})}
+                if ((rail || place) && rows[0].inBoard) throw new Refused(`this circuit has a place on the page Kasten (${rows[0].inBoard.cabinet.name}): move its device there, edit_cabinets {op: 'move', device: '${rows[0].inBoard.device.id}', row, module}`)
                 if (letter && project.rows.some((row) => row.id !== rows[0].id && row.letter.toUpperCase() === letter.trim().toUpperCase())) throw new Refused(`letter ${letter} is taken already`)
                 // (a circuit that is protected by a differential keeps it: only its rating changes)
                 const changed = withCircuitProperties(document, rows.map((row) => row.id), (circuitId) => {
