@@ -196,10 +196,10 @@ function DeviceForm({world, cabinet, device, setProject, onStatus, onSelect}) {
                     </label>
                 </fieldset>
             ))}
-            {device.kind === 'module' && (
+            {(device.kind === 'module' || (DEVICE_KINDS[device.kind].elements.includes('relais') && !device.node)) && (
                 <label className="field">
                     {t('cabinets.fields.feed')}
-                    <ElementSelect id={field('feed')} world={world} types={['kring']} value={device.feed} empty={t('cabinets.fields.noFeed')} onChange={(feed) => change({feed})} />
+                    <ElementSelect id={field('feed')} world={world} types={['kring']} value={device.feed} empty={t(device.kind === 'module' ? 'cabinets.fields.noFeed' : 'cabinets.fields.outputNothing')} onChange={(feed) => change({feed})} />
                 </label>
             )}
             <div className="cluster">

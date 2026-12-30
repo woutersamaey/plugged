@@ -164,6 +164,10 @@
     box-shadow: 0 0 0 1px var(--border-strong)
 }
 
+.cabinet-legend i.covered {
+    background: repeating-linear-gradient(135deg, #b4bcc7 0 3px, #8f9aa8 3px 4px)
+}
+
 .cabinet-legend i.round {
     box-sizing: border-box;
     border: 2px solid #b45309;

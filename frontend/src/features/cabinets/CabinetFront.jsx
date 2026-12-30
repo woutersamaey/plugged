@@ -5,7 +5,7 @@ import {useMemo, useRef, useState} from 'react'
 import {useTranslation} from '../../i18n/I18nProvider.jsx'
 import {countedPlace, deviceWidth, modulesOf, nearestPlace} from '../../model/cabinets.js'
 import {deviceView, relatedTo} from '../../model/cabinetView.js'
-import CabinetDrawing, {ABOVE, DEVICE_HEIGHT, DeviceDrawing, drawingSize, MARGIN, MODULE, PITCH, placeAt} from './CabinetDrawing.jsx'
+import CabinetDrawing, {ABOVE, COVER, DEVICE_HEIGHT, DeviceDrawing, drawingSize, MARGIN, MODULE, PITCH, placeAt, xOf} from './CabinetDrawing.jsx'
 
 // a pointer that moves less than this (px) is a click
 const DRAG_FROM = 6
@@ -37,7 +37,7 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
         if (!edit || onPart || event.button > 0) return
         const point = pointOf(event),
             // (a loose one is taken in its middle)
-            grip = device.loose ? deviceWidth(device) / 2 : placeAt(point).mod - device.mod
+            grip = device.loose ? deviceWidth(device) / 2 : placeAt(cabinet, point).mod - device.mod
         press.current = {device, grip, x: event.clientX, y: event.clientY, moved: false}
         event.currentTarget.setPointerCapture?.(event.pointerId)
     }
@@ -45,7 +45,7 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
         const held = press.current
         if (!held || (!held.moved && Math.hypot(event.clientX - held.x, event.clientY - held.y) < DRAG_FROM)) return
         held.moved = true
-        const {row, mod} = placeAt(pointOf(event)),
+        const {row, mod} = placeAt(cabinet, pointOf(event)),
             wanted = Math.min(cabinet.rows - 1, Math.max(0, row))
         setDrag({device: held.device, row: wanted, mod: nearestPlace(cabinet, wanted, mod - held.grip, deviceWidth(held.device), new Set([held.device.id]))})
     }
@@ -90,12 +90,14 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
         }
     }
     const onBackground = (event) => {
-        const {row, mod} = placeAt(pointOf(event))
+        const {row, mod, covered} = placeAt(cabinet, pointOf(event))
         if (onPart) return onPart(mod, Math.min(cabinet.rows - 1, Math.max(0, row)))
+        // (on the plastic between two fields nothing can be put)
+        if (edit && covered) return
         if (edit && row >= 0 && row < cabinet.rows && mod >= 0 && mod < modulesOf(cabinet)) return edit.onPlace({row, mod: Math.floor(mod)})
         onPick(null)
     }
-    const from = part ? part.from * MODULE : 0
+    const from = part ? size.x : 0
     return (
         <svg
             ref={svg}
@@ -112,7 +114,7 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
             {from > 0 &&
                 Array.from({length: cabinet.rows}, (_, row) => (
                     <g key={row} pointerEvents="none">
-                        <rect x={from} y={MARGIN.top + row * PITCH + ABOVE - 2} width={MARGIN.left - 2} height={DEVICE_HEIGHT + 4} fill="#fbfcfd" />
+                        <rect x={from} y={MARGIN.top + row * PITCH + ABOVE - 2} width={MARGIN.left - 2} height={DEVICE_HEIGHT + 4} fill={COVER} />
                         <circle cx={from + 10} cy={MARGIN.top + row * PITCH + ABOVE + DEVICE_HEIGHT / 2} r="7.5" fill="#1c2430" />
                         <text x={from + 10} y={MARGIN.top + row * PITCH + ABOVE + DEVICE_HEIGHT / 2 + 3.2} fontSize="9" fontWeight="700" textAnchor="middle" fill="#fff">
                             {row + 1}
@@ -121,9 +123,9 @@ export default function CabinetFront({world, cabinet, mode, part = null, selecte
                 ))}
             {drag && drag.mod !== null && (
                 <g pointerEvents="none">
-                    <rect x={MARGIN.left + drag.mod * MODULE} y={MARGIN.top + drag.row * PITCH + ABOVE} width={deviceWidth(drag.device) * MODULE} height={DEVICE_HEIGHT} rx="2" fill="#0a6cff" fillOpacity=".25" stroke="#0a6cff" strokeWidth="1.6" />
+                    <rect x={xOf(cabinet, drag.mod)} y={MARGIN.top + drag.row * PITCH + ABOVE} width={deviceWidth(drag.device) * MODULE} height={DEVICE_HEIGHT} rx="2" fill="#0a6cff" fillOpacity=".25" stroke="#0a6cff" strokeWidth="1.6" />
                     <g opacity=".85">
-                        <DeviceDrawing world={world} cabinet={cabinet} device={drag.device} mode={mode} at={{x: MARGIN.left + drag.mod * MODULE, y: MARGIN.top + drag.row * PITCH + ABOVE, w: deviceWidth(drag.device) * MODULE}} />
+                        <DeviceDrawing world={world} cabinet={cabinet} device={drag.device} mode={mode} at={{x: xOf(cabinet, drag.mod), y: MARGIN.top + drag.row * PITCH + ABOVE, w: deviceWidth(drag.device) * MODULE}} />
                     </g>
                 </g>
             )}
@@ -144,7 +146,7 @@ export function CabinetStrip({world, place, onClick}) {
     return (
         <svg
             className="cabinet-strip"
-            viewBox={`${MARGIN.left + from * MODULE - 2} ${MARGIN.top + device.row * PITCH + 3} ${width * MODULE + 4} ${PITCH - 1}`}
+            viewBox={`${xOf(cabinet, from) - 2} ${MARGIN.top + device.row * PITCH + 3} ${xOf(cabinet, from + width, true) - xOf(cabinet, from) + 4} ${PITCH - 1}`}
             role={onClick ? 'button' : 'img'}
             tabIndex={onClick ? 0 : undefined}
             aria-label={cabinet.name + ', ' + t('cabinets.at', {row, place: number})}

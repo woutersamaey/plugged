@@ -9,6 +9,13 @@ rename *Unreleased* to that version with the date and start a new, empty *Unrele
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-30
+
+### Changed
+
+- *Kasten* shows the cover plates: grey with an opening per field. Between two fields is plastic, as wide as in the real board, so no device can be put across it, and a rail or comb busbar stops there. An assistant follows the same rule.
+- A contactor or relay that is not in the eendraadschema yet can say which circuit feeds it.
+
 ## [2.2.0] - 2026-12-30
 
 ### Added

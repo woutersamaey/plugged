@@ -6,7 +6,8 @@
 //
 // project.cabinets = [{id, name, place, model, rows, fields, sheets, note, devices}]
 //   model: a key of CABINET_MODELS, or nothing for another board; rows: how many rows of DIN rail; fields: the modules of each field beside another,
-//   [12, 12, 12] is three fields with 36 modules on a row; sheets: the ids of the sheets of the eendraadschema that are in this board
+//   [12, 12, 12] is three fields with 36 modules on a row. The cover plate of each field has an opening of its own: between two fields is plastic, so no
+//   device and no rail goes on from one into the other; sheets: the ids of the sheets of the eendraadschema that are in this board
 // device = {id, kind, row, mod, w, node, name, spec, type, phase, feed, outputs, note, unsure, off, loose}
 //   row (0 = top) and mod (0 = left, in half modules) say where it is, w how many modules it takes; loose: it is in the board but on no rail
 //   node: the element of the eendraadschema it is (a circuit, a differential, the connection, a relay, ...); name, spec: only what is written on
@@ -14,21 +15,24 @@
 // output = {id, code, name, node, device, unsure}: an output of a module: what it switches is an element (node), or a contactor (device: its id)
 import {newId} from './tree.js'
 
-/** Boards that are for sale, with what their maker says: outside width, height and depth, and the distance between the rails (mm). */
+/** Boards that are for sale, with what their maker says: outside width, height and depth, the distance between the rails and the width of a field (mm). */
 export const CABINET_MODELS = {
-    'abb-ca38rt': {brand: 'ABB', name: 'ComfortLine CA38RT', article: '2CPX052261R9999', rows: 7, fields: [12, 12, 12], size: [800, 1250, 160], pitch: 150},
-    'abb-ca38r': {brand: 'ABB', name: 'ComfortLine CA38R', article: '2CPX052244R9999', rows: 7, fields: [12, 12, 12], size: [800, 1250, 160], pitch: 150},
-    'abb-ca38': {brand: 'ABB', name: 'ComfortLine CA38', article: '2CPX052158R9999', rows: 8, fields: [12, 12, 12], size: [800, 1250, 160]},
-    'abb-ca24r': {brand: 'ABB', name: 'ComfortLine CA24R', article: '2CPX052235R9999', rows: 3, fields: [12, 12], size: [550, 650, 160], pitch: 150},
-    'abb-ca24rt': {brand: 'ABB', name: 'ComfortLine CA24RT', article: '2CPX052252R9999', rows: 3, fields: [12, 12], size: [550, 650, 160], pitch: 150},
-    'abb-ca24': {brand: 'ABB', name: 'ComfortLine CA24', article: '2CPX052149R9999', rows: 4, fields: [12, 12], size: [550, 650, 160]},
-    'abb-ca23': {brand: 'ABB', name: 'ComfortLine CA23', article: '2CPX052148R9999', rows: 3, fields: [12, 12], size: [550, 500, 160]},
+    'abb-ca38rt': {brand: 'ABB', name: 'ComfortLine CA38RT', article: '2CPX052261R9999', rows: 7, fields: [12, 12, 12], size: [800, 1250, 160], pitch: 150, field: 250},
+    'abb-ca38r': {brand: 'ABB', name: 'ComfortLine CA38R', article: '2CPX052244R9999', rows: 7, fields: [12, 12, 12], size: [800, 1250, 160], pitch: 150, field: 250},
+    'abb-ca38': {brand: 'ABB', name: 'ComfortLine CA38', article: '2CPX052158R9999', rows: 8, fields: [12, 12, 12], size: [800, 1250, 160], field: 250},
+    'abb-ca24r': {brand: 'ABB', name: 'ComfortLine CA24R', article: '2CPX052235R9999', rows: 3, fields: [12, 12], size: [550, 650, 160], pitch: 150, field: 250},
+    'abb-ca24rt': {brand: 'ABB', name: 'ComfortLine CA24RT', article: '2CPX052252R9999', rows: 3, fields: [12, 12], size: [550, 650, 160], pitch: 150, field: 250},
+    'abb-ca24': {brand: 'ABB', name: 'ComfortLine CA24', article: '2CPX052149R9999', rows: 4, fields: [12, 12], size: [550, 650, 160], field: 250},
+    'abb-ca23': {brand: 'ABB', name: 'ComfortLine CA23', article: '2CPX052148R9999', rows: 3, fields: [12, 12], size: [550, 500, 160], field: 250},
     'abb-for150-18': {brand: 'ABB', name: 'Fix-O-Rail 150, 18', article: '4TBR661797C0200', rows: 1, fields: [18], size: [355, 270, 150]},
     'abb-for150-36': {brand: 'ABB', name: 'Fix-O-Rail 150, 36', article: '4TBR661798C0200', rows: 2, fields: [18], size: [355, 450, 150], pitch: 150},
     'abb-for150-54': {brand: 'ABB', name: 'Fix-O-Rail 150, 54', rows: 3, fields: [18], size: [355, 600, 150], pitch: 150},
     'abb-for150-72': {brand: 'ABB', name: 'Fix-O-Rail 150, 72', rows: 4, fields: [18], size: [355, 750, 150], pitch: 150},
     'ide-40as96po': {brand: 'IDE', name: 'Atlantic 40AS96PO', article: '40AS96PO150BW', rows: 4, fields: [24], size: [670, 710, 212], pitch: 150},
 }
+// a module is 17.5 mm; between the openings of two fields of a board of which the measures are not known: about two of those
+const MODULE_MM = 17.5,
+    USUAL_COVER = 2
 export const CABINET_LIMITS = {rows: [1, 12], fields: [1, 6], modules: [2, 48]}
 
 /** The elements of the eendraadschema that switch or control something: what an output of a module, a contactor or a relay can be. */
@@ -84,6 +88,17 @@ export const modulesOf = (cabinet) => (cabinet.fields || []).reduce((sum, field)
 export const deviceWidth = (device) => Math.max(0.5, halves(Number(device?.w) || DEVICE_KINDS[device?.kind]?.w || 1))
 export const devicesOf = (cabinet, row) => (cabinet.devices || []).filter((device) => (row === undefined ? true : !device.loose && device.row === row)).sort((a, b) => (a.loose ? 1 : 0) - (b.loose ? 1 : 0) || a.row - b.row || a.mod - b.mod)
 export const modelOf = (cabinet) => CABINET_MODELS[cabinet.model] || null
+/** Where each field begins and ends, in modules: [{from, to}]. A device lies within one of them. */
+export const fieldsOf = (cabinet) => {
+    let at = 0
+    return (cabinet.fields || []).map((field) => ({from: at, to: (at += Number(field) || 0)}))
+}
+const inField = (cabinet, mod, w) => fieldsOf(cabinet).some(({from, to}) => mod >= from && mod + w <= to)
+/** How wide the plastic between two fields is, in modules. Seldom a whole number: a comb busbar cannot go on either, its teeth would not meet the terminals. */
+export const coverBetween = (cabinet) => {
+    const field = modelOf(cabinet)?.field
+    return field ? Math.round((field / MODULE_MM - cabinet.fields[0]) * 10) / 10 : USUAL_COVER
+}
 
 /** The parts of a board that are looked at one by one on a small screen: its fields, a wide one in pieces of about 12 modules: [{from, to}]. */
 export const partsOf = (cabinet) => {
@@ -97,9 +112,9 @@ export const partsOf = (cabinet) => {
     })
 }
 
-/** Are the `w` modules from `mod` on a row free (but for the devices in `ignore`)? */
+/** Are the `w` modules from `mod` on a row free (but for the devices in `ignore`), within one field? */
 export const fits = (cabinet, row, mod, w, ignore = new Set()) =>
-    Number.isInteger(row) && row >= 0 && row < cabinet.rows && mod >= 0 && mod + w <= modulesOf(cabinet) && !devicesOf(cabinet, row).some((device) => !ignore.has(device.id) && device.mod < mod + w && mod < device.mod + deviceWidth(device))
+    Number.isInteger(row) && row >= 0 && row < cabinet.rows && inField(cabinet, mod, w) && !devicesOf(cabinet, row).some((device) => !ignore.has(device.id) && device.mod < mod + w && mod < device.mod + deviceWidth(device))
 /** The free place on a row that is nearest to module `wanted`; null when the row has no room. */
 export const nearestPlace = (cabinet, row, wanted, w, ignore) => {
     const start = halves(clamp(wanted, [0, Math.max(0, modulesOf(cabinet) - w)]))
@@ -111,16 +126,17 @@ export const firstPlace = (cabinet, w) => {
     for (let row = 0; row < cabinet.rows; row++) for (let mod = 0; mod + w <= modulesOf(cabinet); mod += 0.5) if (fits(cabinet, row, mod, w)) return {row, mod}
     return null
 }
-/** What is free on a row: [{mod, w}]. */
-export const gapsOf = (cabinet, row) => {
-    const gaps = []
-    let at = 0
-    for (const device of [...devicesOf(cabinet, row), {mod: modulesOf(cabinet), w: 1}]) {
-        if (device.mod > at) gaps.push({mod: at, w: device.mod - at})
-        at = Math.max(at, device.mod + deviceWidth(device))
-    }
-    return gaps
-}
+/** What is free on a row, per field: [{mod, w}]. */
+export const gapsOf = (cabinet, row) =>
+    fieldsOf(cabinet).flatMap(({from, to}) => {
+        const gaps = []
+        let at = from
+        for (const device of [...devicesOf(cabinet, row).filter((one) => one.mod < to && one.mod + deviceWidth(one) > from), {mod: to, w: 1}]) {
+            if (device.mod > at) gaps.push({mod: at, w: device.mod - at})
+            at = Math.max(at, device.mod + deviceWidth(device))
+        }
+        return gaps
+    })
 /** How many modules are still free in the whole board. */
 export const freeModules = (cabinet) => Array.from({length: cabinet.rows}, (_, row) => gapsOf(cabinet, row)).flat().reduce((sum, gap) => sum + gap.w, 0)
 
@@ -187,7 +203,9 @@ export const withoutCabinet = (project, id) => {
 /** A board with other rows, fields, name, ...; null when a device would fall off its rails. */
 export const changedCabinet = (cabinet, patch) => {
     const next = {...clean({...cabinet, ...patch}), name: patch.name ?? cabinet.name, devices: cabinet.devices, sheets: patch.sheets ?? cabinet.sheets ?? []}
-    return devicesOf(next).every((device) => device.loose || (device.row < next.rows && device.mod + deviceWidth(device) <= modulesOf(next))) ? next : null
+    // (with the same rails nothing falls off, also not what was put across two fields before)
+    const sameRails = next.rows === cabinet.rows && String(next.fields) === String(cabinet.fields)
+    return sameRails || devicesOf(next).every((device) => device.loose || (device.row < next.rows && inField(next, device.mod, deviceWidth(device)))) ? next : null
 }
 
 /** A device put on a board: at {row, mod}, at the free place nearest to it on that row, or at the first free place; null when there is no room. */
@@ -207,7 +225,9 @@ export const changedDevice = (cabinet, id, patch) => {
     else {
         // back on a rail: the first free place, unless one was given
         const spot = next.row === undefined || next.mod === undefined ? firstPlace(cabinet, deviceWidth(next)) : {row: next.row, mod: halves(next.mod)}
-        if (!spot || !fits(cabinet, spot.row, spot.mod, deviceWidth(next), new Set([id]))) return null
+        // (what stays where it is always fits)
+        const stays = !device.loose && spot?.row === device.row && spot.mod === device.mod && deviceWidth(next) <= deviceWidth(device)
+        if (!spot || (!stays && !fits(cabinet, spot.row, spot.mod, deviceWidth(next), new Set([id])))) return null
         next = {...next, ...spot}
     }
     return {...cabinet, devices: cabinet.devices.map((candidate) => (candidate === device ? clean(next) : candidate))}

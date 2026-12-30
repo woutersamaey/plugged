@@ -2,7 +2,7 @@
 // The front of a distribution board as a drawing: its rows of DIN rail with every device on its place, in the colour of what it is for, and on a module
 // what each of its outputs switches. Only shapes: the page Kasten (CabinetFront), the printed sheet and the picture for an assistant all use it.
 import {t} from '../../i18n/translate.js'
-import {devicesOf, deviceWidth, gapsOf, modulesOf} from '../../model/cabinets.js'
+import {coverBetween, devicesOf, deviceWidth, fieldsOf, gapsOf, modulesOf} from '../../model/cabinets.js'
 import {CABINET_COLOURS, colourIn, deviceView, groupSpans, STATUS_COLOURS} from '../../model/cabinetView.js'
 import {typeOf} from '../../symbols/symbolLibrary.js'
 import SymbolGraphic from '../../symbols/SymbolGraphic.jsx'
@@ -18,13 +18,20 @@ const STRIP = 11,
 const SELECTED = '#0a6cff',
     INK = '#1c2430'
 
+/**
+ * Where module `mod` begins on the drawing: after the plastic between the fields in front of it. `end`: where what stops at `mod` ends, so before the
+ * plastic that comes there.
+ */
+export const xOf = (cabinet, mod, end = false) =>
+    MARGIN.left + (mod + fieldsOf(cabinet).filter(({from}) => from > 0 && (from < mod || (from === mod && !end))).length * coverBetween(cabinet)) * MODULE
+
 /** The size of the drawing of a board, or of a part of it: modules from..to and rows. Loose devices come on a line of their own under the rows. */
 export const drawingSize = (cabinet, {from = 0, to = modulesOf(cabinet), rows = [0, cabinet.rows], loose = true} = {}) => {
     const hasLoose = loose && cabinet.devices.some((device) => device.loose)
     return {
-        x: from * MODULE,
+        x: xOf(cabinet, from) - MARGIN.left,
         y: rows[0] * PITCH,
-        width: MARGIN.left + (to - from) * MODULE + MARGIN.right,
+        width: MARGIN.left + xOf(cabinet, to, true) - xOf(cabinet, from) + MARGIN.right,
         height: MARGIN.top + (rows[1] - rows[0]) * PITCH + MARGIN.bottom + (hasLoose ? PITCH + 6 : 0),
     }
 }
@@ -32,7 +39,7 @@ const rowTop = (row) => MARGIN.top + row * PITCH + ABOVE
 /** Where a device is on the drawing: {x, y, w}. The loose ones stand beside each other under the last row. */
 export const deviceBox = (cabinet, device) => {
     const w = deviceWidth(device) * MODULE
-    if (!device.loose) return {x: MARGIN.left + device.mod * MODULE, y: rowTop(device.row), w}
+    if (!device.loose) return {x: xOf(cabinet, device.mod), y: rowTop(device.row), w: xOf(cabinet, device.mod + deviceWidth(device), true) - xOf(cabinet, device.mod)}
     const before = cabinet.devices.filter((other) => other.loose)
     let x = MARGIN.left
     for (const other of before) {
@@ -41,8 +48,15 @@ export const deviceBox = (cabinet, device) => {
     }
     return {x, y: rowTop(cabinet.rows) + 6, w}
 }
-/** The row and module under a point of the drawing. */
-export const placeAt = (point) => ({row: Math.floor((point.y - MARGIN.top) / PITCH), mod: (point.x - MARGIN.left) / MODULE})
+/** The row and module under a point of the drawing; `covered`: there is the plastic between two fields, `mod` is then the edge of the nearest one. */
+export const placeAt = (cabinet, point) => {
+    const row = Math.floor((point.y - MARGIN.top) / PITCH),
+        fields = fieldsOf(cabinet),
+        at = fields.findLast(({from}) => point.x >= xOf(cabinet, from)) || fields[0],
+        mod = at.from + (point.x - xOf(cabinet, at.from)) / MODULE,
+        covered = mod > at.to && at !== fields.at(-1)
+    return covered ? {row, mod: mod - at.to < coverBetween(cabinet) / 2 ? at.to - 0.01 : at.to, covered} : {row, mod, covered}
+}
 
 /** A colour mixed with white: `share` of the colour itself. */
 const tint = (colour, share) => {
@@ -272,14 +286,29 @@ const Connections = ({lines}) =>
         )
     })
 
+/** The colour of the cover plates, and the lines on the piece between two fields: nothing can be put there. */
+export const COVER = '#c9cfd7'
+export const Hatch = ({x, y, w, h}) => {
+    const step = 7,
+        lines = []
+    for (let at = step; at < w + h; at += step) lines.push(`M${x + Math.min(at, w)} ${y + Math.max(0, at - w)}L${x + Math.max(0, at - h)} ${y + Math.min(at, h)}`)
+    return (
+        <g className="cab-covered">
+            <title>{t('cabinets.covered')}</title>
+            <rect x={x} y={y} width={w} height={h} rx="1.5" fill="#b4bcc7" />
+            <path d={lines.join('')} fill="none" stroke="#9aa4b1" strokeWidth="1.1" />
+        </g>
+    )
+}
+
 /**
  * The front of a board. mode: how it is coloured (COLOUR_MODES); selected: {device, output}; dimmed, events: see DeviceDrawing; rows: [first, last + 1];
  * edit: also the free places as they can be clicked; only for a drawing that is worked on. lines: what is selected is joined to what belongs to it.
  */
 export default function CabinetDrawing({world, cabinet, mode, selected, dimmed, events, rows = [0, cabinet.rows], edit = false, loose = true, lines = true}) {
     const modules = modulesOf(cabinet),
-        width = modules * MODULE,
-        fields = cabinet.fields.map((field, index) => cabinet.fields.slice(0, index + 1).reduce((sum, one) => sum + one, 0)).slice(0, -1),
+        fields = fieldsOf(cabinet),
+        whole = xOf(cabinet, modules, true) - MARGIN.left,
         list = Array.from({length: rows[1] - rows[0]}, (_, index) => rows[0] + index),
         apart = cabinet.devices.filter((device) => device.loose)
     return (
@@ -289,20 +318,31 @@ export default function CabinetDrawing({world, cabinet, mode, selected, dimmed, 
                     middle = top + DEVICE_HEIGHT / 2
                 return (
                     <g key={row} data-row={row}>
-                        <rect x={MARGIN.left - 2} y={top - 2} width={width + 4} height={DEVICE_HEIGHT + 4} rx="2" fill="#e9edf2" />
-                        <rect x={MARGIN.left - 2} y={middle - 9} width={width + 4} height="18" fill="#cdd5de" />
-                        <rect x={MARGIN.left - 2} y={middle - 6} width={width + 4} height="12" fill="#dde3ea" />
+                        {/* the cover plates, with an opening per field: only there is a rail, and room for a device */}
+                        <rect className="cab-cover" x="1" y={top - ABOVE + 3} width={MARGIN.left + whole + MARGIN.right - 2} height={PITCH - 3} rx="2" fill={COVER} />
+                        {fields.map(({from, to}) => {
+                            const x = xOf(cabinet, from),
+                                width = xOf(cabinet, to, true) - x
+                            return (
+                                <g key={from}>
+                                    {from > 0 && <Hatch x={x - coverBetween(cabinet) * MODULE + 2} y={top - 1} w={coverBetween(cabinet) * MODULE - 4} h={DEVICE_HEIGHT + 2} />}
+                                    <rect x={x - 1.4} y={top - 1.4} width={width + 2.8} height={DEVICE_HEIGHT + 2.8} rx="1.5" fill="#f7f9fb" stroke="#8a95a3" strokeWidth=".7" />
+                                    <rect x={x - 1} y={middle - 9} width={width + 2} height="18" fill="#cdd5de" />
+                                    <rect x={x - 1} y={middle - 6} width={width + 2} height="12" fill="#e3e8ee" />
+                                </g>
+                            )
+                        })}
                         <circle cx="10" cy={middle} r="7.5" fill={INK} />
                         <text x="10" y={middle + 3.2} fontSize="9" fontWeight="700" textAnchor="middle" fill="#fff">
                             {row + 1}
                         </text>
                         {Array.from({length: modules}, (_, index) => (
-                            <text key={index} x={MARGIN.left + (index + 0.5) * MODULE} y={top + DEVICE_HEIGHT + 6.6} fontSize="4.6" textAnchor="middle" fill="#8a929c">
+                            <text key={index} x={xOf(cabinet, index) + 0.5 * MODULE} y={top + DEVICE_HEIGHT + 6.8} fontSize="4.6" textAnchor="middle" fill="#4b5563">
                                 {index + 1}
                             </text>
                         ))}
                         {gapsOf(cabinet, row).map((gap) => {
-                            const x = MARGIN.left + gap.mod * MODULE
+                            const x = xOf(cabinet, gap.mod)
                             return (
                                 <g key={gap.mod}>
                                     {edit && Array.from({length: Math.ceil(gap.w)}, (_, index) => <rect key={index} x={x + index * MODULE + 1} y={top + 1} width={Math.min(1, gap.w - index) * MODULE - 2} height={DEVICE_HEIGHT - 2} rx="1.5" fill="#fff" fillOpacity=".55" stroke="#8ea0b5" strokeWidth=".6" strokeDasharray="2 2" />)}
@@ -314,14 +354,11 @@ export default function CabinetDrawing({world, cabinet, mode, selected, dimmed, 
                                 </g>
                             )
                         })}
-                        {fields.map((at) => (
-                            <line key={at} x1={MARGIN.left + at * MODULE} y1={top - ABOVE + 5} x2={MARGIN.left + at * MODULE} y2={top + DEVICE_HEIGHT + 2} stroke="#8a97a6" strokeWidth=".9" strokeDasharray="3 2.4" />
-                        ))}
                         {groupSpans(world, cabinet, row).map((span) => (
                             <g key={span.group + span.from}>
-                                <path d={`M${MARGIN.left + span.from * MODULE + 1} ${top - 0.6}V${top - 9.5}H${MARGIN.left + span.to * MODULE - 1}V${top - 0.6}`} fill="none" stroke={span.colour} strokeWidth="1.1" />
-                                <rect x={MARGIN.left + span.from * MODULE + 5} y={top - 14} width={Math.min((span.to - span.from) * MODULE - 10, span.label.length * 3.6 + 6)} height="8.4" rx="1.5" fill="#fff" />
-                                <text x={MARGIN.left + span.from * MODULE + 8} y={top - 7.6} fontSize="6.2" fontWeight="700" fill={span.colour}>
+                                <path d={`M${xOf(cabinet, span.from) + 1} ${top - 0.6}V${top - 9.5}H${xOf(cabinet, span.to, true) - 1}V${top - 0.6}`} fill="none" stroke={span.colour} strokeWidth="1.1" />
+                                <rect x={xOf(cabinet, span.from) + 5} y={top - 14} width={Math.min((span.to - span.from) * MODULE - 10, span.label.length * 3.6 + 6)} height="8.4" rx="1.5" fill="#fff" />
+                                <text x={xOf(cabinet, span.from) + 8} y={top - 7.6} fontSize="6.2" fontWeight="700" fill={span.colour}>
                                     {wrapped(span.label, fitting((span.to - span.from) * MODULE - 14, 6.2), 1)[0]}
                                 </text>
                             </g>

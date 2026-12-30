@@ -460,6 +460,7 @@ export default {
         layout: '{rows} rows of {modules} modules',
         freeIn: '{count} free',
         free: '{count} free',
+        covered: 'Cover plate: no room for a module',
         at: 'row {row}, place {place}',
         loose: 'loose in the board',
         looseTitle: 'Loose in the board or beside it',

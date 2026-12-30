@@ -38,6 +38,12 @@ function Legend({world, cabinet, mode}) {
             ))}
             {mode !== 'status' && (
                 <>
+                    {cabinet.fields.length > 1 && (
+                        <li>
+                            <i className="covered" />
+                            {t('cabinets.covered')}
+                        </li>
+                    )}
                     <li>
                         <i className="round tested" />
                         {t('cabinets.legend.status.tested')}

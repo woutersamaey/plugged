@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The boards as they hang on the wall: places on the rails, and what the devices are for according to the eendraadschema.
-import {CABINET_MODELS, cabinetsOf, changedCabinet, changedDevice, changedOutput, countedPlace, deviceFor, droppedDevice, firstPlace, fits, freeModules, gapsOf, MODULE_TYPES, modulesOf, nearestPlace, newCabinet, newDevice, outputsOf, partsOf, placedDevice, placesOf, withCabinetAdded, withCabinetMoved, withDeviceToCabinet, withoutCabinet, withoutDevices} from '../../model/cabinets.js'
+import {CABINET_MODELS, cabinetsOf, changedCabinet, changedDevice, changedOutput, countedPlace, coverBetween, deviceFor, droppedDevice, fieldsOf, firstPlace, fits, freeModules, gapsOf, MODULE_TYPES, modulesOf, nearestPlace, newCabinet, newDevice, outputsOf, partsOf, placedDevice, placesOf, withCabinetAdded, withCabinetMoved, withDeviceToCabinet, withoutCabinet, withoutDevices} from '../../model/cabinets.js'
 import {branchesOf, cabinetWorld, colourIn, describeLoads, deviceView, elementName, findInCabinets, groupSpans, legendOf, linkChoices, pathTo, relatedTo, unplacedOf} from '../../model/cabinetView.js'
 import {circuitRows} from '../../model/circuitRows.js'
 import {boardLabels} from '../../model/letters.js'
@@ -30,10 +30,33 @@ describe('the rails', () => {
         expect(freeModules(cabinet)).toBe(14 + 20 + 23)
         expect(nearestPlace(cabinet, 0, 5.2, 4)).toBe(8)
         expect(nearestPlace(cabinet, 0, 0, 11)).toBeNull()
-        expect(firstPlace(cabinet, 11)).toEqual({row: 1, mod: 4})
+        expect(firstPlace(cabinet, 11)).toEqual({row: 1, mod: 12})
         expect(firstPlace(cabinet, 30)).toBeNull()
         expect(partsOf(cabinet)).toEqual([{from: 0, to: 12}, {from: 12, to: 24}])
         expect(partsOf(cabinetsOf(boardHouse())[1])).toHaveLength(2)
+    })
+    it('puts nothing over the plastic between two fields: no device and no busbar goes on from one into the other', () => {
+        const cabinet = garage(),
+            empty = {...cabinet, devices: []}
+        expect(fieldsOf(cabinet)).toEqual([{from: 0, to: 12}, {from: 12, to: 24}])
+        expect(fits(empty, 0, 8, 4)).toBe(true)
+        expect(fits(empty, 0, 10, 4)).toBe(false)
+        expect(fits(empty, 0, 12, 4)).toBe(true)
+        expect(nearestPlace(empty, 0, 10, 4)).toBe(8)
+        expect(nearestPlace(empty, 0, 10.9, 4)).toBe(12)
+        expect(firstPlace(empty, 13)).toBeNull()
+        expect(gapsOf(empty, 0)).toEqual([{mod: 0, w: 12}, {mod: 12, w: 12}])
+        // ABB: a field of 250 mm with an opening of twelve modules; an unknown board: about two modules of plastic
+        expect(coverBetween(cabinet)).toBe(2.3)
+        expect(coverBetween({fields: [12, 12]})).toBe(2)
+        // what was put across it before stays, and can be renamed, but not moved to another such place
+        const old = {...cabinet, devices: [{id: 'x', kind: 'psu', row: 0, mod: 11, w: 3}]}
+        expect(changedDevice(old, 'x', {name: 'oud'}).devices[0]).toMatchObject({mod: 11, name: 'oud'})
+        expect(changedDevice(old, 'x', {mod: 10})).toBeNull()
+        expect(changedCabinet(old, {name: 'G'})).toMatchObject({name: 'G'})
+        expect(changedCabinet(old, {rows: 4})).toBeNull()
+        const world = cabinetWorld({...boardHouse(), cabinets: [{...cabinet, devices: [{id: 'd', kind: 'rcd', row: 1, mod: 0, w: 2, node: 'd1'}, {id: 'a', kind: 'mcb', row: 0, mod: 10, w: 2, node: 'k1'}, {id: 'b', kind: 'mcb', row: 0, mod: 12, w: 2, node: 'k1'}]}]})
+        expect(groupSpans(world, world.project.cabinets[0], 0).map(({from, to}) => [from, to])).toEqual([[10, 12], [12, 14]])
     })
     it('puts a device on a rail, moves it and refuses what does not fit', () => {
         const cabinet = garage(),

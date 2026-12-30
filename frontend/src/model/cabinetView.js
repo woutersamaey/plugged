@@ -2,7 +2,7 @@
 // What the devices in the boards (model/cabinets.js) are for, read from the eendraadschema: their name, breaker, rooms and status, what hangs on every
 // output of a module, the way of the current from the main switch to a lamp, and where in which board something is. Pure.
 import {childrenAcrossPages, elementsBefore} from './boardFeeds.js'
-import {cabinetsOf, countedPlace, CONTROL_ELEMENTS, DEVICE_KINDS, devicesOf, placesOf} from './cabinets.js'
+import {cabinetsOf, countedPlace, CONTROL_ELEMENTS, DEVICE_KINDS, devicesOf, fieldsOf, placesOf} from './cabinets.js'
 import {circuitRows, pointsOf} from './circuitRows.js'
 import {differentialInfo, differentialProperties} from './differentialValues.js'
 import {KIND_COLOURS, kindOfType} from './planKinds.js'
@@ -219,9 +219,11 @@ export const groupSpans = (world, cabinet, row) => {
     devicesOf(cabinet, row).forEach((device) => {
         const view = deviceView(world, cabinet, device),
             last = spans.at(-1),
-            end = device.mod + (Number(device.w) || 1)
+            end = device.mod + (Number(device.w) || 1),
+            // the comb busbar stops at the cover between two fields
+            begins = fieldsOf(cabinet).some(({from}) => from === device.mod)
         if (!view.group || device.kind === 'rcd' || !['mcb', 'rcbo', 'fuse'].includes(device.kind)) return
-        if (last?.group === view.group && last.to === device.mod) last.to = end
+        if (last?.group === view.group && last.to === device.mod && !begins) last.to = end
         else spans.push({group: view.group, from: device.mod, to: end, label: [elementName(world, view.group), ratingOf(world, view.group)].filter(Boolean).join(' · '), colour: colourIn(world, view, 'group')})
     })
     return spans
@@ -265,8 +267,8 @@ export const relatedTo = (world, deviceId, outputId = null) => {
     upstream(device.node)
     if (!outputId) downstream(device.node)
     switchedBy(deviceId)
-    if (!device.outputs) return related
     if (device.feed) upstream(device.feed)
+    if (!device.outputs) return related
     device.outputs
         .filter((output) => !outputId || output.id === outputId)
         .forEach((output) => {

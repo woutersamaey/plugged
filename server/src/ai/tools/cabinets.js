@@ -186,7 +186,7 @@ const changed = (start, steps) => {
                 if (step.row > cabinet.rows) refuse(`${cabinet.name} has ${cabinet.rows} rows`)
                 return {row: step.row - 1, mod: (step.module ?? 1) - 1}
             },
-            room = (cabinet, w) => `there is no room for ${w} module(s) there; free in ${cabinet.name}: ${Array.from({length: cabinet.rows}, (_, row) => gapsOf(cabinet, row).map((gap) => `row ${row + 1} from ${gap.mod + 1} (${gap.w})`)).flat().join(', ') || 'nothing'}`
+            room = (cabinet, w) => `there is no room for ${w} module(s) there (a device cannot lie across two fields); free in ${cabinet.name}: ${Array.from({length: cabinet.rows}, (_, row) => gapsOf(cabinet, row).map((gap) => `row ${row + 1} from ${gap.mod + 1} (${gap.w})`)).flat().join(', ') || 'nothing'}`
         switch (step.op) {
             case 'add_cabinet': {
                 need('name')
@@ -324,7 +324,7 @@ export const cabinetTools = [
         name: 'edit_cabinets',
         title: 'Change the boards',
         description:
-            "Changes the boards on the page Kasten, one or many things in one go (all or none). Rows and modules count from 1, from the top left. ref: a name of your own for what a step makes, to use as its id in the next steps. op: add_cabinet {name, place, model, or rows and fields: the modules of each field, sheets: the sheets of the eendraadschema that are in it, note}; update_cabinet {cabinet, what changes, position}; delete_cabinet {cabinet}; place {cabinet, element and/or kind, type, row, module, ...}: puts a device on a rail (without row: the first free place; a circuit gives its own kind and width); update {device, what changes, also its row and module}; move {device, row, module, cabinet}; output {device, output: its code, element | contactor | name, unsure}: what an output of a module switches; delete {devices}. A device that has an element takes its name, rating, rooms and status from the eendraadschema: do not repeat them in name and spec. Never invent where something is: what the user did not say or a photo does not show is unsure. Look at the result with view_cabinet.",
+            "Changes the boards on the page Kasten, one or many things in one go (all or none). Rows and modules count from 1, from the top left. ref: a name of your own for what a step makes, to use as its id in the next steps. op: add_cabinet {name, place, model, or rows and fields: the modules of each field, sheets: the sheets of the eendraadschema that are in it, note}; update_cabinet {cabinet, what changes, position}; delete_cabinet {cabinet}; place {cabinet, element and/or kind, type, row, module, ...}: puts a device on a rail (without row: the first free place; a circuit gives its own kind and width); update {device, what changes, also its row and module}; move {device, row, module, cabinet}; output {device, output: its code, element | contactor | name, unsure}: what an output of a module switches; delete {devices}. A device that has an element takes its name, rating, rooms and status from the eendraadschema: do not repeat them in name and spec. A device lies within one field: between two fields (12 + 12: after module 12) is the plastic of the cover plates, where nothing can be put and no rail or busbar goes on. Never invent where something is: what the user did not say or a photo does not show is unsure. Look at the result with view_cabinet.",
         input: {
             properties: {
                 ...PROJECT,
@@ -368,7 +368,7 @@ export const cabinetTools = [
     {
         name: 'view_cabinet',
         title: 'Look at a board',
-        description: 'A picture of the front of a board as the page Kasten shows it: every device on its place, in the colour of what it is for. device: only the drawing of one device with everything on its outputs. colours: kind (what it is for), group (the differential in front of it), status (tested or not), phase. part: a piece of the picture, larger. The user can print it from the page Kasten.',
+        description: 'A picture of the front of a board as the page Kasten shows it: every device on its place, in the colour of what it is for; grey is the cover plate, where nothing can be put. device: only the drawing of one device with everything on its outputs. colours: kind (what it is for), group (the differential in front of it), status (tested or not), phase. part: a piece of the picture, larger. The user can print it from the page Kasten.',
         input: {
             properties: {
                 ...PROJECT,

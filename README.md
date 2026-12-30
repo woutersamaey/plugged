@@ -125,7 +125,7 @@ the limits on signing in.
 - **Bedradingsschema**: wiring diagrams with IEC 60617 symbols, attached wires, DIN boards and comb rails;
   side-by-side view links eendraadschema and floor plan.
 - **Boards (*Kasten*)**: the distribution boards as they hang on the wall, from a list of models (ABB ComfortLine and Fix-O-Rail, IDE) or your own
-  rows and fields. Every device on its place, coloured by what it is for, by differential, by test or by phase; names, ratings, rooms and status come
+  rows and fields, with the plastic of the cover plates between them where nothing fits. Every device on its place, coloured by what it is for, by differential, by test or by phase; names, ratings, rooms and status come
   from the eendraadschema. Relay, dimmer and shutter modules (Velbus) with what every output switches, also through a contactor; search from a
   lamp or a room to its place; the way of the current across the boards; drag to edit; a PDF for in the door.
 - **Existing houses**: *Overzicht* (open jobs until inspection), *Kringen* (circuit list, mobile *Testen*

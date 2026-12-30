@@ -461,6 +461,7 @@ export default {
         layout: '{rows} rijen van {modules} modules',
         freeIn: '{count} vrij',
         free: '{count} vrij',
+        covered: 'Afdekplaat: hier kan geen module',
         at: 'rij {row}, plaats {place}',
         loose: 'los in de kast',
         looseTitle: 'Los in de kast of ernaast',

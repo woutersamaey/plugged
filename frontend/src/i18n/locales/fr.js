@@ -460,6 +460,7 @@ export default {
         layout: '{rows} rangées de {modules} modules',
         freeIn: '{count} libres',
         free: '{count} libres',
+        covered: 'Plastron : pas de place pour un module',
         at: 'rangée {row}, place {place}',
         loose: 'non fixé dans le coffret',
         looseTitle: 'Non fixé dans le coffret, ou à côté',

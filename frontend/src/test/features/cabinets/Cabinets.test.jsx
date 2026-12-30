@@ -121,7 +121,8 @@ describe('looking something up', () => {
         clickId('device-panel-close')
         expect(byId('device-panel')).toBeNull()
         clickId('cabinet-part-2')
-        expect(getById('cabinet-front').getAttribute('viewBox').startsWith('240 ')).toBe(true)
+        // twelve modules of 20 units and the plastic between the fields further
+        expect(getById('cabinet-front').getAttribute('viewBox').startsWith('286 ')).toBe(true)
         clickId('cabinet-part-all')
         fireEvent.click(getById('cabinet-front'), {clientX: 0, clientY: 0})
         expect(getById('cabinet-part-1').getAttribute('aria-pressed')).toBe('true')
@@ -172,8 +173,8 @@ describe('changing a board', () => {
         press('pointerup', onRail('mcb'), 152, 61)
         expect(deviceOf(spy, 'mcb')).toMatchObject({row: 0, mod: 6})
         press('pointerdown', onRail('mcb'), 150, 60)
-        press('pointermove', onRail('mcb'), 270, 280)
-        act(() => press('pointerup', onRail('mcb'), 270, 280))
+        press('pointermove', onRail('mcb'), 320, 280)
+        act(() => press('pointerup', onRail('mcb'), 320, 280))
         expect(deviceOf(spy, 'mcb')).toMatchObject({row: 2, mod: 12})
     })
     it('moves with the arrow keys, over what is beside it', () => {
@@ -190,7 +191,10 @@ describe('changing a board', () => {
     })
     it('puts something on the place that was clicked', () => {
         const {spy} = edit()
-        press('click', getById('cabinet-front'), 22 + 20 * 20 + 5, 60)
+        // on the plastic between the fields: nothing
+        press('click', getById('cabinet-front'), 22 + 13 * 20, 60)
+        expect(byId('add-device')).toBeNull()
+        press('click', getById('cabinet-front'), 22 + 46 + 20 * 20 + 5, 60)
         const window_ = getById('add-device')
         expect(window_.textContent).toContain(t('cabinets.at', {row: 1, place: 21}))
         fireEvent.click(window_.querySelector('[data-type="VMB2BLE"]'))

@@ -82,6 +82,8 @@ test('what cannot be is refused, with what to do instead, and nothing is changed
     const {call, value} = await assistant(),
         {ids, version} = await value('edit_cabinets', {steps: BOARD})
     await refused(call, [{op: 'place', cabinet: 'Kast berging', kind: 'module', type: 'VMB4RYLD', row: 1, module: 4}], /no room for 4 module\(s\).*row 1 from 3 \(2\).*Nothing was changed/)
+    // between two fields is the plastic of the cover plates
+    await refused(call, [{op: 'place', cabinet: 'Kast berging', kind: 'module', type: 'VMB4RYLD', row: 2, module: 11}], /cannot lie across two fields/)
     await refused(call, [{op: 'place', cabinet: 'zolder', kind: 'mcb'}], /There is: Kast berging/)
     await refused(call, [{op: 'place', cabinet: 'Kast berging', element: 'weg'}], /no element weg/)
     await refused(call, [{op: 'place', cabinet: 'Kast berging'}], /give a kind, or the element/)

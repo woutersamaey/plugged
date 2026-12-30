@@ -118,6 +118,8 @@ way of the current to it; `view_cabinet` shows the front, or the diagram of one 
 - A board: `edit_cabinets`, `add_cabinet` with the model he bought (or its rows and the modules of each field), and the sheets of the eendraadschema in it.
 - A device: `place` with its `element` (the id of the circuit, differential, connection or relay). Its name, rating, rooms and status then come from
   there; do not write them a second time. Only what has no element gets a `name` and `spec` of its own. Rows and places count from 1, from the top left.
+  Between two fields is the plastic of the cover plates: a device lies within one field, and a comb busbar stops there too. A device that a photo shows
+  across it has to move before the covers fit: put it on the nearest place and say so in its `note`.
 - A relay module: `place` with `kind: module` and its `type`; then per output what it switches: the `element` behind it (the relay, dimmer or shutter of the
   eendraadschema), or the `contactor` in the board when it only drives that one. Place the contactors first, so the outputs can point at them.
 - From a photo: count the modules from the left (a breaker of two poles is two wide, a compact one takes one), and look at the result beside the photo with
